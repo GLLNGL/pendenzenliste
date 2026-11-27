@@ -1,5 +1,5 @@
 // Offerten (v7) -- Rechenlogik wie im bisherigen Blatt "Angebot" des Excel-Preiskalkulators.
-import { preisProEinheit } from './preise.js';
+import { preisProEinheit, LEISTUNGS_GRUPPEN, leistungsGruppe } from './preise.js';
 
 const OFFERT_STATUS = ['Entwurf', 'Versendet', 'Angenommen', 'Abgelehnt'];
 
@@ -30,29 +30,39 @@ function betragMonat(pos) {
   return pos.turnus === 'jaehrlich' ? z / 12 : z;
 }
 
-// Zeilen fuer das Dokument: Leistungen derselben "Gruppe im Angebot" werden zu einer Zeile
-// zusammengefasst (Menge/Einheit der ersten, ohne Einzelpreis, Summe als Gesamtpreis) --
-// wie "Lohnbuchhaltung (inkl. Lohnausweise)" im Excel. Lizenzen folgen separat, Positionsnummern
-// laufen durch.
+// Zeilen fuer das Dokument, nach Thema gegliedert (Finanzbuchhaltung, Lohn, MWST,
+// Jahresabschluss ...): Ein Thema mit mehreren Positionen erhaelt eine Titelzeile mit
+// Untertotal (art 'gruppe', Pos. 2) und darunter die Positionen (art 'unter', Pos. 2.1, 2.2);
+// ein Thema mit nur einer Position bleibt eine normale Zeile. Lizenzen folgen separat,
+// Positionsnummern laufen durch.
 function dokumentZeilen(positionen) {
-  const leistungen = [];
-  const gruppen = new Map();
+  const reihenfolge = [...LEISTUNGS_GRUPPEN.map((g) => g.id), 'weitere'];
+  const themen = new Map();
   for (const p of positionen.filter((x) => !x.ist_lizenz)) {
-    if (p.angebot_gruppe) {
-      const g = gruppen.get(p.angebot_gruppe);
-      if (g) { g.gPreis += betragMonat(p); continue; }
-      const zeile = { bezeichnung: p.angebot_gruppe, menge: p.menge, einheit: p.einheit, ePreis: null, gPreis: betragMonat(p) };
-      gruppen.set(p.angebot_gruppe, zeile);
-      leistungen.push(zeile);
-    } else {
-      leistungen.push({ bezeichnung: p.bezeichnung, menge: p.menge, einheit: p.einheit, ePreis: Number(p.preis_pro_einheit), gPreis: betragMonat(p) });
-    }
+    const g = leistungsGruppe({ name: p.bezeichnung });
+    if (!themen.has(g.id)) themen.set(g.id, { name: g.name, positionen: [] });
+    themen.get(g.id).positionen.push(p);
   }
-  const lizenzen = positionen.filter((x) => x.ist_lizenz).map((p) => ({
-    bezeichnung: p.bezeichnung, menge: p.menge, einheit: p.einheit, ePreis: Number(p.preis_pro_einheit), gPreis: betragMonat(p),
-  }));
+  const zeile = (p) => ({ bezeichnung: p.bezeichnung, menge: p.menge, einheit: p.einheit, ePreis: Number(p.preis_pro_einheit), gPreis: betragMonat(p) });
+  const leistungen = [];
   let nr = 0;
-  for (const z of [...leistungen, ...lizenzen]) z.pos = ++nr;
+  for (const id of reihenfolge) {
+    const t = themen.get(id);
+    if (!t) continue;
+    nr += 1;
+    if (t.positionen.length === 1) {
+      leistungen.push({ art: 'position', pos: nr, ...zeile(t.positionen[0]) });
+      continue;
+    }
+    leistungen.push({ art: 'gruppe', pos: nr, bezeichnung: t.name, menge: '', einheit: '', ePreis: null, gPreis: t.positionen.reduce((s, p) => s + betragMonat(p), 0) });
+    t.positionen.forEach((p, i) => {
+      // "JAS – Kontenabstimmungen" steht unter "Jahresabschluss" als "Kontenabstimmungen".
+      const z = zeile(p);
+      z.bezeichnung = String(z.bezeichnung ?? '').replace(/^JAS\s*[–-]\s*/, '');
+      leistungen.push({ art: 'unter', pos: `${nr}.${i + 1}`, ...z });
+    });
+  }
+  const lizenzen = positionen.filter((x) => x.ist_lizenz).map((p) => ({ art: 'position', pos: ++nr, ...zeile(p) }));
   return { leistungen, lizenzen };
 }
 

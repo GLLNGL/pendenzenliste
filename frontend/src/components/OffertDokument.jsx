@@ -34,7 +34,7 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
   const plzOrt = [mandant?.plz, mandant?.ort].filter(Boolean).join(' ');
 
   const zeile = (z) => (
-    <tr key={z.pos}>
+    <tr key={z.pos} className={z.art === 'gruppe' ? 'od-thema' : z.art === 'unter' ? 'od-unter' : undefined}>
       <td className="od-pos">{z.pos}</td>
       <td>{z.bezeichnung}</td>
       <td className="od-zahl">{menge(z.menge)}</td>

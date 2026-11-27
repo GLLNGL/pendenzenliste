@@ -77,7 +77,6 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
   function leistungFenster(eintrag) {
     const aktiveAnsaetze = ansaetze.filter((a) => a.aktiv || a.id === eintrag?.stundenansatz_id);
     const standard = ansaetze.find((a) => a.ist_standard);
-    const gruppen = [...new Set(leistungen.map((l) => l.angebot_gruppe).filter(Boolean))];
     // Spalte standard_menge erst nach supabase/leistungen-jas-mwst-v7.sql vorhanden.
     const mitStandardMenge = leistungen.some((l) => 'standard_menge' in l);
     return (
@@ -102,8 +101,6 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
           { name: 'stundenansatzId', label: (f) => (f.preisArt === 'zeit' ? 'Stundenansatz' : 'Zielansatz (Kalkulation)'), typ: 'select', halb: true,
             optionen: aktiveAnsaetze.map((a) => ({ wert: String(a.id), label: `${a.name} (${formatiereCHF(a.chf_pro_stunde)})` })) },
           { name: 'festpreisProEinheit', label: 'CHF pro Einheit', typ: 'zahl', halb: true, schritt: '0.05', sichtbar: (f) => f.preisArt === 'fix' },
-          { name: 'angebotGruppe', label: 'Gruppe im Angebot', typ: 'text', vorschlaege: gruppen,
-            hinweis: 'Optional: Leistungen derselben Gruppe erscheinen in der Offerte als eine Zeile.' },
           { name: 'standardMenge', label: 'Standardmenge in der Offerte', typ: 'zahl', halb: true, schritt: 'any', sichtbar: () => mitStandardMenge,
             hinweis: 'Optional, z.B. 4 bei vierteljährlicher MWST (Turnus Jahr).' },
           { name: 'hinweis', label: 'Hinweis', typ: 'text' },
@@ -256,13 +253,13 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
           <thead>
             <tr>
               <th>Leistung</th><th>Einheit</th><th>Turnus</th><th className="zahl">Zeit/Einh.</th><th>Ansatz</th>
-              <th className="zahl">CHF/Einh.</th><th>Gruppe im Angebot</th><th>Status</th><th></th>
+              <th className="zahl">CHF/Einh.</th><th>Status</th><th></th>
             </tr>
           </thead>
           <tbody>
             {nachGruppen(leistungen).map((g) => [
               <tr key={`g-${g.id}`} className="preise-gruppen-zeile">
-                <td colSpan={9}>{g.name} <span className="preise-gruppen-anzahl">{g.leistungen.length}</span></td>
+                <td colSpan={8}>{g.name} <span className="preise-gruppen-anzahl">{g.leistungen.length}</span></td>
               </tr>,
               ...g.leistungen.map((l) => (
               <tr key={l.id} title={l.hinweis || undefined}>
@@ -276,13 +273,12 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
                 </td>
                 <td>{l.preis_art === 'fix' ? `Festpreis · Ziel ${ansatzName(l.stundenansatz_id)}` : ansatzName(l.stundenansatz_id)}</td>
                 <td className="zahl">{formatiereCHF(preisProEinheit(l, ansaetze))}</td>
-                <td className="preise-gruppe">{l.angebot_gruppe || ''}</td>
                 <td>{status(l)}</td>
                 <td className="spalte-aktionen">{bearbeiten('leistung', l)}</td>
               </tr>
               )),
             ])}
-            {leistungen.length === 0 && <tr><td colSpan={9} className="leer-hinweis">Noch keine Leistungen erfasst.</td></tr>}
+            {leistungen.length === 0 && <tr><td colSpan={8} className="leer-hinweis">Noch keine Leistungen erfasst.</td></tr>}
           </tbody>
         </table>
       </div>

@@ -364,7 +364,6 @@ export default function OffertEditor() {
                       </optgroup>
                     ))}
                 </select>
-                {p.angebot_gruppe && <div className="offert-pos-zusatz">in Angebot als «{p.angebot_gruppe}»</div>}
               </td>
               <td className="zahl">
                 <input type="number" min="0" step="any" className="offert-zahl-eingabe" value={p.menge} onChange={(e) => positionAendern(p._k, { menge: e.target.value })} aria-label="Menge" />

@@ -23,13 +23,23 @@ const offerte = { rabatt_prozent: 10, mwst_pflichtig: true, mwst_satz: 8.1 };
 
 test('Dokumentzeilen wie im Excel-Angebot', () => {
   const { leistungen, lizenzen } = dokumentZeilen(positionen);
-  assert.deepEqual(leistungen.map((z) => [z.pos, z.bezeichnung, z.menge, z.einheit, z.ePreis]), [
-    [1, 'Finanzbuchhaltung (Standard)', 80, 'Beleg', 6.5],
-    [2, 'Jahresabschluss (ordentlich)', 12, 'Std.', 130],
-    [3, 'Lohnbuchhaltung (inkl. Lohnausweise)', 2, 'MA', null],
+  // Nach Thema: Lohn mit Titelzeile und Untertotal, Einzelthemen als normale Zeile.
+  assert.deepEqual(leistungen.map((z) => [z.art, z.pos, z.bezeichnung, z.menge, z.einheit, z.ePreis]), [
+    ['position', 1, 'Finanzbuchhaltung (Standard)', 80, 'Beleg', 6.5],
+    ['gruppe', 2, 'Lohnbuchhaltung', '', '', null],
+    ['unter', '2.1', 'Lohnbuchhaltung', 2, 'MA', 35],
+    ['unter', '2.2', 'Lohnausweise', 2, 'MA', 50],
+    ['position', 3, 'Jahresabschluss (ordentlich)', 12, 'Std.', 130],
   ]);
-  assert.equal(Math.round(leistungen[2].gPreis * 100) / 100, 78.33);
+  assert.equal(Math.round(leistungen[1].gPreis * 100) / 100, 78.33);
   assert.deepEqual(lizenzen.map((z) => [z.pos, z.gPreis]), [[4, 105], [5, 85], [6, 25]]);
+  // JAS-Positionen unter "Jahresabschluss" ohne Kuerzel.
+  const jas = dokumentZeilen([
+    { bezeichnung: 'JAS – Kontenabstimmungen', menge: 4, preis_pro_einheit: 130, turnus: 'jaehrlich' },
+    { bezeichnung: 'JAS – Jahresrechnung und Anhang', menge: 2, preis_pro_einheit: 130, turnus: 'jaehrlich' },
+  ]).leistungen;
+  assert.deepEqual(jas.map((z) => [z.pos, z.bezeichnung]), [[1, 'Jahresabschluss'], ['1.1', 'Kontenabstimmungen'], ['1.2', 'Jahresrechnung und Anhang']]);
+  assert.equal(jas[0].gPreis, 65);
 });
 
 test('Totale wie im Excel-Angebot', () => {
