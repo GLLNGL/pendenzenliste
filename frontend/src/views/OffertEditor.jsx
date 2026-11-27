@@ -281,7 +281,7 @@ export default function OffertEditor() {
           { name: 'cc', label: 'CC', typ: 'text', halb: true, platzhalter: 'optional, mehrere mit ; trennen' },
           { name: 'bcc', label: 'BCC', typ: 'text', halb: true, platzhalter: 'optional' },
           { name: 'betreff', label: 'Betreff', typ: 'text', pflicht: true },
-          { name: 'text', label: 'Text', typ: 'textarea', pflicht: true, hinweis: 'Signatur mit Logo wird automatisch angehängt (Arial 10).' },
+          { name: 'text', label: 'Text', typ: 'textarea', pflicht: true, hinweis: '' },
           { name: 'beilagen', label: 'Weitere Beilagen', typ: 'eigen', render: (p) => <BeilagenFeld {...p} />,
             hinweis: 'Zusätzlich zum Angebot, z.B. Preisliste, Dienstleistungsvertrag oder Vollmacht.' },
           { name: 'nachfassen', label: 'Pendenz zum Nachfassen anlegen', typ: 'checkbox', halb: true },

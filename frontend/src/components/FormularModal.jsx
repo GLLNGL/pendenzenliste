@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { hintergrundSchliessen } from '../lib/modal.js';
 import api from '../api.js';
 
@@ -195,10 +195,11 @@ export default function FormularModal({ titel, felder, startwerte, vorschau, onA
                   {zeile.map((f) => <div className="feld" key={f.name}>{eingabe(f, index++)}</div>)}
                 </div>
               ) : (
-                <div className="feld" key={zeile[0].name}>
-                  {eingabe(zeile[0], index++)}
+                <Fragment key={zeile[0].name}>
+                  <div className="feld">{eingabe(zeile[0], index++)}</div>
+                  {/* Eigener Block unter dem Textfeld (nicht im mitwachsenden Textfeld-Block). */}
                   {mail && zeile[0].typ === 'textarea' && <SignaturVorschau />}
-                </div>
+                </Fragment>
               )
             ))}
             {vorschauText && <div className="formular-vorschau">{vorschauText}</div>}

@@ -3178,7 +3178,11 @@ body.aw-zieht, body.aw-zieht * { cursor: grabbing !important; user-select: none 
 
 /* Mail-Fenster: alles in Arial wie die versendete Mail, Signatur sichtbar */
 .modal.modal-mail input, .modal.modal-mail select, .modal.modal-mail textarea { font-family: Arial, Helvetica, sans-serif; }
-.mail-signatur-vorschau { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--border); background: var(--surface-3); border-radius: var(--radius); }
+.mail-signatur-vorschau { flex: 0 0 auto; margin: 0 0 12px; padding: 8px 10px; border-left: 3px solid var(--border); background: var(--surface-3); border-radius: var(--radius); }
 .mail-signatur-titel { font-size: var(--fs-label); color: var(--text-muted); margin-bottom: 6px; }
 .mail-signatur-text { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.35; white-space: pre-wrap; color: #000; }
 .mail-signatur-logo { display: block; width: 180px; margin-top: 8px; }
+/* Mail-Fenster: nur das Textfeld waechst/schrumpft, alle anderen Bloecke behalten ihre Hoehe
+   (sonst ueberlagern sich Beilagen, Signatur und Nachfassen). */
+.modal.modal-mail > form > .modal-koerper > * { flex-shrink: 0; }
+.modal.modal-mail > form > .modal-koerper > .feld:has(textarea) { flex: 1 0 auto; }
