@@ -16,7 +16,7 @@ import {
   pauschalenAusOfferte, textErsetzen, chf, offerteMailText,
 } from '../lib/offerte.js';
 import BeilagenFeld from '../components/BeilagenFeld.jsx';
-import { aktivePauschalen, formatiereMinuten, formatiereTage, zielansatz, maxMinuten, nachGruppen, LEISTUNGS_GRUPPEN, leistungsGruppe } from '../lib/preise.js';
+import { aktivePauschalen, formatiereMinuten, formatiereTage, zielansatz, maxMinuten, nachGruppen, LEISTUNGS_GRUPPEN, leistungsGruppe, preisProEinheit } from '../lib/preise.js';
 import { elementZuPdf, herunterladen } from '../lib/pdf.js';
 
 let schluesselZaehler = 0;
@@ -547,7 +547,7 @@ export default function OffertEditor() {
               bearbeiter={bearbeiter}
               firma={firma}
               texte={texte}
-              stundensatz={standard?.chf_pro_stunde}
+              zusatzSatz={preisProEinheit(leistungen.find((l) => l.name === 'Besonderer Zusatzaufwand'), ansaetze)}
             />
           </div>
         </div>
