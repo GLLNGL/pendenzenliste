@@ -557,6 +557,8 @@ const api = {
 
   // Buero-Einstellungen (Absender, Offert-Texte) -- Schluessel/Wert.
   buero: {
+    // Signatur, wie sie unter jede Mail gesetzt wird (Einstellungen, sonst Vorlage).
+    signatur: () => signaturLaden(),
     lesen: async (schluessel) => {
       const { data, error } = await supabase.from('buero_einstellungen').select('wert').eq('schluessel', schluessel).maybeSingle();
       pruefeFehler(error);

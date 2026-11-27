@@ -1,5 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { hintergrundSchliessen } from '../lib/modal.js';
+import api from '../api.js';
+
+// Mail-Fenster: die Signatur aus den Einstellungen, so wie sie unter der Mail erscheint.
+function SignaturVorschau() {
+  const [text, setText] = useState(null);
+  useEffect(() => { api.buero.signatur().then(setText).catch(() => setText('')); }, []);
+  if (!text) return null;
+  return (
+    <div className="mail-signatur-vorschau">
+      <div className="mail-signatur-titel">Signatur (aus Einstellungen › E-Mail-Signatur, wird automatisch angehängt)</div>
+      <div className="mail-signatur-text">{text}</div>
+      <img src={`${import.meta.env.BASE_URL}logo-est-controlling.png`} alt="Logo" className="mail-signatur-logo" />
+    </div>
+  );
+}
 
 // Allgemeines Bearbeiten-Fenster fuer einfache Datensaetze (Preise, Pauschalen). Felder werden
 // beschrieben statt einzeln ausprogrammiert:
@@ -180,7 +195,10 @@ export default function FormularModal({ titel, felder, startwerte, vorschau, onA
                   {zeile.map((f) => <div className="feld" key={f.name}>{eingabe(f, index++)}</div>)}
                 </div>
               ) : (
-                <div className="feld" key={zeile[0].name}>{eingabe(zeile[0], index++)}</div>
+                <div className="feld" key={zeile[0].name}>
+                  {eingabe(zeile[0], index++)}
+                  {mail && zeile[0].typ === 'textarea' && <SignaturVorschau />}
+                </div>
               )
             ))}
             {vorschauText && <div className="formular-vorschau">{vorschauText}</div>}

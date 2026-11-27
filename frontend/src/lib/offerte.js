@@ -113,7 +113,7 @@ function pauschalenAusOfferte(offerte, positionen) {
     }));
 }
 
-// Standardtext der Offert-Mail: warm, aber sachlich. Wer den alten Standardtext nie angepasst
+// Standardtext der Offert-Mail: warm, aber sachlich. Gruss und Absender kommen aus der Signatur. Wer den alten Standardtext nie angepasst
 // hat, erhaelt automatisch den neuen (eigene Texte bleiben unveraendert).
 const OFFERTE_MAILTEXT_ALT = 'Guten Tag {ansprechperson}\n\nBesten Dank für Ihr Interesse. Im Anhang erhalten Sie unser Angebot {nummer} für {mandant}. Es ist gültig bis {gueltigBis}.\n\nFür Fragen stehen wir Ihnen gerne zur Verfügung.\n\nFreundliche Grüsse\n{bearbeiter}\n{firma}';
 const OFFERTE_MAILTEXT = [
@@ -126,10 +126,6 @@ const OFFERTE_MAILTEXT = [
   'Das Angebot ist gültig bis {gueltigBis}. Für Fragen oder ein persönliches Gespräch sind wir jederzeit gerne für Sie da.',
   '',
   'Wir freuen uns, von Ihnen zu hören.',
-  '',
-  'Herzliche Grüsse',
-  '{bearbeiter}',
-  '{firma}',
 ].join('\n');
 function offerteMailText(gespeichert) {
   const t = String(gespeichert ?? '');

@@ -87,5 +87,6 @@ test('Offert-Mailtext: alter Standard wird ersetzt, eigener bleibt', async () =>
   assert.equal(offerteMailText(alt), OFFERTE_MAILTEXT);
   assert.equal(offerteMailText(''), OFFERTE_MAILTEXT);
   assert.equal(offerteMailText('Hallo {ansprechperson}'), 'Hallo {ansprechperson}');
-  assert.match(OFFERTE_MAILTEXT, /Herzliche Grüsse\n\{bearbeiter\}/);
+  // Gruss und Absender kommen aus der Signatur, nicht aus dem Text.
+  assert.match(OFFERTE_MAILTEXT, /von Ihnen zu hören\.$/);
 });

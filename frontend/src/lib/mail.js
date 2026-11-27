@@ -39,8 +39,8 @@ function escapeHtml(text) {
 // Links (E-Mail, Web) in einer bereits escapten Zeile anklickbar machen.
 function verlinken(zeile) {
   return zeile
-    .replace(/\b([\w.+-]+@[\w-]+\.[\w.-]+)\b/g, '<a href="mailto:$1" style="color:#0563C1">$1</a>')
-    .replace(/\b(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0563C1">$1</a>');
+    .replace(/\b([\w.+-]+@[\w-]+\.[\w.-]+)\b/g, '<a href="mailto:$1" style="color:#0563C1;font-family:Arial,Helvetica,sans-serif">$1</a>')
+    .replace(/\b(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0563C1;font-family:Arial,Helvetica,sans-serif">$1</a>');
 }
 
 function zeilenHtml(text) {
@@ -54,7 +54,8 @@ function mailAufbereiten(text, signatur = STANDARD_SIGNATUR, { mitLogo = true } 
   const nurText = sig ? `${inhalt}\n\n${sig}` : inhalt;
   const stil = 'font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000000;line-height:1.35';
   const html = [
-    '<!DOCTYPE html><html><head><meta charset="utf-8"></head>',
+    // Arial auch fuer Mailprogramme, die Inline-Stile nicht ueberall vererben (Outlook, Links).
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><style>body,div,p,span,td,a,b,strong{font-family:Arial,Helvetica,sans-serif;font-size:10pt}</style></head>',
     `<body style="${stil}">`,
     `<div style="${stil}">${zeilenHtml(inhalt)}</div>`,
     sig ? `<br><div style="${stil}">${zeilenHtml(sig)}</div>` : '',

@@ -3175,3 +3175,10 @@ body.aw-zieht, body.aw-zieht * { cursor: grabbing !important; user-select: none 
 .beilagen-feld-ziehen { border-color: var(--accent); background: var(--surface-3); }
 .beilagen-datei { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border-radius: var(--radius); background: var(--surface-3); font-size: var(--fs-klein); }
 .beilagen-groesse { color: var(--text-muted); font-size: var(--fs-label); }
+
+/* Mail-Fenster: alles in Arial wie die versendete Mail, Signatur sichtbar */
+.modal.modal-mail input, .modal.modal-mail select, .modal.modal-mail textarea { font-family: Arial, Helvetica, sans-serif; }
+.mail-signatur-vorschau { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--border); background: var(--surface-3); border-radius: var(--radius); }
+.mail-signatur-titel { font-size: var(--fs-label); color: var(--text-muted); margin-bottom: 6px; }
+.mail-signatur-text { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.35; white-space: pre-wrap; color: #000; }
+.mail-signatur-logo { display: block; width: 180px; margin-top: 8px; }
