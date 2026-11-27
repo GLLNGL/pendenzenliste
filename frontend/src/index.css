@@ -3139,3 +3139,24 @@ body.aw-zieht, body.aw-zieht * { cursor: grabbing !important; user-select: none 
 .beleg-knopf:hover { background: var(--accent); color: #fff; }
 .beleg-knopf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiederkehr-fehler { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+
+/* Preiskalkulation: Offert-Rechner (aus Jahresumsatz / Steuererklaerung Privatperson) */
+.offert-rechner { padding: 10px 12px 0; }
+.offert-rechner-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.offert-rechner-panel { margin-top: 10px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface-2, transparent); }
+.offert-rechner-panel .feld-reihe { gap: 12px; }
+.offert-rechner-annahmen { margin: 4px 0 10px; font-size: var(--fs-klein); }
+.offert-rechner-annahmen summary { cursor: pointer; color: var(--text-muted); }
+.offert-rechner-annahmen[open] summary { margin-bottom: 8px; }
+.offert-rechner-kennzahl { margin: 6px 0 8px; font-size: var(--fs-text); }
+.offert-rechner-tabelle { margin-top: 4px; }
+.offert-rechner-tabelle td, .offert-rechner-tabelle th { padding: 4px 8px; }
+.offert-rechner-tabelle tfoot td { border-top: 1px solid var(--border); }
+.offert-rechner-fehlt { color: var(--danger, #b42318); }
+.offert-rechner-grund { display: flex; flex-wrap: wrap; gap: 18px; margin: 6px 0 10px; }
+.offert-rechner-wahl { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; }
+.offert-rechner-zuschlaege { display: grid; gap: 4px; margin-bottom: 8px; }
+.offert-rechner-zuschlag { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 8px; font-size: var(--fs-text); }
+.offert-rechner-zuschlag input[type="checkbox"] { justify-self: center; }
+.feld-checkbox-unten { display: flex; align-items: flex-end; }
+.feld-checkbox-unten label { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; }

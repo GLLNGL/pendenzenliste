@@ -924,9 +924,13 @@ const api = {
         skonto_prozent: zahlOderNull(kopf.skonto_prozent) ?? 0, skonto_tage: zahlOderNull(kopf.skonto_tage),
         notiz: textOderNull(kopf.notiz),
       };
+      // Nur mitsenden, wenn gesetzt -- so laeuft die App auch, bevor leistungen-steuern-np-v7.sql
+      // (Spalte periode) ausgefuehrt ist.
+      if (kopf.periode) zeile.periode = kopf.periode === 'jahr' ? 'jahr' : 'monat';
       const q = id ? supabase.from('offerten').update(zeile).eq('id', id) : supabase.from('offerten').insert(zeile);
       const { data, error } = await q.select().single();
       if (error?.message?.includes('offerten_nummer_key')) throw new Error(`Die Angebot-Nr. ${zeile.nummer} ist bereits vergeben.`);
+      if (error?.message?.includes('periode')) throw new Error('Offerte pro Jahr: bitte zuerst supabase/leistungen-steuern-np-v7.sql im SQL Editor ausführen.');
       pruefeFehler(error);
       const { error: fehlerLoeschen } = await supabase.from('offert_positionen').delete().eq('offerte_id', data.id);
       pruefeFehler(fehlerLoeschen);

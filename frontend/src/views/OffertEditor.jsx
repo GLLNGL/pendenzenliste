@@ -6,6 +6,7 @@ import FormularModal from '../components/FormularModal.jsx';
 import MandantModal from '../components/MandantModal.jsx';
 import MandantSuche from '../components/MandantSuche.jsx';
 import BuchungsAnalyse from '../components/BuchungsAnalyse.jsx';
+import OffertRechner from '../components/OffertRechner.jsx';
 import { useMitarbeitende } from '../hooks.js';
 import { useAuth } from '../AuthContext.jsx';
 import { meldeMandantenAenderung } from '../events.js';
@@ -144,6 +145,28 @@ export default function OffertEditor() {
       setGeaendert(true);
     }
     setMeldung(`${menge} Belege pro Monat bei «${leistung.name}» übernommen.`);
+  }
+  // Vorschlag aus dem Offert-Rechner: bestehende Position derselben Leistung erhaelt die neue
+  // Menge, sonst wird sie angehaengt. Steuererklaerung Privatperson stellt auf "pro Jahr" um.
+  function ausRechner(zeilen, { periode, notiz }) {
+    setPositionen((liste) => {
+      let neu = [...liste];
+      for (const z of zeilen) {
+        const i = neu.findIndex((p) => !p.ist_lizenz && p.leistung_id === z.leistung.id);
+        if (i >= 0) neu[i] = { ...neu[i], menge: String(z.menge) };
+        else neu.push(mitSchluessel(positionAusLeistung(z.leistung, ansaetze, String(z.menge))));
+      }
+      // Leere Zeilen ohne Auswahl entfernen, damit das Speichern nicht daran scheitert.
+      neu = neu.filter((p) => p.bezeichnung);
+      return neu;
+    });
+    setKopf((k) => ({
+      ...k,
+      periode: periode && (periode !== 'monat' || k.periode) ? periode : k.periode,
+      notiz: notiz ? [k.notiz, notiz].filter(Boolean).join('\n') : k.notiz,
+    }));
+    setGeaendert(true);
+    setMeldung(`${zeilen.length} Position${zeilen.length === 1 ? '' : 'en'} übernommen${periode === 'jahr' ? ' – Offerte zeigt die Beträge pro Jahr' : ''}.`);
   }
   function positionEntfernen(k) {
     setPositionen((liste) => liste.filter((p) => p._k !== k));
@@ -428,6 +451,13 @@ export default function OffertEditor() {
                 <div className="feld"><label htmlFor="of-datum">Datum</label><input id="of-datum" type="date" value={kopf.datum} onChange={(e) => kopfAendern('datum', e.target.value)} /></div>
                 <div className="feld"><label htmlFor="of-gueltig">Gültig bis</label><input id="of-gueltig" type="date" value={kopf.gueltig_bis} onChange={(e) => kopfAendern('gueltig_bis', e.target.value)} /></div>
               </div>
+              <div className="feld">
+                <label htmlFor="of-periode">Beträge auf der Offerte</label>
+                <select id="of-periode" value={kopf.periode === 'jahr' ? 'jahr' : 'monat'} onChange={(e) => kopfAendern('periode', e.target.value)}>
+                  <option value="monat">pro Monat (Monatspauschale)</option>
+                  <option value="jahr">pro Jahr (z.B. Steuererklärung Privatperson)</option>
+                </select>
+              </div>
               <div className="feld-reihe offert-reihe-4">
                 <div className="feld"><label htmlFor="of-rabatt">Rabatt %</label><input id="of-rabatt" type="number" min="0" max="100" step="0.5" value={kopf.rabatt_prozent} onChange={(e) => kopfAendern('rabatt_prozent', e.target.value)} /></div>
                 <div className="feld"><label htmlFor="of-skonto">Skonto %</label><input id="of-skonto" type="number" min="0" max="100" step="0.5" value={kopf.skonto_prozent} onChange={(e) => kopfAendern('skonto_prozent', e.target.value)} /></div>
@@ -445,6 +475,7 @@ export default function OffertEditor() {
 
           <div className="karte offert-karte">
             <div className="karte-kopf">Dienstleistungen</div>
+            <OffertRechner leistungen={leistungen} ansaetze={ansaetze} onUebernehmen={ausRechner} />
             <BuchungsAnalyse leistungen={leistungen} onUebernehmen={mengeAusJournal} />
             {positionsTabelle(dienstleistungen, false)}
             <div className="offert-karte-fuss"><button type="button" className="btn-klein" onClick={() => positionHinzufuegen(false)}>+ Dienstleistung</button></div>

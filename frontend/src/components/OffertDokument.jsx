@@ -12,10 +12,20 @@ function menge(z) {
 // Die Offerte als A4-Seite im Layout des bisherigen Excel-Blatts "Angebot". Wird in der
 // Vorschau, beim Drucken und fuer das PDF (E-Mail-Anhang) identisch verwendet.
 const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen, mandant, bearbeiter, firma, texte }, ref) {
+  // Offerte pro Jahr (z.B. Steuererklaerung Privatperson): Betraege x 12, ohne Monatspauschale-Texte.
+  const proJahr = offerte.periode === 'jahr';
+  const f = proJahr ? 12 : 1;
   const { leistungen, lizenzen } = dokumentZeilen(positionen);
-  const t = totale(positionen, offerte);
+  for (const z of [...leistungen, ...lizenzen]) z.gPreis *= f;
+  const t0 = totale(positionen, offerte);
+  const t = { netto: t0.netto * f, rabatt: t0.rabatt * f, nettoNachRabatt: t0.nettoNachRabatt * f, mwst: t0.mwst * f, total: t0.total * f };
   const gueltigBis = formatiereDatum(offerte.gueltig_bis);
-  const konditionen = [...(texte.konditionen || [])];
+  const konditionen = (texte.konditionen || []).filter((k) => !proJahr || !/monat/i.test(k));
+  if (proJahr) konditionen.unshift('Die Preise verstehen sich pro Jahr bzw. pro Steuerperiode.');
+  if (positionen.some((p) => /^Steuererklärung (Einzelperson|Ehepaar)/.test(p.bezeichnung || ''))) {
+    konditionen.push('Der Grundpreis gilt für einfache Steuerverhältnisse mit üblichen Abzügen; der definitive Preis richtet sich nach dem Umfang der Steuererklärung.');
+    konditionen.push('Bearbeitungszeit standardmässig 6 Wochen nach Eingang der vollständigen Unterlagen. Nicht vorhersehbarer Zusatzaufwand wird mit CHF 180.– pro Stunde verrechnet.');
+  }
   if (Number(offerte.skonto_prozent) > 0) {
     konditionen.push(`Bei Zahlung innert ${offerte.skonto_tage || 10} Tagen gewähren wir ${menge(offerte.skonto_prozent)} % Skonto.`);
   }
@@ -64,7 +74,7 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
 
       <table className="od-positionen">
         <thead>
-          <tr><th className="od-pos">Pos.</th><th>Bezeichnung</th><th className="od-zahl">Menge</th><th>Einh.</th><th className="od-zahl">E-Preis CHF</th><th className="od-zahl">G-Preis CHF</th></tr>
+          <tr><th className="od-pos">Pos.</th><th>Bezeichnung</th><th className="od-zahl">Menge</th><th>Einh.</th><th className="od-zahl">E-Preis CHF</th><th className="od-zahl">{proJahr ? 'CHF/Jahr' : 'CHF/Mt.'}</th></tr>
         </thead>
         <tbody>
           {leistungen.map(zeile)}
@@ -83,7 +93,7 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
 
       <table className="od-totale">
         <tbody>
-          <tr className="od-fett od-linie-dick"><td>Netto (exkl. MWST)</td><td className="od-zahl">{chf(t.netto)}</td></tr>
+          <tr className="od-fett od-linie-dick"><td>Netto {proJahr ? 'pro Jahr' : 'pro Monat'} (exkl. MWST)</td><td className="od-zahl">{chf(t.netto)}</td></tr>
           {t.rabatt > 0 && <tr><td>Rabatt ({menge(offerte.rabatt_prozent)}%)</td><td className="od-zahl">{chf(-t.rabatt)}</td></tr>}
           {t.rabatt > 0 && <tr className="od-fett od-linie"><td>Netto nach Rabatt (exkl. MWST)</td><td className="od-zahl">{chf(t.nettoNachRabatt)}</td></tr>}
           <tr>
