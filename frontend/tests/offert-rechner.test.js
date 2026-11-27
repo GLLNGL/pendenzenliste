@@ -74,3 +74,14 @@ test('Preisliste Privat: fehlende anlegen, abweichende aktualisieren', async () 
   assert.equal(r.length, NP_PREISLISTE.length - 1);
   assert.equal(r.find((a) => a.id === 2).daten.festpreisProEinheit, 200);
 });
+
+test('Leistungen nach Themen gruppiert', async () => {
+  const { nachGruppen } = await import('../src/lib/preise.js');
+  const g = nachGruppen(katalog.concat([L(99, 'Beratung (allgemein)'), L(98, 'Spezialauftrag')]));
+  assert.deepEqual(g.map((x) => x.name), [
+    'Finanzbuchhaltung', 'Lohnbuchhaltung', 'MWST', 'Jahresabschluss', 'Steuern Unternehmen',
+    'Steuererklärung Privatpersonen', 'Controlling & Beratung', 'Weitere Leistungen',
+  ]);
+  assert.equal(g.find((x) => x.name === 'Jahresabschluss').leistungen.length, 5);
+  assert.equal(g.find((x) => x.name === 'Steuererklärung Privatpersonen').leistungen.length, 5);
+});

@@ -3160,3 +3160,7 @@ body.aw-zieht, body.aw-zieht * { cursor: grabbing !important; user-select: none 
 .offert-rechner-zuschlag input[type="checkbox"] { justify-self: center; }
 .feld-checkbox-unten { display: flex; align-items: flex-end; }
 .feld-checkbox-unten label { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; }
+
+/* Leistungskatalog nach Themen gruppiert */
+.preise-gruppen-zeile td { background: var(--surface-3); font-weight: 600; padding-top: 8px; padding-bottom: 6px; border-top: 2px solid var(--border); }
+.preise-gruppen-anzahl { font-weight: normal; color: var(--text-muted); font-size: var(--fs-label); margin-left: 6px; }

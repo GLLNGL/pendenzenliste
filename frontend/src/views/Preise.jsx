@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import api from '../api.js';
 import FormularModal from '../components/FormularModal.jsx';
 import {
-  TURNUS, PREIS_ARTEN, EINHEITEN_VORSCHLAG, turnusLabel, preisProEinheit, formatiereCHF, formatiereMinuten,
+  TURNUS, PREIS_ARTEN, EINHEITEN_VORSCHLAG, turnusLabel, preisProEinheit, formatiereCHF, formatiereMinuten, nachGruppen,
 } from '../lib/preise.js';
 import { npPreislisteAbgleich } from '../lib/offertRechner.js';
 
@@ -260,7 +260,11 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
             </tr>
           </thead>
           <tbody>
-            {leistungen.map((l) => (
+            {nachGruppen(leistungen).map((g) => [
+              <tr key={`g-${g.id}`} className="preise-gruppen-zeile">
+                <td colSpan={9}>{g.name} <span className="preise-gruppen-anzahl">{g.leistungen.length}</span></td>
+              </tr>,
+              ...g.leistungen.map((l) => (
               <tr key={l.id} title={l.hinweis || undefined}>
                 <td>{l.name}</td>
                 <td>{l.einheit}</td>
@@ -276,7 +280,8 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
                 <td>{status(l)}</td>
                 <td className="spalte-aktionen">{bearbeiten('leistung', l)}</td>
               </tr>
-            ))}
+              )),
+            ])}
             {leistungen.length === 0 && <tr><td colSpan={9} className="leer-hinweis">Noch keine Leistungen erfasst.</td></tr>}
           </tbody>
         </table>

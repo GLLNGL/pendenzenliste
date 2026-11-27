@@ -105,7 +105,37 @@ function formatiereTage(minuten) {
   return `${tage.toLocaleString('de-CH', { maximumFractionDigits: tage < 1 ? 2 : 1 })} ${tage === 1 ? 'Tag' : 'Tage'}`;
 }
 
+// Leistungen thematisch gruppieren (Katalog, Auswahl in der Offerte): Reihenfolge der Gruppen
+// fest, innerhalb der Gruppe die Katalog-Reihenfolge. Zuordnung ueber den Namen -- keine
+// Datenbankspalte noetig; neue Leistungen landen automatisch richtig, sonst unter "Weitere".
+const LEISTUNGS_GRUPPEN = [
+  { id: 'fibu', name: 'Finanzbuchhaltung', muster: /^(Finanzbuchhaltung|Kreditoren|Debitoren)/i },
+  { id: 'lohn', name: 'Lohnbuchhaltung', muster: /^Lohn/i },
+  { id: 'mwst', name: 'MWST', muster: /^MWST/i },
+  { id: 'jas', name: 'Jahresabschluss', muster: /^(JAS|Jahresabschluss)/i },
+  { id: 'steuern-jp', name: 'Steuern Unternehmen', muster: /juristische Person/i },
+  {
+    id: 'steuern-np', name: 'Steuererklärung Privatpersonen',
+    muster: /^(Steuererklärung (Einzelperson|Ehepaar)|Liegenschaft|Weitere Liegenschaft|Wertschriften|Umfangreiche Wertschriften|Selbständige Erwerbstätigkeit|Interkantonale|Expressbearbeitung|Besonderer Zusatzaufwand)/i,
+  },
+  { id: 'controlling', name: 'Controlling & Beratung', muster: /(Controlling|CFO|Budget|Reporting|Beratung)/i },
+  { id: 'admin', name: 'Administration', muster: /^Administration/i },
+];
+const WEITERE_GRUPPE = { id: 'weitere', name: 'Weitere Leistungen' };
+
+function leistungsGruppe(leistung) {
+  return LEISTUNGS_GRUPPEN.find((g) => g.muster.test(leistung?.name ?? '')) ?? WEITERE_GRUPPE;
+}
+
+// -> [{ id, name, leistungen: [...] }] nur Gruppen mit Eintraegen, Reihenfolge der Liste bleibt je Gruppe.
+function nachGruppen(leistungen) {
+  const gruppen = [...LEISTUNGS_GRUPPEN, WEITERE_GRUPPE].map((g) => ({ id: g.id, name: g.name, leistungen: [] }));
+  for (const l of leistungen) gruppen.find((g) => g.id === leistungsGruppe(l).id).leistungen.push(l);
+  return gruppen.filter((g) => g.leistungen.length);
+}
+
 export {
+  LEISTUNGS_GRUPPEN, leistungsGruppe, nachGruppen,
   STUNDEN_PRO_TAG, zielansatz, maxMinuten, formatiereTage,
   TURNUS, PREIS_ARTEN, EINHEITEN_VORSCHLAG, turnusLabel,
   preisProEinheit, listenpreisMonat, planMinutenMonat, effektiverSatz,

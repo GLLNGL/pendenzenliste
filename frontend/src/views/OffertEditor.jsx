@@ -15,7 +15,7 @@ import {
   positionAusLeistung, positionAusModul, betragMonat, totale, planung, naechsteNummer,
   pauschalenAusOfferte, textErsetzen, chf,
 } from '../lib/offerte.js';
-import { aktivePauschalen, formatiereMinuten, formatiereTage, zielansatz, maxMinuten } from '../lib/preise.js';
+import { aktivePauschalen, formatiereMinuten, formatiereTage, zielansatz, maxMinuten, nachGruppen, LEISTUNGS_GRUPPEN, leistungsGruppe } from '../lib/preise.js';
 import { elementZuPdf, herunterladen } from '../lib/pdf.js';
 
 let schluesselZaehler = 0;
@@ -158,7 +158,13 @@ export default function OffertEditor() {
       }
       // Leere Zeilen ohne Auswahl entfernen, damit das Speichern nicht daran scheitert.
       neu = neu.filter((p) => p.bezeichnung);
-      return neu;
+      // Zusammengehoerende Positionen nebeneinander (Buchhaltung, Lohn, MWST, Jahresabschluss ...).
+      const rang = (p) => {
+        if (p.ist_lizenz) return 999;
+        const i = LEISTUNGS_GRUPPEN.findIndex((g) => g.id === leistungsGruppe({ name: p.bezeichnung }).id);
+        return i < 0 ? LEISTUNGS_GRUPPEN.length : i;
+      };
+      return neu.map((p, i) => ({ p, i })).sort((a, b) => rang(a.p) - rang(b.p) || a.i - b.i).map((x) => x.p);
     });
     setKopf((k) => ({
       ...k,
@@ -350,7 +356,13 @@ export default function OffertEditor() {
                   aria-label="Position wählen"
                 >
                   <option value="">{p.bezeichnung && !(istLizenz ? p.abacus_modul_id : p.leistung_id) ? p.bezeichnung : '– wählen –'}</option>
-                  {katalog.map((x) => <option key={x.id} value={String(x.id)}>{x.name}</option>)}
+                  {istLizenz
+                    ? katalog.map((x) => <option key={x.id} value={String(x.id)}>{x.name}</option>)
+                    : nachGruppen(katalog).map((g) => (
+                      <optgroup key={g.id} label={g.name}>
+                        {g.leistungen.map((x) => <option key={x.id} value={String(x.id)}>{x.name}</option>)}
+                      </optgroup>
+                    ))}
                 </select>
                 {p.angebot_gruppe && <div className="offert-pos-zusatz">in Angebot als «{p.angebot_gruppe}»</div>}
               </td>
