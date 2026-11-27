@@ -216,7 +216,12 @@ export default function OffertEditor() {
     }
   }
 
-  const speichernKlick = () => aktion('speichern', async () => { await speichern(); setMeldung('Gespeichert.'); });
+  const speichernKlick = () => aktion('speichern', async () => {
+    const o = await speichern();
+    setMeldung(o._ohnePeriode
+      ? 'Gespeichert. Hinweis: «pro Jahr» bleibt erst nach dem Ausführen von supabase/leistungen-steuern-np-v7.sql gespeichert – bis dahin zeigt die Offerte nach dem Neuladen Monatsbeträge.'
+      : 'Gespeichert.');
+  });
   const drucken = () => window.print();
   const pdfLaden = () => aktion('pdf', async () => {
     const { blob } = await elementZuPdf(dokumentRef.current);

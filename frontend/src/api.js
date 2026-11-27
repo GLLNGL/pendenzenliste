@@ -927,11 +927,18 @@ const api = {
       // Nur mitsenden, wenn gesetzt -- so laeuft die App auch, bevor leistungen-steuern-np-v7.sql
       // (Spalte periode) ausgefuehrt ist.
       if (kopf.periode) zeile.periode = kopf.periode === 'jahr' ? 'jahr' : 'monat';
-      const q = id ? supabase.from('offerten').update(zeile).eq('id', id) : supabase.from('offerten').insert(zeile);
-      const { data, error } = await q.select().single();
+      const schreiben = (z) => (id ? supabase.from('offerten').update(z).eq('id', id) : supabase.from('offerten').insert(z)).select().single();
+      let { data, error } = await schreiben(zeile);
+      // Spalte periode fehlt (SQL noch nicht ausgefuehrt): ohne sie speichern statt abbrechen.
+      let ohnePeriode = false;
+      if (error?.message?.includes('periode') && 'periode' in zeile) {
+        const { periode: _weg, ...rest } = zeile;
+        ({ data, error } = await schreiben(rest));
+        ohnePeriode = true;
+      }
       if (error?.message?.includes('offerten_nummer_key')) throw new Error(`Die Angebot-Nr. ${zeile.nummer} ist bereits vergeben.`);
-      if (error?.message?.includes('periode')) throw new Error('Offerte pro Jahr: bitte zuerst supabase/leistungen-steuern-np-v7.sql im SQL Editor ausführen.');
       pruefeFehler(error);
+      if (ohnePeriode) data = { ...data, periode: zeile.periode, _ohnePeriode: true };
       const { error: fehlerLoeschen } = await supabase.from('offert_positionen').delete().eq('offerte_id', data.id);
       pruefeFehler(fehlerLoeschen);
       if (positionen.length) {

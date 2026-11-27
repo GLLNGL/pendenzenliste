@@ -69,8 +69,7 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
         </table>
       </div>
 
-      <div className="od-titel">Angebot</div>
-      {firma.untertitel && <div className="od-untertitel">{firma.untertitel}</div>}
+      <div className="od-titel">Angebot{offerte.nummer ? ` Nr. ${offerte.nummer}` : ''}</div>
 
       <table className="od-positionen">
         <thead>
