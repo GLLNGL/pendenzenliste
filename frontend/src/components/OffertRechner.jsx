@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
+import api from '../api.js';
 import { preisProEinheit } from '../lib/preise.js';
 import { chf } from '../lib/offerte.js';
 import {
-  BRANCHEN, RECHTSFORMEN, MWST_PFLICHT_AB, SALDO_BIS, NP_GRUND, NP_ZUSCHLAEGE,
-  umsatzSchaetzen, umsatzVorschlag, npVorschlag,
+  BRANCHEN, RECHTSFORMEN, MWST_PFLICHT_AB, SALDO_BIS, NP_GRUND, NP_ZUSCHLAEGE, NP_PREISLISTE,
+  umsatzSchaetzen, umsatzVorschlag, npVorschlag, npPreislisteAbgleich,
 } from '../lib/offertRechner.js';
 
 const tausender = (z) => Math.round(Number(z) || 0).toLocaleString('de-CH');
@@ -50,14 +51,24 @@ function Vorschau({ vorschlag, ansaetze, umsatz }) {
 
 // Preiskalkulation: Positionen aus dem Jahresumsatz schaetzen oder eine Steuererklaerung fuer
 // Privatpersonen nach Preisliste zusammenstellen. "Übernehmen" setzt die Positionen in die Offerte.
-export default function OffertRechner({ leistungen, ansaetze, onUebernehmen }) {
+export default function OffertRechner({ leistungen, ansaetze, onUebernehmen, onKatalog }) {
   const [offen, setOffen] = useState(null); // null | 'umsatz' | 'np'
   const [u, setU] = useState({ umsatz: '', branche: 'beratung', rechtsform: 'gmbh', mitarbeitende: '0', mwst: 'auto', steuererklaerung: true, oeRechnung: '', krediProDebi: '', bankAnteil: '', komplex: null });
   const [np, setNp] = useState({ grund: 'einzel' });
 
   const schaetzung = useMemo(() => umsatzSchaetzen(u), [u]);
   const vorschlagU = useMemo(() => umsatzVorschlag(schaetzung, leistungen), [schaetzung, leistungen]);
-  const vorschlagNp = useMemo(() => npVorschlag(np, leistungen), [np, leistungen]);
+  // Steuererklaerung Privatperson: Preise aus der im Programm hinterlegten Preisliste. Fehlt eine
+  // Leistung noch im Katalog, rechnet die Vorschau mit dem Listenpreis; beim Uebernehmen wird sie angelegt.
+  const npKatalog = useMemo(() => [
+    ...leistungen,
+    ...NP_PREISLISTE.filter((p) => !leistungen.some((l) => l.name === p.name)).map((p) => ({
+      id: `np:${p.name}`, name: p.name, einheit: p.einheit, turnus: 'jaehrlich', preis_art: 'fix', festpreis_pro_einheit: p.preis, aktiv: true,
+    })),
+  ], [leistungen]);
+  const vorschlagNp = useMemo(() => npVorschlag(np, npKatalog), [np, npKatalog]);
+  const [npLaeuft, setNpLaeuft] = useState(false);
+  const [npFehler, setNpFehler] = useState(null);
 
   const setze = (feld, wert) => setU((alt) => ({ ...alt, [feld]: wert }));
   // Branchenwechsel: Annahmen wieder auf die Branchenwerte setzen.
@@ -71,9 +82,24 @@ export default function OffertRechner({ leistungen, ansaetze, onUebernehmen }) {
     onUebernehmen(vorschlagU.zeilen, { periode: 'monat', notiz });
     setOffen(null);
   }
-  function npUebernehmen() {
-    onUebernehmen(vorschlagNp.zeilen, { periode: 'jahr', notiz: null });
-    setOffen(null);
+  async function npUebernehmen() {
+    setNpLaeuft(true);
+    setNpFehler(null);
+    try {
+      let liste = leistungen;
+      const fehlende = npPreislisteAbgleich(leistungen, ansaetze).filter((a) => !a.id);
+      if (fehlende.length) {
+        for (const a of fehlende) await api.preise.leistungen.speichern(null, a.daten);
+        liste = await api.preise.leistungen.liste();
+        onKatalog?.(liste);
+      }
+      onUebernehmen(npVorschlag(np, liste).zeilen, { periode: 'jahr', notiz: null });
+      setOffen(null);
+    } catch (e) {
+      setNpFehler(`Leistungen konnten nicht in den Katalog übernommen werden: ${e.message}`);
+    } finally {
+      setNpLaeuft(false);
+    }
   }
 
   return (
@@ -165,7 +191,7 @@ export default function OffertRechner({ leistungen, ansaetze, onUebernehmen }) {
           </div>
           <div className="offert-rechner-zuschlaege">
             {NP_ZUSCHLAEGE.map((z) => {
-              const l = leistungen.find((x) => x.name === z.name);
+              const l = npKatalog.find((x) => x.name === z.name);
               const preis = l ? preisProEinheit(l, ansaetze) : null;
               return (
                 <div key={z.id} className="offert-rechner-zuschlag">
@@ -182,8 +208,10 @@ export default function OffertRechner({ leistungen, ansaetze, onUebernehmen }) {
             })}
           </div>
           <Vorschau vorschlag={vorschlagNp} ansaetze={ansaetze} umsatz={0} />
+          {npFehler && <div className="hinweis-fehler">{npFehler}</div>}
           <div className="offert-karte-fuss">
-            <button type="button" className="btn btn-primary" disabled={!vorschlagNp.zeilen.length} onClick={npUebernehmen}>In Offerte übernehmen</button>
+            <button type="button" className="btn btn-primary" disabled={!vorschlagNp.zeilen.length || npLaeuft} onClick={npUebernehmen}>{npLaeuft ? 'Übernimmt…' : 'In Offerte übernehmen'}</button>
+            {npKatalog.length > leistungen.length && <span className="feld-hinweis">Fehlende Preise der Preisliste werden dabei in den Leistungskatalog aufgenommen.</span>}
           </div>
         </div>
       )}

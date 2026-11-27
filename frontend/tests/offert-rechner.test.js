@@ -59,3 +59,18 @@ test('Steuererklaerung Privatperson nach Preisliste', () => {
   ]);
   assert.deepEqual(npVorschlag({ grund: 'einzel', zusatz: 2 }, katalog).fehlt, ['Besonderer Zusatzaufwand']);
 });
+
+test('Preisliste Privat: fehlende anlegen, abweichende aktualisieren', async () => {
+  const { npPreislisteAbgleich, NP_PREISLISTE } = await import('../src/lib/offertRechner.js');
+  const ansaetze = [{ id: 7, name: 'Buchhaltung', ist_standard: true }];
+  const alle = npPreislisteAbgleich([], ansaetze);
+  assert.equal(alle.length, NP_PREISLISTE.length);
+  assert.ok(alle.every((a) => a.id === null && a.daten.stundenansatzId === 7 && a.daten.preisArt === 'fix'));
+  const vorhanden = [
+    { id: 1, name: 'Steuererklärung Einzelperson', einheit: 'Pauschale', turnus: 'jaehrlich', preis_art: 'fix', festpreis_pro_einheit: '250.00', aktiv: true },
+    { id: 2, name: 'Expressbearbeitung', einheit: 'Zuschlag', turnus: 'jaehrlich', preis_art: 'fix', festpreis_pro_einheit: 150, aktiv: true },
+  ];
+  const r = npPreislisteAbgleich(vorhanden, ansaetze);
+  assert.equal(r.length, NP_PREISLISTE.length - 1);
+  assert.equal(r.find((a) => a.id === 2).daten.festpreisProEinheit, 200);
+});

@@ -475,7 +475,7 @@ export default function OffertEditor() {
 
           <div className="karte offert-karte">
             <div className="karte-kopf">Dienstleistungen</div>
-            <OffertRechner leistungen={leistungen} ansaetze={ansaetze} onUebernehmen={ausRechner} />
+            <OffertRechner leistungen={leistungen} ansaetze={ansaetze} onUebernehmen={ausRechner} onKatalog={setLeistungen} />
             <BuchungsAnalyse leistungen={leistungen} onUebernehmen={mengeAusJournal} />
             {positionsTabelle(dienstleistungen, false)}
             <div className="offert-karte-fuss"><button type="button" className="btn-klein" onClick={() => positionHinzufuegen(false)}>+ Dienstleistung</button></div>

@@ -159,6 +159,42 @@ const NP_ZUSCHLAEGE = [
   { id: 'zusatz', name: 'Besonderer Zusatzaufwand', anzahl: true, einheitText: 'Std.' },
 ];
 
+// Preisliste Steuern Privatpersonen (Flyer, Stand Maerz 2026, exkl. MWST) -- fest im Programm,
+// damit die Leistungen per Klick in den Katalog uebernommen werden koennen.
+const NP_PREISLISTE = [
+  { name: 'Steuererklärung Einzelperson', einheit: 'Pauschale', preis: 250, menge: 1, hinweis: 'Grundpreis für einfache Steuerverhältnisse mit üblichen Abzügen. Bearbeitungszeit standardmässig 6 Wochen.' },
+  { name: 'Steuererklärung Ehepaar / Partnerschaft', einheit: 'Pauschale', preis: 350, menge: 1, hinweis: 'Grundpreis für einfache Steuerverhältnisse mit üblichen Abzügen. Bearbeitungszeit standardmässig 6 Wochen.' },
+  { name: 'Liegenschaft mit Pauschalabzug', einheit: 'Zuschlag', preis: 80, menge: 1, hinweis: 'Nutzung Eigenmietwert.' },
+  { name: 'Liegenschaft mit effektiven Unterhaltskosten', einheit: 'Zuschlag', preis: 150, menge: 1, hinweis: 'Abrechnung nach effektiven Kosten.' },
+  { name: 'Weitere Liegenschaft', einheit: 'Liegenschaft', preis: 80, menge: 1, hinweis: 'Pro zusätzliche Liegenschaft.' },
+  { name: 'Wertschriften / Depot mit Steuerverzeichnis', einheit: 'Zuschlag', preis: 50, menge: 1, hinweis: 'Standarddepots, CH-Banken.' },
+  { name: 'Umfangreiche Wertschriften / mehrere Depots', einheit: 'Std.', preis: 180, menge: null, hinweis: 'Nach Aufwand: ausländische Depots, Kryptowährungen, komplexe Sachverhalte.' },
+  { name: 'Selbständige Erwerbstätigkeit / Hilfsblatt A', einheit: 'Zuschlag', preis: 150, menge: 1, hinweis: 'Inkl. Buchhaltungsauszug.' },
+  { name: 'Interkantonale Steuerausscheidung', einheit: 'Zuschlag', preis: 180, menge: 1, hinweis: 'Wohnsitz und/oder Arbeit in mehreren Kantonen.' },
+  { name: 'Expressbearbeitung', einheit: 'Zuschlag', preis: 200, menge: 1, hinweis: 'Fertigstellung innert 10 Tagen nach Eingang kompletter Unterlagen.' },
+  { name: 'Besonderer Zusatzaufwand', einheit: 'Std.', preis: 180, menge: null, hinweis: 'Nicht vorhersehbare, zeitintensive Abklärungen.' },
+];
+
+// Daten fuer api.preise.leistungen.speichern: fehlende Eintraege der Preisliste anlegen, bestehende
+// mit abweichendem Preis/Einheit/Hinweis aktualisieren. -> [{ id|null, daten }]
+function npPreislisteAbgleich(leistungen, ansaetze) {
+  const ansatz = ansaetze.find((a) => /^buchhaltung/i.test(a.name)) ?? ansaetze.find((a) => a.ist_standard);
+  const aenderungen = [];
+  NP_PREISLISTE.forEach((p, i) => {
+    const l = leistungen.find((x) => x.name === p.name);
+    const daten = {
+      name: p.name, einheit: p.einheit, turnus: 'jaehrlich', preisArt: 'fix', festpreisProEinheit: p.preis,
+      stundenansatzId: l?.stundenansatz_id ?? ansatz?.id ?? null, angebotGruppe: null, hinweis: p.hinweis,
+      reihenfolge: l?.reihenfolge ?? 30 + i, aktiv: true, standardMenge: p.menge,
+    };
+    if (!l) aenderungen.push({ id: null, daten });
+    else if (l.preis_art !== 'fix' || Number(l.festpreis_pro_einheit) !== p.preis || l.einheit !== p.einheit || l.turnus !== 'jaehrlich' || !l.aktiv) {
+      aenderungen.push({ id: l.id, daten });
+    }
+  });
+  return aenderungen;
+}
+
 // auswahl: { grund: 'einzel'|'paar', lsPauschal: 1, lsWeitere: 2, ... } -> { zeilen, fehlt }
 function npVorschlag(auswahl, leistungen) {
   const zeilen = [];
@@ -175,6 +211,6 @@ function npVorschlag(auswahl, leistungen) {
 }
 
 export {
-  BRANCHEN, RECHTSFORMEN, JAS_KLASSEN, MWST_PFLICHT_AB, SALDO_BIS, NP_GRUND, NP_ZUSCHLAEGE,
-  umsatzSchaetzen, umsatzVorschlag, npVorschlag, jasStunden,
+  BRANCHEN, RECHTSFORMEN, JAS_KLASSEN, MWST_PFLICHT_AB, SALDO_BIS, NP_GRUND, NP_ZUSCHLAEGE, NP_PREISLISTE,
+  npPreislisteAbgleich, umsatzSchaetzen, umsatzVorschlag, npVorschlag, jasStunden,
 };

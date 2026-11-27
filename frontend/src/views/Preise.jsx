@@ -4,6 +4,7 @@ import FormularModal from '../components/FormularModal.jsx';
 import {
   TURNUS, PREIS_ARTEN, EINHEITEN_VORSCHLAG, turnusLabel, preisProEinheit, formatiereCHF, formatiereMinuten,
 } from '../lib/preise.js';
+import { npPreislisteAbgleich } from '../lib/offertRechner.js';
 
 const STATUS_OPTIONEN = [{ wert: '1', label: 'Aktiv' }, { wert: '0', label: 'Inaktiv' }];
 const wertOderLeer = (w) => (w == null ? '' : String(w));
@@ -32,6 +33,23 @@ export default function Preise() {
 
   const schliessen = () => setOffen(null);
   const nachAktion = async (aktion) => { await aktion(); setOffen(null); laden(); };
+  // Preisliste Steuererklaerung Privatpersonen (im Programm hinterlegt) in den Katalog uebernehmen.
+  const npAbgleich = npPreislisteAbgleich(leistungen, ansaetze);
+  const [npMeldung, setNpMeldung] = useState(null);
+  async function npPreislisteUebernehmen() {
+    const neu = npAbgleich.filter((a) => !a.id).length;
+    const geaendert = npAbgleich.length - neu;
+    if (!window.confirm(`Preisliste Steuererklärung Privatpersonen übernehmen?
+${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
+    try {
+      for (const a of npAbgleich) await api.preise.leistungen.speichern(a.id, a.daten);
+      setNpMeldung(`Preisliste übernommen: ${neu} neu, ${geaendert} aktualisiert.`);
+      setFehler(null);
+    } catch (e) {
+      setFehler(e.message);
+    }
+    laden();
+  }
   const ansatzName = (id) => ansaetze.find((a) => a.id === id)?.name ?? '–';
 
   function ansatzFenster(eintrag) {
@@ -223,8 +241,16 @@ export default function Preise() {
 
       <div className="preise-abschnitt-kopf">
         <h2 className="abschnitt-titel">Leistungskatalog</h2>
-        <button type="button" className="btn-klein" onClick={() => setOffen({ art: 'leistung', eintrag: null })}>+ Neue Leistung</button>
+        <span className="kopfzeile-aktionen">
+          {npAbgleich.length > 0 && (
+            <button type="button" className="btn-klein btn-klein-primaer" onClick={npPreislisteUebernehmen} title="Preise aus dem Flyer «Preisliste Steuern – Privatpersonen» (Stand März 2026)">
+              🧾 Preisliste Steuererklärung Privat übernehmen
+            </button>
+          )}
+          <button type="button" className="btn-klein" onClick={() => setOffen({ art: 'leistung', eintrag: null })}>+ Neue Leistung</button>
+        </span>
       </div>
+      {npMeldung && <div className="hinweis-erfolg">{npMeldung}</div>}
       <div className="karte">
         <table className="tabelle">
           <thead>
