@@ -113,6 +113,30 @@ function pauschalenAusOfferte(offerte, positionen) {
     }));
 }
 
+// Standardtext der Offert-Mail: warm, aber sachlich. Wer den alten Standardtext nie angepasst
+// hat, erhaelt automatisch den neuen (eigene Texte bleiben unveraendert).
+const OFFERTE_MAILTEXT_ALT = 'Guten Tag {ansprechperson}\n\nBesten Dank für Ihr Interesse. Im Anhang erhalten Sie unser Angebot {nummer} für {mandant}. Es ist gültig bis {gueltigBis}.\n\nFür Fragen stehen wir Ihnen gerne zur Verfügung.\n\nFreundliche Grüsse\n{bearbeiter}\n{firma}';
+const OFFERTE_MAILTEXT = [
+  'Guten Tag {ansprechperson}',
+  '',
+  'Herzlichen Dank für Ihre Anfrage und das Vertrauen, das Sie uns damit entgegenbringen.',
+  '',
+  'Gerne senden wir Ihnen im Anhang unser Angebot {nummer} für {mandant}. Wir haben die Leistungen so zusammengestellt, wie wir sie aufgrund Ihrer Angaben einschätzen. Sollte etwas nicht ganz passen oder sich Ihre Situation anders darstellen, passen wir das Angebot selbstverständlich gerne an.',
+  '',
+  'Das Angebot ist gültig bis {gueltigBis}. Für Fragen oder ein persönliches Gespräch sind wir jederzeit gerne für Sie da.',
+  '',
+  'Wir freuen uns, von Ihnen zu hören.',
+  '',
+  'Herzliche Grüsse',
+  '{bearbeiter}',
+  '{firma}',
+].join('\n');
+function offerteMailText(gespeichert) {
+  const t = String(gespeichert ?? '');
+  const norm = (x) => x.replace(/\r/g, '').trim();
+  return !t.trim() || norm(t) === norm(OFFERTE_MAILTEXT_ALT) ? OFFERTE_MAILTEXT : t;
+}
+
 // Platzhalter {name} in Mail-/Konditionen-Texten ersetzen.
 function textErsetzen(vorlage, werte) {
   return String(vorlage ?? '').replace(/\{(\w+)\}/g, (_, k) => (werte[k] ?? ''));
@@ -127,5 +151,5 @@ function chf(betrag) {
 
 export {
   OFFERT_STATUS, positionAusLeistung, positionAusModul, betragMonat, dokumentZeilen, totale, planung,
-  naechsteNummer, pauschalenAusOfferte, textErsetzen, chf, runden,
+  naechsteNummer, pauschalenAusOfferte, textErsetzen, chf, runden, OFFERTE_MAILTEXT, offerteMailText,
 };

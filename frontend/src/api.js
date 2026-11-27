@@ -985,12 +985,13 @@ const api = {
       pruefeFehler(error);
     },
     // Versand per E-Mail mit der Offerte als PDF-Anhang.
-    versenden: async (offerte, { an, cc, bcc, betreff, text, pdfBase64, dateiname }) => {
+    versenden: async (offerte, { an, cc, bcc, betreff, text, pdfBase64, dateiname, beilagen = [] }) => {
       if (!an || !String(an).trim()) throw new Error('Bitte eine E-Mail-Adresse angeben.');
-      await sendMailAufrufen({
-        an: an.trim(), cc, bcc, betreff, text,
-        anhaenge: [{ dateiname, base64: pdfBase64, typ: 'application/pdf' }],
-      });
+      const total = beilagen.reduce((s, f) => s + f.size, 0);
+      if (total > 15 * 1024 * 1024) throw new Error('Die Beilagen sind zusammen grösser als 15 MB – bitte weniger oder kleinere Dateien anhängen.');
+      const anhaenge = [{ dateiname, base64: pdfBase64, typ: 'application/pdf' }];
+      for (const f of beilagen) anhaenge.push({ dateiname: f.name, base64: await blobZuBase64(f), typ: f.type || 'application/octet-stream' });
+      await sendMailAufrufen({ an: an.trim(), cc, bcc, betreff, text, anhaenge });
       const patch = { versendet_am: new Date().toISOString(), versendet_an: an.trim() };
       if (offerte.status === 'Entwurf') patch.status = 'Versendet';
       const { error } = await supabase.from('offerten').update(patch).eq('id', offerte.id);

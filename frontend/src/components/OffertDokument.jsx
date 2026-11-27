@@ -11,7 +11,7 @@ function menge(z) {
 
 // Die Offerte als A4-Seite im Layout des bisherigen Excel-Blatts "Angebot". Wird in der
 // Vorschau, beim Drucken und fuer das PDF (E-Mail-Anhang) identisch verwendet.
-const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen, mandant, bearbeiter, firma, texte }, ref) {
+const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen, mandant, bearbeiter, firma, texte, stundensatz }, ref) {
   // Offerte pro Jahr (z.B. Steuererklaerung Privatperson): Betraege x 12, ohne Monatspauschale-Texte.
   const proJahr = offerte.periode === 'jahr';
   const f = proJahr ? 12 : 1;
@@ -24,7 +24,7 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
   if (proJahr) konditionen.unshift('Die Preise verstehen sich pro Jahr bzw. pro Steuerperiode.');
   if (positionen.some((p) => /^Steuererklärung (Einzelperson|Ehepaar)/.test(p.bezeichnung || ''))) {
     konditionen.push('Der Grundpreis gilt für einfache Steuerverhältnisse mit üblichen Abzügen; der definitive Preis richtet sich nach dem Umfang der Steuererklärung.');
-    konditionen.push('Bearbeitungszeit standardmässig 6 Wochen nach Eingang der vollständigen Unterlagen. Nicht vorhersehbarer Zusatzaufwand wird mit CHF 180.– pro Stunde verrechnet.');
+    konditionen.push(`Bearbeitungszeit standardmässig 6 Wochen nach Eingang der vollständigen Unterlagen. Nicht vorhersehbarer Zusatzaufwand wird mit CHF ${Math.round(Number(stundensatz) || 130)}.– pro Stunde verrechnet.`);
   }
   if (Number(offerte.skonto_prozent) > 0) {
     konditionen.push(`Bei Zahlung innert ${offerte.skonto_tage || 10} Tagen gewähren wir ${menge(offerte.skonto_prozent)} % Skonto.`);

@@ -5,6 +5,7 @@ import {
   TURNUS, PREIS_ARTEN, EINHEITEN_VORSCHLAG, turnusLabel, preisProEinheit, formatiereCHF, formatiereMinuten, nachGruppen,
 } from '../lib/preise.js';
 import { npPreislisteAbgleich } from '../lib/offertRechner.js';
+import { offerteMailText } from '../lib/offerte.js';
 
 const STATUS_OPTIONEN = [{ wert: '1', label: 'Aktiv' }, { wert: '0', label: 'Inaktiv' }];
 const wertOderLeer = (w) => (w == null ? '' : String(w));
@@ -162,7 +163,7 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
           firma: firma.firma ?? '', strasse: firma.strasse ?? '', plzOrt: firma.plzOrt ?? '', telefon: firma.telefon ?? '',
           email: firma.email ?? '', mwstNr: firma.mwstNr ?? '', untertitel: firma.untertitel ?? '', slogan: firma.slogan ?? '',
           gueltigTage: wertOderLeer(texte.gueltigTage ?? 30), konditionen: (texte.konditionen || []).join(ZEILENUMBRUCH),
-          schlusssatz: texte.schlusssatz ?? '', mailBetreff: texte.mailBetreff ?? '', mailText: texte.mailText ?? '',
+          schlusssatz: texte.schlusssatz ?? '', mailBetreff: texte.mailBetreff ?? '', mailText: offerteMailText(texte.mailText),
         }}
         felder={[
           { name: 'firma', label: 'Firma', typ: 'text', pflicht: true, halb: true },

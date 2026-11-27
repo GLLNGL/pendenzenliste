@@ -13,8 +13,9 @@ import { meldeMandantenAenderung } from '../events.js';
 import { heutigesDatumISO, datumPlusTage, formatiereDatum } from '../format.js';
 import {
   positionAusLeistung, positionAusModul, betragMonat, totale, planung, naechsteNummer,
-  pauschalenAusOfferte, textErsetzen, chf,
+  pauschalenAusOfferte, textErsetzen, chf, offerteMailText,
 } from '../lib/offerte.js';
+import BeilagenFeld from '../components/BeilagenFeld.jsx';
 import { aktivePauschalen, formatiereMinuten, formatiereTage, zielansatz, maxMinuten, nachGruppen, LEISTUNGS_GRUPPEN, leistungsGruppe } from '../lib/preise.js';
 import { elementZuPdf, herunterladen } from '../lib/pdf.js';
 
@@ -261,7 +262,8 @@ export default function OffertEditor() {
         startwerte={{
           an: adressen[0] || '', cc: '', bcc: '',
           betreff: textErsetzen(texte.mailBetreff || 'Angebot {nummer} – {firma}', platzhalter),
-          text: textErsetzen(texte.mailText || '', platzhalter),
+          text: textErsetzen(offerteMailText(texte.mailText), platzhalter),
+          beilagen: [],
           // Nachfassen in einer Woche -- spaetestens am letzten Gueltigkeitstag der Offerte.
           nachfassen: true,
           nachfassenAm: (() => {
@@ -280,15 +282,17 @@ export default function OffertEditor() {
           { name: 'bcc', label: 'BCC', typ: 'text', halb: true, platzhalter: 'optional' },
           { name: 'betreff', label: 'Betreff', typ: 'text', pflicht: true },
           { name: 'text', label: 'Text', typ: 'textarea', pflicht: true, hinweis: 'Signatur mit Logo wird automatisch angehängt (Arial 10).' },
+          { name: 'beilagen', label: 'Weitere Beilagen', typ: 'eigen', render: (p) => <BeilagenFeld {...p} />,
+            hinweis: 'Zusätzlich zum Angebot, z.B. Preisliste, Dienstleistungsvertrag oder Vollmacht.' },
           { name: 'nachfassen', label: 'Pendenz zum Nachfassen anlegen', typ: 'checkbox', halb: true },
           { name: 'nachfassenAm', label: 'Nachfassen am', typ: 'datum', halb: true, hinweis: 'Pendenz «Offerte … nachfassen» im Status «Warten auf», mit der Offerte als PDF.' },
         ]}
-        vorschau={() => `Anhang: ${dateiname}`}
+        vorschau={(f) => `Anhang: ${[dateiname, ...(f.beilagen ?? []).map((d) => d.name)].join(', ')}`}
         onSpeichern={async (f) => {
           const o = geaendert || neu ? await speichern() : kopf;
           const { base64, blob } = await elementZuPdf(dokumentRef.current);
           const offerte = { ...kopf, ...o };
-          await api.offerten.versenden(offerte, { an: f.an, cc: f.cc, bcc: f.bcc, betreff: f.betreff, text: f.text, pdfBase64: base64, dateiname });
+          await api.offerten.versenden(offerte, { an: f.an, cc: f.cc, bcc: f.bcc, betreff: f.betreff, text: f.text, pdfBase64: base64, dateiname, beilagen: f.beilagen ?? [] });
           setKopf((k) => ({ ...k, status: k.status === 'Entwurf' ? 'Versendet' : k.status, versendet_an: f.an, versendet_am: new Date().toISOString() }));
           let zusatz = '';
           if (f.nachfassen) {
@@ -543,6 +547,7 @@ export default function OffertEditor() {
               bearbeiter={bearbeiter}
               firma={firma}
               texte={texte}
+              stundensatz={standard?.chf_pro_stunde}
             />
           </div>
         </div>

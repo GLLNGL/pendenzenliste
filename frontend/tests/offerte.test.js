@@ -80,3 +80,12 @@ test('Standardmenge der Leistung als Vorschlag', () => {
   assert.equal(positionAusLeistung(mwst, ansaetze).preis_pro_einheit, 390);
   assert.equal(positionAusLeistung({ ...mwst, standard_menge: null }, ansaetze).menge, '');
 });
+
+test('Offert-Mailtext: alter Standard wird ersetzt, eigener bleibt', async () => {
+  const { offerteMailText, OFFERTE_MAILTEXT } = await import('../src/lib/offerte.js');
+  const alt = 'Guten Tag {ansprechperson}\r\n\r\nBesten Dank für Ihr Interesse. Im Anhang erhalten Sie unser Angebot {nummer} für {mandant}. Es ist gültig bis {gueltigBis}.\r\n\r\nFür Fragen stehen wir Ihnen gerne zur Verfügung.\r\n\r\nFreundliche Grüsse\r\n{bearbeiter}\r\n{firma}';
+  assert.equal(offerteMailText(alt), OFFERTE_MAILTEXT);
+  assert.equal(offerteMailText(''), OFFERTE_MAILTEXT);
+  assert.equal(offerteMailText('Hallo {ansprechperson}'), 'Hallo {ansprechperson}');
+  assert.match(OFFERTE_MAILTEXT, /Herzliche Grüsse\n\{bearbeiter\}/);
+});
