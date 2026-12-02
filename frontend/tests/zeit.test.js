@@ -50,8 +50,11 @@ test('Zusammenfassung', () => {
   const s = zusammenfassung([
     { art: 'pauschal', minuten: 60 }, { art: 'extra', minuten: 30, stundenansatz_chf: 130 },
     { art: 'intern', minuten: 15 }, { art: 'extra', minuten: null },
+    { art: 'kulanz', minuten: 30, stundenansatz_chf: 130 }, { art: 'nicht_verrechenbar', minuten: 10 },
   ]);
-  assert.deepEqual(s, { gesamt: 105, pauschal: 60, extra: 30, intern: 15, extraBetrag: 65, laufend: 1 });
+  assert.deepEqual(s, {
+    gesamt: 145, pauschal: 60, extra: 30, kulanz: 30, nicht_verrechenbar: 10, intern: 15, extraBetrag: 65, kulanzWert: 65, laufend: 1,
+  });
 });
 
 test('Zeiträume', () => {

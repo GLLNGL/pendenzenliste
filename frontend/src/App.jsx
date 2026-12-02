@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import MobilApp from './components/MobilApp.jsx';
 import Cockpit from './views/Cockpit.jsx';
@@ -23,10 +23,31 @@ import Rapporte from './views/Rapporte.jsx';
 import RapportEditor from './views/RapportEditor.jsx';
 import Offerten from './views/Offerten.jsx';
 import OffertEditor from './views/OffertEditor.jsx';
+import ErfassungTag from './views/erfassung/ErfassungTag.jsx';
+import ErfassungRegeln from './views/erfassung/ErfassungRegeln.jsx';
+import ErfassungTaetigkeiten from './views/erfassung/ErfassungTaetigkeiten.jsx';
+import ErfassungExport from './views/erfassung/ErfassungExport.jsx';
+import ErfassungEinstellungen from './views/erfassung/ErfassungEinstellungen.jsx';
+import SchnellErfassung from './views/erfassung/SchnellErfassung.jsx';
+import { RueckkehrDialog, MandantDialog } from './views/erfassung/ErfassungDialoge.jsx';
 import { useIstHandy } from './hooks.js';
+
+// Kleine Fenster der Hintergrund-Erfassung (vom lokalen Dienst geoeffnet): ohne Navigation und
+// auch bei schmaler Fensterbreite nicht als Handy-Ansicht.
+const DIALOG_PFADE = ['/erfassung/rueckkehr', '/erfassung/schnell', '/erfassung/mandant'];
 
 export default function App() {
   const istHandy = useIstHandy();
+  const { pathname } = useLocation();
+  if (DIALOG_PFADE.includes(pathname)) {
+    return (
+      <Routes>
+        <Route path="/erfassung/rueckkehr" element={<RueckkehrDialog />} />
+        <Route path="/erfassung/schnell" element={<SchnellErfassung />} />
+        <Route path="/erfassung/mandant" element={<MandantDialog />} />
+      </Routes>
+    );
+  }
   if (istHandy) return <MobilApp />;
 
   return (
@@ -58,6 +79,11 @@ export default function App() {
         <Route path="/abstimmung/bvg" element={<Abstimmung key="bvg" bereich="bvg" />} />
         <Route path="/abstimmung/uvg" element={<Abstimmung key="uvg" bereich="uvg" />} />
         <Route path="/abstimmung/ktg" element={<Abstimmung key="ktg" bereich="ktg" />} />
+        <Route path="/erfassung/tag" element={<ErfassungTag />} />
+        <Route path="/erfassung/regeln" element={<ErfassungRegeln />} />
+        <Route path="/erfassung/taetigkeiten" element={<ErfassungTaetigkeiten />} />
+        <Route path="/erfassung/export" element={<ErfassungExport />} />
+        <Route path="/erfassung/einstellungen" element={<ErfassungEinstellungen />} />
         <Route path="/team" element={<Team />} />
         <Route path="/einstellungen" element={<Einstellungen />} />
       </Route>

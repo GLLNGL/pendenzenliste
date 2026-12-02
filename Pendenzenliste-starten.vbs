@@ -5,14 +5,31 @@
 Set WshShell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 
+Function DienstLaeuft()
+  ' Antwortet der Dienst auf localhost:3001? (sprachunabhaengig, ohne netstat)
+  Dim http
+  DienstLaeuft = False
+  On Error Resume Next
+  Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
+  http.setTimeouts 2000, 2000, 2000, 2000
+  http.open "GET", "http://localhost:3001/api/auth/status", False
+  http.send
+  If Err.Number = 0 Then DienstLaeuft = (http.status > 0)
+  Err.Clear
+  On Error GoTo 0
+End Function
+
+
 skriptOrdner = fso.GetParentFolderName(WScript.ScriptFullName)
 WshShell.CurrentDirectory = skriptOrdner & "\backend"
 
-' Server im Hintergrund starten (kein sichtbares Konsolenfenster)
-WshShell.Run "cmd /c npm start", 0, False
-
-' Kurz warten, bis der Server bereit ist
-WScript.Sleep 5000
+' Server im Hintergrund starten (kein sichtbares Konsolenfenster) -- ausser er laeuft schon
+' (z.B. ueber den Autostart der Zeiterfassung, Pendenzenliste-Hintergrund.vbs).
+If Not DienstLaeuft() Then
+  WshShell.Run "cmd /c npm start", 0, False
+  ' Kurz warten, bis der Server bereit ist
+  WScript.Sleep 5000
+End If
 
 ' Edge im App-Modus oeffnen: eigenes Fenster ohne Tabs/Adressleiste, mit dem
 ' Pendenzen-Icon in der Taskleiste. Faellt auf den Standardbrowser zurueck,

@@ -17,13 +17,14 @@ import { istKonfiguriert, sendeEmail, sendeTestEmail, zuruecksetzenTransporter }
 import { baueICS, dateinameFuer } from './ics.js';
 import { leseSmtpEinstellungen, speichereSmtpEinstellungen } from './einstellungen.js';
 import { termine as outlookTermine, nurLokal } from './outlook.js';
+import { erfassungRouter } from './erfassung/routen.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIST = join(__dirname, '..', '..', 'frontend', 'dist');
 // Online-Version der App (GitHub Pages) -- darf die Outlook-Termine dieses PCs lesen.
 const ERLAUBTE_HERKUENFTE = ['https://gllngl.github.io'];
 
-function erstelleApp(db) {
+function erstelleApp(db, { erfassung = null } = {}) {
   const app = express();
   app.locals.db = db;
   // Hinter einem Reverse-Proxy (Cloud-Hosting) korrekte Protokoll-/IP-Erkennung.
@@ -60,6 +61,9 @@ function erstelleApp(db) {
       res.status(503).json({ fehler: err.message });
     }
   });
+
+  // Automatische Zeiterfassung (Rohaktivitaeten dieses PCs) -- ebenfalls nur lokal.
+  app.use('/api/erfassung', erfassungRouter(erfassung, ERLAUBTE_HERKUENFTE));
 
   app.use(authMiddleware(db));
 

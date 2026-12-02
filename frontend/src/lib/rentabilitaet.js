@@ -93,8 +93,10 @@ function auswerten({ eintraege, pauschalen, leistungen, ansaetze, offeneExtra = 
     if (e.art === 'extra') {
       m.extraMinuten += e.minuten;
       m.extraBetrag += betragExtra(e) ?? 0;
-    } else if (e.art === 'pauschal') {
+    } else if (e.art === 'pauschal' || e.art === 'kulanz' || e.art === 'nicht_verrechenbar') {
+      // Kulanz und nicht verrechenbarer Aufwand belasten die Pauschale wie Pauschal-Arbeit.
       m.istMinuten += e.minuten;
+      if (e.art !== 'pauschal') m.nichtVerrechnetMinuten = (m.nichtVerrechnetMinuten ?? 0) + e.minuten;
       zeile(m, e.leistung_id ?? null).istMinuten += e.minuten;
     }
   }

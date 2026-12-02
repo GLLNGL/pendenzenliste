@@ -9,7 +9,7 @@ import { naechstePendenzen, faelligeVorkommen, heutigesDatumUTC } from './lib/re
 import { REGEL_TYPEN } from './lib/regelVorlagen.js';
 import { heutigesDatumISO, datumPlusTage } from './format.js';
 import { baueICS, dateinameFuer } from './lib/ics.js';
-import { laufendeMinuten, ansatzFuer } from './lib/zeit.js';
+import { laufendeMinuten, ansatzFuer, MANDATS_ARTEN } from './lib/zeit.js';
 import { STANDARD_SIGNATUR, LOGO_CID, mailAufbereiten, adressenListe } from './lib/mail.js';
 
 // btoa() kann nur Latin1 -- Umlaute/Sonderzeichen in Titel/Beschreibung brauchen den Umweg
@@ -1044,10 +1044,121 @@ const api = {
       return daten.termine ?? [];
     },
   },
+  // Automatische Zeiterfassung: Rohaktivitaeten liegen im lokalen Dienst (localhost:3001) auf
+  // diesem PC -- nie in Supabase. Die Online-App (GitHub Pages) fragt den Dienst auf diesem PC.
+  erfassung: {
+    lokal: () => ['localhost', '127.0.0.1'].includes(window.location.hostname),
+    anfrage: async (pfad, { methode = 'GET', daten } = {}) => {
+      const basis = api.erfassung.lokal() ? '' : 'http://localhost:3001';
+      const optionen = { method: methode, ...(api.erfassung.lokal() ? {} : { targetAddressSpace: 'local' }) };
+      if (daten !== undefined) {
+        optionen.headers = { 'Content-Type': 'application/json' };
+        optionen.body = JSON.stringify(daten);
+      }
+      let antwort;
+      try {
+        antwort = await fetch(`${basis}/api/erfassung${pfad}`, optionen);
+      } catch {
+        throw new Error('DIENST_AUS');
+      }
+      const ergebnis = await antwort.json().catch(() => ({}));
+      if (!antwort.ok) throw new Error(ergebnis.fehler || 'Zeiterfassung nicht erreichbar');
+      return ergebnis;
+    },
+    status: () => api.erfassung.anfrage('/status'),
+    tag: (datum) => api.erfassung.anfrage(`/tag?datum=${datum}`),
+    diagnose: () => api.erfassung.anfrage('/diagnose'),
+    einstellungen: () => api.erfassung.anfrage('/einstellungen'),
+    einstellungenSpeichern: (daten) => api.erfassung.anfrage('/einstellungen', { methode: 'PUT', daten }),
+    pausieren: (pausiert) => api.erfassung.anfrage('/pause', { methode: 'POST', daten: { pausiert } }),
+    starten: () => api.erfassung.anfrage('/starten', { methode: 'POST', daten: {} }),
+    kontextSetzen: (kontext) => api.erfassung.anfrage('/kontext', { methode: 'POST', daten: kontext }),
+    kontextAufheben: () => api.erfassung.anfrage('/kontext', { methode: 'DELETE' }),
+    inaktivitaet: (id) => api.erfassung.anfrage(id ? `/inaktivitaet/${id}` : '/inaktivitaet'),
+    inaktivitaetEntscheiden: (id, daten) => api.erfassung.anfrage(`/inaktivitaet/${id}`, { methode: 'POST', daten }),
+    markieren: (daten) => api.erfassung.anfrage('/markieren', { methode: 'POST', daten }),
+    tagLoeschen: (datum) => api.erfassung.anfrage(`/tag?datum=${datum}`, { methode: 'DELETE' }),
+    fenster: (art) => api.erfassung.anfrage('/fenster', { methode: 'POST', daten: { art } }),
+  },
+
+  // Taetigkeitscodes (100-920, interne Kategorien) -- Katalog der Zeiterfassung.
+  taetigkeiten: {
+    liste: async () => {
+      const { data, error } = await supabase.from('taetigkeiten').select('*').order('reihenfolge', { nullsFirst: false }).order('code');
+      pruefeFehler(error);
+      return data;
+    },
+    speichern: async (id, d) => {
+      if (!d.code || !String(d.code).trim()) throw new Error('Code ist erforderlich.');
+      if (!d.name || !String(d.name).trim()) throw new Error('Bezeichnung ist erforderlich.');
+      const zeile = {
+        code: String(d.code).trim(), name: String(d.name).trim(), gruppe: textOderNull(d.gruppe), intern: !!d.intern,
+        standard_art: d.standardArt || null, leistung_id: zahlOderNull(d.leistungId), stichworte: textOderNull(d.stichworte),
+        reihenfolge: zahlOderNull(d.reihenfolge), aktiv: d.aktiv === undefined ? true : !!d.aktiv,
+      };
+      const q = id ? supabase.from('taetigkeiten').update(zeile).eq('id', id) : supabase.from('taetigkeiten').insert(zeile);
+      const { data, error } = await q.select().single();
+      pruefeFehler(error);
+      return data;
+    },
+  },
+
+  // Zuordnungsregeln der automatischen Zeiterfassung.
+  zuordnungsregeln: {
+    liste: async () => {
+      const { data, error } = await supabase.from('zuordnungsregeln').select('*, mandanten(name), taetigkeiten(code, name)')
+        .order('prioritaet').order('id');
+      pruefeFehler(error);
+      return data;
+    },
+    speichern: async (id, d) => {
+      if (!d.muster || !String(d.muster).trim()) throw new Error('Muster ist erforderlich.');
+      const zeile = {
+        prioritaet: zahlOderNull(d.prioritaet) ?? 100, feld: d.feld, muster: String(d.muster).trim(),
+        mandant_id: zahlOderNull(d.mandantId), taetigkeit_id: zahlOderNull(d.taetigkeitId), art: d.art || null,
+        ignorieren: !!d.ignorieren, aktiv: d.aktiv === undefined ? true : !!d.aktiv, gelernt: !!d.gelernt, notiz: textOderNull(d.notiz),
+      };
+      if (!zeile.ignorieren && !zeile.mandant_id && !zeile.taetigkeit_id) throw new Error('Mandant oder Tätigkeit angeben (oder «ignorieren»).');
+      const q = id ? supabase.from('zuordnungsregeln').update(zeile).eq('id', id) : supabase.from('zuordnungsregeln').insert(zeile);
+      const { data, error } = await q.select().single();
+      pruefeFehler(error);
+      return data;
+    },
+    loeschen: async (id) => {
+      const { error } = await supabase.from('zuordnungsregeln').delete().eq('id', id);
+      pruefeFehler(error);
+    },
+  },
+
+  // Bestaetigte Zeiten einer Person an einem Tag (inkl. laufender Timer) -- fuer Tagesuebersicht
+  // und Ueberschneidungen, auch von anderen PCs.
+  zeitTag: async (datum, mitarbeiterId = null) => {
+    const ich = mitarbeiterId ?? await aktuelleMitarbeiterId();
+    let q = supabase.from('zeiteintraege')
+      .select('*, mandanten(name, kunden_nr), leistungen(name), taetigkeiten(code, name), mitarbeitende(name)')
+      .eq('datum', datum).order('start_zeit', { nullsFirst: false }).order('timer_start', { nullsFirst: false }).order('id');
+    if (ich) q = q.eq('mitarbeiter_id', ich);
+    const { data, error } = await q;
+    pruefeFehler(error);
+    return data;
+  },
+
+  // Erkennungsmerkmale und Stammdaten eines Mandanten fuer die Zeiterfassung.
+  mandantErkennungSpeichern: async (id, d) => {
+    const { error } = await supabase.from('mandanten').update({
+      abacus_nr: textOderNull(d.abacusNr), erkennung_stichworte: textOderNull(d.stichworte), email_domains: textOderNull(d.emailDomains),
+      rechtsform: textOderNull(d.rechtsform), branche: textOderNull(d.branche), mandatsbeginn: d.mandatsbeginn || null,
+      verantwortlich_id: zahlOderNull(d.verantwortlichId), komplexitaet: zahlOderNull(d.komplexitaet),
+      belege_vereinbart: zahlOderNull(d.belegeVereinbart), ma_vereinbart: zahlOderNull(d.maVereinbart),
+      zielmarge: zahlOderNull(d.zielmarge) ?? 25, soll_stunden_monat: zahlOderNull(d.sollStundenMonat), leistungsumfang: textOderNull(d.leistungsumfang),
+    }).eq('id', id);
+    pruefeFehler(error);
+  },
+
   zeit: {
     liste: async (filter = {}) => {
       let q = supabase.from('zeiteintraege')
-        .select('*, mandanten(name, kunden_nr), pendenzen(titel), leistungen(name), mitarbeitende(name)')
+        .select('*, mandanten(name, kunden_nr), pendenzen(titel), leistungen(name), mitarbeitende(name), taetigkeiten(code, name)')
         .order('datum', { ascending: false }).order('id', { ascending: false });
       if (filter.von) q = q.gte('datum', filter.von);
       if (filter.bis) q = q.lte('datum', filter.bis);
@@ -1071,7 +1182,7 @@ const api = {
       return data;
     },
     // Timer starten. Laeuft schon einer, wird er mit seinen Angaben gestoppt (Korrektur im Journal).
-    starten: async ({ pendenzId = null, mandantId = null, leistungId = null, art, beschreibung = null }) => {
+    starten: async ({ pendenzId = null, mandantId = null, leistungId = null, art, beschreibung = null, taetigkeitId = null, quelle = 'timer' }) => {
       const ich = await aktuelleMitarbeiterId();
       if (!ich) throw new Error('Keine angemeldete Person gefunden.');
       const laufend = await api.zeit.laufender();
@@ -1086,8 +1197,10 @@ const api = {
       }
       const { data, error } = await supabase.from('zeiteintraege').insert({
         mitarbeiter_id: ich, pendenz_id: pendenzId, mandant_id: mandantId || null, leistung_id: leistungId || null,
-        art: mandantId ? (art === 'extra' ? 'extra' : 'pauschal') : 'intern',
+        art: mandantId ? (MANDATS_ARTEN.includes(art) ? art : 'pauschal') : 'intern',
         beschreibung: textOderNull(beschreibung), datum: heutigesDatumISO(), timer_start: new Date().toISOString(), minuten: null,
+        ...(taetigkeitId ? { taetigkeit_id: Number(taetigkeitId) } : {}),
+        ...(quelle !== 'timer' ? { quelle } : {}),
       }).select().single();
       pruefeFehler(error);
       return { eintrag: data, gestoppt };
@@ -1100,10 +1213,12 @@ const api = {
       if (!(minuten > 0 && minuten <= 1440)) throw new Error('Bitte eine Dauer zwischen 1 Minute und 24 Stunden angeben.');
       if (!d.datum) throw new Error('Datum ist erforderlich.');
       const mandantId = zahlOderNull(d.mandantId);
-      const art = mandantId ? (d.art === 'extra' ? 'extra' : 'pauschal') : 'intern';
+      const art = mandantId ? (MANDATS_ARTEN.includes(d.art) ? d.art : 'pauschal') : 'intern';
       const leistungId = zahlOderNull(d.leistungId);
-      let ansatz = art === 'extra' ? zahlOderNull(d.stundenansatzChf) : null;
-      if (art === 'extra' && ansatz == null) {
+      // Extra: verrechneter Ansatz. Kulanz: Ansatz fuer den kalkulatorischen Wert.
+      const mitAnsatz = art === 'extra' || art === 'kulanz';
+      let ansatz = mitAnsatz ? zahlOderNull(d.stundenansatzChf) : null;
+      if (mitAnsatz && ansatz == null) {
         const [{ data: ansaetze }, { data: leistung }] = await Promise.all([
           supabase.from('stundenansaetze').select('*'),
           leistungId ? supabase.from('leistungen').select('*').eq('id', leistungId).maybeSingle() : Promise.resolve({ data: null }),
@@ -1116,6 +1231,12 @@ const api = {
         datum: d.datum, minuten, stundenansatz_chf: ansatz, beschreibung: textOderNull(d.beschreibung),
         // Beginn (Von-Uhrzeit bzw. Timer-Start) -- fuer die Anzeige "09:00–10:00".
         ...(d.beginn ? { timer_start: d.beginn } : {}),
+        // Automatische Zeiterfassung: Beginn/Ende, Taetigkeitscode, Herkunft, Geraet.
+        ...(d.taetigkeitId !== undefined ? { taetigkeit_id: zahlOderNull(d.taetigkeitId) } : {}),
+        ...(d.startZeit !== undefined ? { start_zeit: d.startZeit || null } : {}),
+        ...(d.endeZeit !== undefined ? { ende_zeit: d.endeZeit || null } : {}),
+        ...(d.quelle ? { quelle: d.quelle } : {}),
+        ...(d.geraet !== undefined ? { geraet: textOderNull(d.geraet) } : {}),
       };
       let q;
       if (id) {
@@ -1135,7 +1256,7 @@ const api = {
     // aus Leistung bzw. Standardansatz neu bestimmt.
     artSetzen: async (e, art) => api.zeit.speichern(e.id, {
       mandantId: e.mandant_id, pendenzId: e.pendenz_id, leistungId: e.leistung_id, art, datum: e.datum,
-      minuten: e.minuten, beschreibung: e.beschreibung, stundenansatzChf: art === 'extra' ? e.stundenansatz_chf : null,
+      minuten: e.minuten, beschreibung: e.beschreibung, stundenansatzChf: art === 'extra' || art === 'kulanz' ? e.stundenansatz_chf : null,
     }),
     loeschen: async (id) => {
       await verrechnetPruefen(id);

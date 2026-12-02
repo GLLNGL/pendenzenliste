@@ -4,8 +4,12 @@ import { preisProEinheit } from './preise.js';
 const ZEIT_ARTEN = [
   { wert: 'pauschal', label: 'Pauschale', lang: 'In der Pauschale (nicht separat verrechnet)' },
   { wert: 'extra', label: 'Extra', lang: 'Extra-Arbeit (zum Stundenansatz verrechnet)' },
+  { wert: 'kulanz', label: 'Kulanz', lang: 'Kulanzleistung (nicht verrechnet, Wert wird ausgewiesen)' },
+  { wert: 'nicht_verrechenbar', label: 'Nicht verr.', lang: 'Nicht verrechenbarer Mandatsaufwand' },
   { wert: 'intern', label: 'Intern', lang: 'Intern (eigenes Büro, ohne Mandant)' },
 ];
+// Kategorien mit Mandant (alles ausser intern).
+const MANDATS_ARTEN = ['pauschal', 'extra', 'kulanz', 'nicht_verrechenbar'];
 
 function artLabel(art) {
   return ZEIT_ARTEN.find((a) => a.wert === art)?.label ?? art;
@@ -89,13 +93,20 @@ function betragExtra(eintrag) {
   return (eintrag.minuten / 60) * Number(eintrag.stundenansatz_chf);
 }
 
+// Kalkulatorischer Wert einer Kulanzleistung (Zeit x festgehaltener Ansatz).
+function kulanzWert(eintrag) {
+  if (eintrag.art !== 'kulanz' || eintrag.minuten == null || eintrag.stundenansatz_chf == null) return null;
+  return (eintrag.minuten / 60) * Number(eintrag.stundenansatz_chf);
+}
+
 function zusammenfassung(eintraege) {
-  const s = { gesamt: 0, pauschal: 0, extra: 0, intern: 0, extraBetrag: 0, laufend: 0 };
+  const s = { gesamt: 0, pauschal: 0, extra: 0, kulanz: 0, nicht_verrechenbar: 0, intern: 0, extraBetrag: 0, kulanzWert: 0, laufend: 0 };
   for (const e of eintraege) {
     if (e.minuten == null) { s.laufend += 1; continue; }
     s.gesamt += e.minuten;
     s[e.art] += e.minuten;
     s.extraBetrag += betragExtra(e) ?? 0;
+    s.kulanzWert += kulanzWert(e) ?? 0;
   }
   return s;
 }
@@ -147,7 +158,7 @@ function uhrzeitPlus(von, minuten) {
 
 export {
   uhrzeitAus, minutenZwischen, uhrzeitPlus,
-  ZEIT_ARTEN, artLabel, laufendeMinuten, formatiereDauer, formatiereStundenSumme, parseDauer,
+  ZEIT_ARTEN, MANDATS_ARTEN, kulanzWert, artLabel, laufendeMinuten, formatiereDauer, formatiereStundenSumme, parseDauer,
   pauschalLeistungIds, leistungVorschlag, artVorschlag, ansatzFuer, betragExtra, zusammenfassung, zeitraum,
   preisProEinheit,
 };
