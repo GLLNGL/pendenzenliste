@@ -3413,3 +3413,23 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 }
 .pendenzen-block { align-items: center; gap: 10px; margin: 4px 0 12px; }
 .modal-kopf-aktion { margin-left: auto; margin-right: 8px; }
+
+/* Pendenz-/Teilaufgaben-Fenster: Wichtiges oben, Rest eingeklappt */
+.modal-kopf-titel { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.modal-kopf-unter { font-size: var(--fs-klein); font-weight: 400; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feld-label { font-size: var(--fs-klein); font-weight: var(--fw-halbfett); color: var(--text); }
+.status-knoepfe { display: flex; flex-wrap: wrap; gap: 4px; }
+.status-knopf {
+  font: inherit; font-size: var(--fs-klein); padding: 5px 12px; border: 1px solid var(--border);
+  border-radius: 999px; background: var(--surface); cursor: pointer;
+}
+.status-knopf:hover { border-color: var(--text-muted); }
+.status-knopf.aktiv { border-color: currentColor; background: var(--neutral-bg); font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; }
+.status-knopf.status-offen.aktiv { color: var(--text); }
+.feld-reihe-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { .feld-reihe-3 { grid-template-columns: minmax(0, 1fr); } }
+.mehr-angaben { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 4px; }
+.mehr-angaben > summary { cursor: pointer; color: var(--text-muted); font-size: var(--fs-klein); font-weight: 600; padding: 4px 0; }
+.mehr-angaben > summary:hover { color: var(--text); }
+.mehr-angaben[open] > summary { margin-bottom: 10px; }
+.mehr-angaben > .feld, .mehr-angaben > .feld-reihe, .mehr-angaben > .feld-checkbox { margin-bottom: 12px; }

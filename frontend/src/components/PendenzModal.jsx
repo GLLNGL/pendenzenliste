@@ -155,6 +155,8 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
   const titelRef = useRef(null);
 
   const istHauptaufgabe = !!pendenz && !pendenz.uebergeordnete_pendenz_id;
+  // Teilaufgabe: Mandant kommt vom Projekt; selten Benoetigtes steht eingeklappt unter «Weitere Angaben».
+  const istTeil = !!pendenz?.uebergeordnete_pendenz_id;
 
   // Fuer die Empfaenger-Schnellauswahl beim E-Mail-Versand: die *aktuell im Formular gewaehlten*
   // Mandant/Bearbeiter nachschlagen (nicht die beim Oeffnen geladenen pendenz.mandant_email
@@ -428,17 +430,19 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
     <div className="modal-hintergrund" {...hintergrundSchliessen(onSchliessen)}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-kopf">
-          <span>{pendenz ? (pendenz.uebergeordnete_pendenz_id ? 'Teilaufgabe bearbeiten' : `Pendenz ${pendenz.id} bearbeiten`) : 'Neue Pendenz'}</span>
+          <span className="modal-kopf-titel">
+            {pendenz ? (istTeil ? 'Teilaufgabe' : `Pendenz ${pendenz.id} bearbeiten`) : 'Neue Pendenz'}
+            {istTeil && <span className="modal-kopf-unter">{[pendenz.eltern_titel, ausgewaehlterMandant?.name].filter(Boolean).join(' · ')}</span>}
+          </span>
           {onArbeitsfenster && <button type="button" className="btn-klein modal-kopf-aktion" onClick={onArbeitsfenster} title="Projekt mit allen Schritten, Verlauf und Dateien">Projekt öffnen →</button>}
           <button type="button" className="modal-schliessen" onClick={onSchliessen} aria-label="Schliessen">×</button>
         </div>
 
         <form onSubmit={speichern} noValidate>
           <div className="modal-koerper">
-            {pendenz && !istProjekt && <PendenzZeit pendenz={pendenz} kompakt />}
             <div className="feld">
               <label htmlFor="titel" className="label-mit-diktat">
-                Nächster Schritt *
+                {istTeil ? 'Was ist zu tun? *' : 'Nächster Schritt *'}
                 <DiktatKnopf titel="Nächsten Schritt diktieren" onText={(t) => setFormular((f) => ({ ...f, titel: textAnhaengen(f.titel, t) }))} />
               </label>
               <input
@@ -449,93 +453,34 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
                 onChange={(e) => titelAendern(e.target.value)}
                 placeholder="Verb + Objekt, z.B. «MWST-Abrechnung Q3 in Abacus abstimmen»"
               />
-              <p className="feld-hinweis">Ein konkreter Schritt, kein Thema – was tust du als Nächstes?</p>
+              {!pendenz && <p className="feld-hinweis">Ein konkreter Schritt, kein Thema – was tust du als Nächstes?</p>}
               {pendenz?.id && <BelegKnoepfe pendenzIds={[pendenz.id]} />}
             </div>
 
+            {!istTeil && (
+              <div className="feld">
+                <label htmlFor="mandant">Mandant *</label>
+                <select id="mandant" value={formular.mandantId} onChange={(e) => feldAendern('mandantId', e.target.value)}>
+                  <option value="">– bitte wählen –</option>
+                  <option value={INTERN}>Intern (eigenes Büro)</option>
+                  {mandanten.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+                <AblageKnoepfe mandant={mandanten.find((m) => String(m.id) === String(formular.mandantId))} />
+              </div>
+
+            )}
             <div className="feld">
-              <label htmlFor="mandant">Mandant *</label>
-              <select id="mandant" value={formular.mandantId} onChange={(e) => feldAendern('mandantId', e.target.value)}>
-                <option value="">– bitte wählen –</option>
-                <option value={INTERN}>Intern (eigenes Büro)</option>
-                {mandanten.map((m) => (
-                  <option key={m.id} value={m.id}>{m.name}</option>
+              <span className="feld-label">Status</span>
+              <div className="status-knoepfe" role="radiogroup" aria-label="Status">
+                {STATUS_WERTE.map((st) => (
+                  <button type="button" key={st} role="radio" aria-checked={formular.status === st}
+                    className={`status-knopf status-${statusSlug(st)} ${formular.status === st ? 'aktiv' : ''}`}
+                    onClick={() => feldAendern('status', st)}>{st}</button>
                 ))}
-              </select>
-              <AblageKnoepfe mandant={mandanten.find((m) => String(m.id) === String(formular.mandantId))} />
-            </div>
-
-            <div className="feld-reihe">
-              <div className="feld">
-                <label htmlFor="faelligkeit">Frist (nur bei echtem Termin)</label>
-                <input
-                  id="faelligkeit"
-                  type="date"
-                  value={formular.faelligkeit}
-                  onChange={(e) => feldAendern('faelligkeit', e.target.value)}
-                />
-                <label className="feld-checkbox">
-                  <input type="checkbox" checked={formular.harteFrist} onChange={(e) => feldAendern('harteFrist', e.target.checked)} />
-                  Harte Frist (Behörde/Zahlung)
-                </label>
-              </div>
-              <div className="feld">
-                <label htmlFor="bearbeitungstag">Bearbeiten am (geplant)</label>
-                <input
-                  id="bearbeitungstag"
-                  type="date"
-                  value={formular.bearbeitungstag}
-                  onChange={(e) => feldAendern('bearbeitungstag', e.target.value)}
-                />
-                <p className="feld-hinweis">Wann du als Nächstes daran arbeitest – unabhängig von der Frist.</p>
               </div>
             </div>
-
-            <div className="feld-reihe">
-              <div className="feld">
-                <label htmlFor="prioritaet">Priorität *</label>
-                <select id="prioritaet" value={formular.prioritaet} onChange={(e) => feldAendern('prioritaet', e.target.value)}>
-                  {PRIORITAETEN.map((p) => <option key={p} value={p}>{PRIORITAET_BESCHREIBUNG[p]}</option>)}
-                </select>
-                {prioVorschlag && prioVorschlag !== formular.prioritaet && (
-                  <button type="button" className="feld-vorschlag" onClick={() => feldAendern('prioritaet', prioVorschlag)}>
-                    Vorschlag: {prioVorschlag} – harte Frist in ≤ 5 Arbeitstagen übernehmen
-                  </button>
-                )}
-              </div>
-              <div className="feld">
-                <label htmlFor="aufwand">Aufwand{istProjekt ? '' : ' *'}</label>
-                <select id="aufwand" value={formular.aufwandMinuten} onChange={(e) => feldAendern('aufwandMinuten', e.target.value)}>
-                  <option value="">{istProjekt ? '– steckt in den Schritten –' : '– bitte wählen –'}</option>
-                  {AUFWAND_MINUTEN.map((m) => <option key={m} value={m}>{formatiereAufwand(m)}</option>)}
-                </select>
-              </div>
-            </div>
-
-            <div className="feld">
-              <label htmlFor="pendenz-leistung">Leistung (Zeiterfassung)</label>
-              <select id="pendenz-leistung" value={formular.leistungId} onChange={(e) => feldAendern('leistungId', e.target.value)}>
-                <option value="">– keine –</option>
-                {leistungen.filter((l) => l.aktiv || String(l.id) === String(formular.leistungId)).map((l) => <option key={l.id} value={String(l.id)}>{l.name}</option>)}
-              </select>
-              <p className="feld-hinweis">Wird beim Erfassen der Zeit vorgeschlagen – daraus ergibt sich, ob die Arbeit in der Pauschale ist.</p>
-            </div>
-
-            <div className="feld-reihe">
-              <div className="feld">
-                <label htmlFor="status">Status</label>
-                <select id="status" value={formular.status} onChange={(e) => feldAendern('status', e.target.value)}>
-                  {STATUS_WERTE.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-              <div className="feld">
-                <label htmlFor="block">Block{blockVorgeschlagen ? ' (vorgeschlagen)' : ''}</label>
-                <select id="block" value={formular.block} onChange={(e) => blockAendern(e.target.value)}>
-                  {BLOECKE.map((b) => <option key={b} value={b}>{b}</option>)}
-                </select>
-              </div>
-            </div>
-
             {formular.status === 'Warten auf' && (
               <div className="feld-reihe">
                 <div className="feld">
@@ -555,6 +500,98 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
               </div>
             )}
 
+            <div className="feld-reihe feld-reihe-3">
+              <div className="feld">
+                <label htmlFor="faelligkeit">Frist</label>
+                <input
+                  id="faelligkeit"
+                  type="date"
+                  value={formular.faelligkeit}
+                  onChange={(e) => feldAendern('faelligkeit', e.target.value)}
+                />
+              </div>
+              <div className="feld">
+                <label htmlFor="bearbeitungstag">Bearbeiten am</label>
+                <input
+                  id="bearbeitungstag"
+                  type="date"
+                  value={formular.bearbeitungstag}
+                  onChange={(e) => feldAendern('bearbeitungstag', e.target.value)}
+                />
+                {!pendenz && <p className="feld-hinweis">Wann du als Nächstes daran arbeitest.</p>}
+              </div>
+              <div className="feld">
+                <label htmlFor="aufwand">Aufwand{istProjekt ? '' : ' *'}</label>
+                <select id="aufwand" value={formular.aufwandMinuten} onChange={(e) => feldAendern('aufwandMinuten', e.target.value)}>
+                  <option value="">{istProjekt ? '– steckt in den Schritten –' : '– bitte wählen –'}</option>
+                  {AUFWAND_MINUTEN.map((m) => <option key={m} value={m}>{formatiereAufwand(m)}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="feld">
+              <label htmlFor="beschreibung" className="label-mit-diktat">
+                Beschreibung
+                <DiktatKnopf titel="Beschreibung diktieren" onText={(t) => setFormular((f) => ({ ...f, beschreibung: textAnhaengen(f.beschreibung, t) }))} />
+              </label>
+              <textarea id="beschreibung" rows={3} value={formular.beschreibung} onChange={(e) => feldAendern('beschreibung', e.target.value)} />
+            </div>
+
+            {pendenz && (
+              <div className="feld">
+                <label>Fortschritt{notizen.length ? ` (${notizen.length})` : ''}</label>
+                <div className="notizen-liste">
+                  {notizen.map((n) => (
+                    <div key={n.id} className="notiz-eintrag">
+                      <div className="notiz-kopf">
+                        <span className="notiz-datum">{formatiereZeitstempel(n.erstellt_am)}</span>
+                        {n.mitarbeiter_name && <span className="notiz-autor">{n.mitarbeiter_name}</span>}
+                        <button type="button" className="notiz-loeschen" aria-label="Notiz löschen" onClick={() => notizLoeschen(n)}>×</button>
+                      </div>
+                      <p className="notiz-text">{n.text}</p>
+                    </div>
+                  ))}
+                  
+                </div>
+                <div className="notiz-neu">
+                  <textarea
+                    placeholder="z.B. Lohnausweise erstellt, warte auf Rückmeldung Kunde…"
+                    value={neueNotiz}
+                    onChange={(e) => setNeueNotiz(e.target.value)}
+                    rows={2}
+                  />
+                  <button type="button" className="btn-klein" onClick={notizHinzufuegen} disabled={!neueNotiz.trim() || notizSpeichertGerade}>
+                    + Eintrag hinzufügen
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {pendenz && !istProjekt && <PendenzZeit pendenz={pendenz} kompakt />}
+            <details className="mehr-angaben" open={!istTeil && !pendenz}>
+              <summary>{istTeil ? 'Weitere Angaben (Priorität, Bearbeiter, Leistung, Dateien, E-Mail)' : 'Weitere Angaben'}</summary>
+              <div className="feld-reihe">
+                <div className="feld">
+                  <label htmlFor="prioritaet">Priorität *</label>
+                  <select id="prioritaet" value={formular.prioritaet} onChange={(e) => feldAendern('prioritaet', e.target.value)}>
+                    {PRIORITAETEN.map((p) => <option key={p} value={p}>{PRIORITAET_BESCHREIBUNG[p]}</option>)}
+                  </select>
+                  {prioVorschlag && prioVorschlag !== formular.prioritaet && (
+                    <button type="button" className="feld-vorschlag" onClick={() => feldAendern('prioritaet', prioVorschlag)}>
+                      Vorschlag: {prioVorschlag} – harte Frist in ≤ 5 Arbeitstagen übernehmen
+                    </button>
+                  )}
+                </div>
+                <div className="feld">
+                  <label htmlFor="block">Block{blockVorgeschlagen ? ' (vorgeschlagen)' : ''}</label>
+                  <select id="block" value={formular.block} onChange={(e) => blockAendern(e.target.value)}>
+                    {BLOECKE.map((b) => <option key={b} value={b}>{b}</option>)}
+                  </select>
+                </div>
+              </div>
+              <label className="feld-checkbox">
+                <input type="checkbox" checked={formular.harteFrist} onChange={(e) => feldAendern('harteFrist', e.target.checked)} />
+                Harte Frist (Behörde/Zahlung)
+              </label>
             <div className="feld">
               <label htmlFor="bearbeiter">Bearbeiter/in</label>
               <select id="bearbeiter" value={formular.bearbeiterId} onChange={(e) => feldAendern('bearbeiterId', e.target.value)}>
@@ -566,11 +603,11 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
             </div>
 
             <div className="feld">
-              <label htmlFor="beschreibung" className="label-mit-diktat">
-                Beschreibung
-                <DiktatKnopf titel="Beschreibung diktieren" onText={(t) => setFormular((f) => ({ ...f, beschreibung: textAnhaengen(f.beschreibung, t) }))} />
-              </label>
-              <textarea id="beschreibung" value={formular.beschreibung} onChange={(e) => feldAendern('beschreibung', e.target.value)} />
+              <label htmlFor="pendenz-leistung">Leistung (Zeiterfassung)</label>
+              <select id="pendenz-leistung" value={formular.leistungId} onChange={(e) => feldAendern('leistungId', e.target.value)}>
+                <option value="">– keine –</option>
+                {leistungen.filter((l) => l.aktiv || String(l.id) === String(formular.leistungId)).map((l) => <option key={l.id} value={String(l.id)}>{l.name}</option>)}
+              </select>
             </div>
 
             {/* Belege (z.B. Mahnung des Steueramts als PDF) direkt an die Pendenz haengen. */}
@@ -690,6 +727,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
               </div>
             )}
 
+            </details>
             {istHauptaufgabe && (
               <div className="feld">
                 <label>
@@ -753,36 +791,6 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
 
             {!pendenz && (
               <p className="teilaufgaben-hinweis">Schritte (Projekt) können hinzugefügt werden, sobald die Pendenz gespeichert ist.</p>
-            )}
-
-            {pendenz && (
-              <div className="feld">
-                <label>Fortschritt</label>
-                <div className="notizen-liste">
-                  {notizen.map((n) => (
-                    <div key={n.id} className="notiz-eintrag">
-                      <div className="notiz-kopf">
-                        <span className="notiz-datum">{formatiereZeitstempel(n.erstellt_am)}</span>
-                        {n.mitarbeiter_name && <span className="notiz-autor">{n.mitarbeiter_name}</span>}
-                        <button type="button" className="notiz-loeschen" aria-label="Notiz löschen" onClick={() => notizLoeschen(n)}>×</button>
-                      </div>
-                      <p className="notiz-text">{n.text}</p>
-                    </div>
-                  ))}
-                  {notizen.length === 0 && <div className="teilaufgaben-leer">Noch keine Einträge – dokumentiere hier, was bereits erledigt wurde.</div>}
-                </div>
-                <div className="notiz-neu">
-                  <textarea
-                    placeholder="z.B. Lohnausweise erstellt, warte auf Rückmeldung Kunde…"
-                    value={neueNotiz}
-                    onChange={(e) => setNeueNotiz(e.target.value)}
-                    rows={2}
-                  />
-                  <button type="button" className="btn-klein" onClick={notizHinzufuegen} disabled={!neueNotiz.trim() || notizSpeichertGerade}>
-                    + Eintrag hinzufügen
-                  </button>
-                </div>
-              </div>
             )}
 
             {fehler && <div className="hinweis-fehler">{fehler}</div>}
