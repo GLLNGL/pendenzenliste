@@ -1,3 +1,4 @@
+import { MandantLink } from '../../components/Seite.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import api from '../../api.js';
 import MandantSuche from '../../components/MandantSuche.jsx';
@@ -18,7 +19,7 @@ function Kachel({ titel, wert, zusatz, warnung = false }) {
   );
 }
 
-function Verteilung({ titel, zeilen, gesamt }) {
+function Verteilung({ titel, zeilen, gesamt, verlinken = false }) {
   const max = Math.max(...zeilen.map((z) => z.minuten), 1);
   return (
     <div className="karte controlling-verteilung">
@@ -28,7 +29,7 @@ function Verteilung({ titel, zeilen, gesamt }) {
           <tbody>
             {zeilen.slice(0, 12).map((z) => (
               <tr key={z.key}>
-                <td className="controlling-verteilung-name">{z.name}</td>
+                <td className="controlling-verteilung-name">{verlinken && typeof z.key === 'number' ? <MandantLink id={z.key} name={z.name} /> : z.name}</td>
                 <td className="controlling-verteilung-balken"><Anteilsbalken wert={z.minuten} max={max} titel={`${z.name}: ${stunden(z.minuten)}`} /></td>
                 <td className="zahl">{stunden(z.minuten)}</td>
                 <td className="zahl text-gedaempft">{gesamt ? prozent((z.minuten / gesamt) * 100) : ''}</td>
@@ -151,7 +152,7 @@ export default function ControllingDashboard() {
 
       {zeit && (
         <div className="controlling-raster">
-          <Verteilung titel="Zeit pro Mandant" zeilen={zeit.proMandant} gesamt={zeit.gesamt} />
+          <Verteilung titel="Zeit pro Mandant" zeilen={zeit.proMandant} gesamt={zeit.gesamt} verlinken />
           <Verteilung titel="Zeit pro Dienstleistung" zeilen={zeit.proTaetigkeit} gesamt={zeit.gesamt} />
           <Verteilung titel="Zeit pro Person" zeilen={zeit.proPerson} gesamt={zeit.gesamt} />
           {wirtschaft && (
@@ -161,7 +162,7 @@ export default function ControllingDashboard() {
                 <table className="tabelle">
                   <tbody>
                     {kritisch.slice(0, 12).map((z) => (
-                      <tr key={z.mandantId}><td>{z.name}</td><td><AmpelMarke ampel={z.ampel} marge={z.dienstMarge} /></td><td className="zahl">{chf(z.gewinn, { ohneRappen: true })}</td></tr>
+                      <tr key={z.mandantId}><td><MandantLink id={z.mandantId} name={z.name} reiter="marge" /></td><td><AmpelMarke ampel={z.ampel} marge={z.dienstMarge} /></td><td className="zahl">{chf(z.gewinn, { ohneRappen: true })}</td></tr>
                     ))}
                   </tbody>
                 </table>

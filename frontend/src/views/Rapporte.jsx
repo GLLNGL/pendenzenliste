@@ -1,3 +1,4 @@
+import { MandantLink } from '../components/Seite.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api.js';
@@ -59,7 +60,7 @@ export default function Rapporte() {
           <tbody>
             {offeneListe.map((m) => (
               <tr key={m.id}>
-                <td>{m.name}</td>
+                <td><MandantLink id={m.id} name={m.name} reiter="verrechnung" /></td>
                 <td>{formatiereDatum(m.aeltester)} – {formatiereDatum(m.juengster)}</td>
                 <td className="zahl">{stundenText(m.pauschal)}</td>
                 <td className="zahl">{stundenText(m.extra)}</td>
@@ -85,7 +86,7 @@ export default function Rapporte() {
               <tr key={r.id} className="klickbar" onClick={() => navigate(`/rapporte/${r.id}`)}>
                 <td><strong>{r.nummer}</strong></td>
                 <td>{formatiereDatum(r.datum)}</td>
-                <td>{r.mandanten?.name}</td>
+                <td><MandantLink id={r.mandant_id} name={r.mandanten?.name} reiter="verrechnung" /></td>
                 <td>{formatiereDatum(r.von)} – {formatiereDatum(r.bis)}</td>
                 <td className="zahl">{stundenText(r.minuten_pauschal)}</td>
                 <td className="zahl">{stundenText(r.minuten_extra)}</td>

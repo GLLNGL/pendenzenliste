@@ -1,3 +1,4 @@
+import { MandantLink } from '../../components/Seite.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api.js';
@@ -340,7 +341,7 @@ export default function ErfassungTag() {
               return (
                 <tr key={e.id}>
                   <td>{beginn ? uhrzeit(new Date(beginn).getTime()) : '–'}{e.ende_zeit ? `–${uhrzeit(new Date(e.ende_zeit).getTime())}` : ''}</td>
-                  <td>{e.mandanten?.name ?? <span className="tag-inaktiv">INTERN</span>}</td>
+                  <td>{e.mandant_id ? <MandantLink id={e.mandant_id} name={e.mandanten?.name} reiter="zeit" /> : <span className="tag-inaktiv">INTERN</span>}</td>
                   <td>{e.taetigkeiten ? `${e.taetigkeiten.code} ${e.taetigkeiten.name}` : (e.beschreibung || e.leistungen?.name || '–')}</td>
                   <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>
                   <td className="zahl">{laeuft ? <span className="zeit-laufend">läuft</span> : formatiereDauer(e.minuten)}</td>

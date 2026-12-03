@@ -1,3 +1,4 @@
+import { MandantLink } from '../components/Seite.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api.js';
@@ -153,7 +154,7 @@ function Karte({ klasse = '', titel, untertitel, offen, erledigt = [], erledigtA
         return (
           <div key={g.schluessel} className="tp-mandant tp-kachel">
             <div className="tp-mandant-kopf">
-              <span className="tp-mandant-name">{g.name}</span>
+              <span className="tp-mandant-name">{g.schluessel !== 'intern' ? <MandantLink id={g.schluessel} name={g.name} /> : g.name}</span>
               <span className="tp-mandant-stand">{gOffen === 0 ? 'erledigt' : `${gOffen} offen`}</span>
             </div>
             <ul className="tp-liste">

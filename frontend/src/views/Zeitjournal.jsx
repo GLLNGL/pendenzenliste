@@ -1,3 +1,4 @@
+import { MandantLink } from '../components/Seite.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import api from '../api.js';
 import ZeitModal from '../components/ZeitModal.jsx';
@@ -126,7 +127,7 @@ export default function Zeitjournal() {
                 <tr key={e.id} className="klickbar" onClick={() => setOffen({ eintrag: e })}>
                   <td>{formatiereDatum(e.datum)}</td>
                   <td>{e.mitarbeitende?.name ?? '–'}</td>
-                  <td>{e.mandanten?.name ?? <span className="tag-inaktiv">INTERN</span>}</td>
+                  <td>{e.mandant_id ? <MandantLink id={e.mandant_id} name={e.mandanten?.name} reiter="zeit" /> : <span className="tag-inaktiv">INTERN</span>}</td>
                   <td className="zeit-taetigkeit">
                     {e.beschreibung || e.pendenzen?.titel || '–'}
                     {e.pendenzen?.titel && e.beschreibung && e.beschreibung !== e.pendenzen.titel && <div className="zeit-pendenz">Pendenz: {e.pendenzen.titel}</div>}

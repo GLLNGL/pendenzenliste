@@ -1,3 +1,4 @@
+import { MandantLink } from '../components/Seite.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api.js';
@@ -75,7 +76,7 @@ export default function Offerten() {
                   <td><strong>{o.nummer}</strong></td>
                   <td>{formatiereDatum(o.datum)}</td>
                   <td>
-                    {o.mandanten?.name}
+                    <MandantLink id={o.mandant_id} name={o.mandanten?.name} reiter="offerten" />
                     {o.mandanten?.potenziell && <> <span className="tag-potenziell">pot.</span></>}
                   </td>
                   <td>{o.mitarbeitende?.name ?? '–'}</td>

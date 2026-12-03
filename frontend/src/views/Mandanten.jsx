@@ -12,7 +12,8 @@ import { aktivePauschalen, pauschalenSumme, formatiereCHF } from '../lib/preise.
 import { OFFERT_STATUS, betragMonat, chf } from '../lib/offerte.js';
 import { ablageVon, relativerOrdner } from '../lib/ablage.js';
 import { unterstuetzt, ordnerAnlegen } from '../lib/ablageOrdner.js';
-import { phaseVon, PHASEN } from '../lib/onboarding.js';
+import { onboardingStand, phaseVon, PHASEN } from '../lib/onboarding.js';
+import { AkteDialoge, AkteMarge, AktePendenzen, AkteUebersicht, AkteVerrechnung, AkteZeit, useMandantAkte } from './mandant/MandantAkte.jsx';
 import { useAblageGrund, useMandanten, useMitarbeitende } from '../hooks.js';
 import { aufAenderungHoeren, aufMandantenAenderungHoeren } from '../events.js';
 import { ZAHLUNGSLAUF_RHYTHMEN, formatiereAufwand } from '../constants.js';
@@ -21,11 +22,17 @@ import { formatiereDatum, heutigesDatumISO } from '../format.js';
 const AUSWAHL_SCHLUESSEL = 'mandanten-auswahl';
 const FILTER_SCHLUESSEL = 'mandanten-filter';
 const MONATE = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+// Mandantenakte: alles zum Mandanten an einem Ort. 'erledigt' ist ueber Pendenzen erreichbar.
 const REITER = [
-  { key: 'stamm', label: 'Stammdaten & Ablage' },
+  { key: 'uebersicht', label: 'Übersicht' },
+  { key: 'pendenzen', label: 'Pendenzen' },
+  { key: 'zeit', label: 'Zeit' },
+  { key: 'verrechnung', label: 'Verrechnung' },
+  { key: 'marge', label: 'Marge' },
   { key: 'offerten', label: 'Offerten' },
   { key: 'onboarding', label: 'Onboarding' },
-  { key: 'erledigt', label: 'Erledigte Aufträge' },
+  { key: 'stamm', label: 'Stammdaten & Ablage' },
+  { key: 'erledigt', label: 'Erledigte Aufträge', versteckt: true },
 ];
 const FILTER = [
   { wert: 'aktiv', label: 'Aktive' },
@@ -73,6 +80,7 @@ export default function Mandanten() {
   const [suche, setSuche] = useState('');
   const [dialog, setDialog] = useState(null); // 'neu' | 'bearbeiten' | 'pauschalen'
   const [offenePendenz, setOffenePendenz] = useState(null);
+  const [akteDialog, setAkteDialog] = useState(null); // { art: 'pendenz'|'zeit', pendenz?, eintrag? }
   const [ordnerMeldung, setOrdnerMeldung] = useState(null);
   const navigate = useNavigate();
   const grund = useAblageGrund();
@@ -80,7 +88,7 @@ export default function Mandanten() {
   const mitarbeitende = useMitarbeitende();
 
   const auswahlId = params.get('mandant') || lesen(AUSWAHL_SCHLUESSEL, '');
-  const reiter = REITER.some((r) => r.key === params.get('reiter')) ? params.get('reiter') : 'stamm';
+  const reiter = REITER.some((r) => r.key === params.get('reiter')) ? params.get('reiter') : 'uebersicht';
 
   const laden = useCallback(() => {
     api.mandanten.liste().then((m) => { setListe(m); setFehler(null); }).catch((e) => setFehler(e.message));
@@ -94,6 +102,7 @@ export default function Mandanten() {
 
   const gewaehlt = liste.find((m) => String(m.id) === String(auswahlId)) || null;
   const gewaehltId = gewaehlt?.id ?? null;
+  const akte = useMandantAkte(gewaehlt);
 
   // Onboarding und erledigte Auftraege des gewaehlten Mandanten.
   const ladenMandant = useCallback(() => {
@@ -171,8 +180,26 @@ export default function Mandanten() {
     </div>
   );
 
+  const neuePendenz = () => setAkteDialog({ art: 'pendenz' });
+  const neueZeit = () => setAkteDialog({ art: 'zeit' });
   let inhalt = null;
-  if (gewaehlt && reiter === 'stamm') {
+  if (gewaehlt && reiter === 'uebersicht') {
+    inhalt = (
+      <AkteUebersicht
+        mandant={gewaehlt} akte={akte} onboardingOffen={onboarding ? onboardingStand(onboarding).offen : 0}
+        hatOfferte={offertenVon.length > 0} pauschaleMonat={pauschaleMonat}
+        onReiter={reiterWaehlen} onPauschale={() => setDialog('pauschalen')} onNeuePendenz={neuePendenz} onNeueZeit={neueZeit}
+      />
+    );
+  } else if (gewaehlt && reiter === 'pendenzen') {
+    inhalt = <AktePendenzen akte={akte} onNeuePendenz={neuePendenz} onOeffnen={(p) => setAkteDialog({ art: 'pendenz', pendenz: p })} erledigtAnzeigen={() => reiterWaehlen('erledigt')} />;
+  } else if (gewaehlt && reiter === 'zeit') {
+    inhalt = <AkteZeit akte={akte} onNeueZeit={neueZeit} onEintrag={(e) => setAkteDialog({ art: 'zeit', eintrag: e })} />;
+  } else if (gewaehlt && reiter === 'verrechnung') {
+    inhalt = <AkteVerrechnung mandant={gewaehlt} akte={akte} pauschaleMonat={pauschaleMonat} onPauschale={() => setDialog('pauschalen')} onEintrag={(e) => setAkteDialog({ art: 'zeit', eintrag: e })} />;
+  } else if (gewaehlt && reiter === 'marge') {
+    inhalt = <AkteMarge mandant={gewaehlt} akte={akte} onPauschale={() => setDialog('pauschalen')} />;
+  } else if (gewaehlt && reiter === 'stamm') {
     const adresse = [gewaehlt.strasse, [gewaehlt.plz, gewaehlt.ort].filter(Boolean).join(' ')].filter(Boolean);
     inhalt = (
       <div className="mandant-stamm">
@@ -320,17 +347,19 @@ export default function Mandanten() {
                   <button type="button" className="btn" onClick={() => setDialog('bearbeiten')}>Mandant bearbeiten</button>
                 </div>
               </div>
-              <div className="uebersicht-reiter mandant-reiter" role="tablist">
-                {REITER.map((r) => (
+              <div className="seiten-reiter mandant-reiter" role="tablist">
+                {REITER.filter((r) => !r.versteckt || r.key === reiter).map((r) => (
                   <button
                     key={r.key}
                     type="button"
                     role="tab"
                     aria-selected={r.key === reiter}
-                    className={`uebersicht-kategorie uebersicht-reiter-knopf ${r.key === reiter ? 'aktiv' : ''}`}
+                    className={`seiten-reiter-knopf ${r.key === reiter ? 'aktiv' : ''}`}
                     onClick={() => reiterWaehlen(r.key)}
                   >
                     {r.label}
+                    {r.key === 'pendenzen' && akte.kennzahlen?.offen > 0 && <span className="zaehler-pille">{akte.kennzahlen.offen}</span>}
+                    {r.key === 'verrechnung' && akte.kennzahlen?.zusatz.anzahl > 0 && <span className="zaehler-pille">{akte.kennzahlen.zusatz.anzahl}</span>}
                     {r.key === 'offerten' && offertenVon.length > 0 && <span className="zaehler-pille">{offertenVon.length}</span>}
                     {r.key === 'erledigt' && erledigte?.length > 0 && <span className="zaehler-pille">{erledigte.length}</span>}
                   </button>
@@ -363,9 +392,10 @@ export default function Mandanten() {
         <PauschalenModal
           mandant={gewaehlt}
           onSchliessen={() => setDialog(null)}
-          onGeaendert={() => api.pauschalen.liste().then(setPauschalen).catch(() => {})}
+          onGeaendert={() => { api.pauschalen.liste().then(setPauschalen).catch(() => {}); akte.neuLaden(); }}
         />
       )}
+      {gewaehlt && <AkteDialoge mandant={gewaehlt} dialog={akteDialog} onSchliessen={() => { setAkteDialog(null); akte.neuLaden(); }} />}
       {offenePendenz && (
         <PendenzModal
           key={offenePendenz.id}

@@ -1,3 +1,4 @@
+import { MandantLink } from '../components/Seite.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ZeitModal from '../components/ZeitModal.jsx';
@@ -163,7 +164,7 @@ function MandantZeilen({ m, offen, onUmschalten, onVerrechnen, eintraege, zeitra
   return (
     <>
       <tr className="zv-mandant klickbar" onClick={onUmschalten}>
-        <td><span className="zv-pfeil">{offen ? '▾' : '▸'}</span> <strong>{m.name}</strong></td>
+        <td><span className="zv-pfeil">{offen ? '▾' : '▸'}</span> <strong><MandantLink id={m.mandantId} name={m.name} reiter="verrechnung" /></strong></td>
         <td className="zahl">{h(m.planMinuten)}</td>
         <td className="zahl">{h(m.istMinuten)}</td>
         <td><Balken anteil={m.anteil} ampel={m.ampel} /></td>

@@ -3387,3 +3387,11 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
   .nav-suche-text, .nav-suche-taste { display: none; }
   a.app-name { display: none; }
 }
+.akte-abschnitt-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 8px; flex-wrap: wrap; }
+.akte-abschnitt-kopf .abschnitt-titel { margin: 0; }
+.akte-aktionen { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.akte-uebersicht section { margin-top: 4px; }
+.btn-link { border: none; background: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.btn-link:hover { color: var(--accent-hover); }
+.marge-aktionen { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; flex-wrap: wrap; }
+.mandant-reiter.seiten-reiter { padding: 0 4px; margin-bottom: 12px; }
