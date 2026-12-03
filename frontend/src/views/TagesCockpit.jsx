@@ -2,7 +2,7 @@ import { Aufmerksamkeit, Kennzahl, Kennzahlen, MandantLink } from '../components
 import { heuteAufmerksamkeit } from '../lib/heute.js';
 import { formatiereStundenSumme } from '../lib/zeit.js';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import api from '../api.js';
 import PendenzModal from '../components/PendenzModal.jsx';
 import CockpitKalender from '../components/CockpitKalender.jsx';
@@ -293,9 +293,6 @@ export default function TagesCockpit() {
       <div className="tp-kopf">
         <h1 className="seiten-titel">Heute</h1>
         <span className="tp-kopf-datum">{tagText(heute)}{heute.slice(0, 4)}</span>
-        <span className="tp-kopf-links">
-          <Link to="/uebersicht">Kalender &amp; Übersicht</Link>
-        </span>
       </div>
 
       <Kennzahlen>

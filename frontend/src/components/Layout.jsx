@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Outlet } from 'react-router-dom';
-import ModulNavigation from './ModulNavigation.jsx';
+import ModulNavigation, { BereichReiter } from './ModulNavigation.jsx';
 import api from '../api.js';
 import PendenzModal from './PendenzModal.jsx';
 import TimerLeiste from './TimerLeiste.jsx';
@@ -172,6 +172,7 @@ export default function Layout() {
             <button type="button" className="btn-klein" onClick={() => setWiederkehrFehler(null)}>Ausblenden</button>
           </div>
         )}
+        <BereichReiter />
         <Outlet />
       </main>
 

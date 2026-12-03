@@ -1,53 +1,46 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BEREICHE, OBEN, bereichFuerPfad, passt } from '../lib/module.js';
+import { BEREICHE, bereichFuerPfad, bereichZiel, eintragFuerPfad, passt } from '../lib/module.js';
 
-const ZU_SCHLUESSEL = 'navigation-bereiche-zu';
+const LETZTE_SCHLUESSEL = 'navigation-letzter-reiter';
 
-function zuLesen() {
-  // Standard: Einstellungen zugeklappt, alles andere offen.
-  try {
-    const wert = localStorage.getItem(ZU_SCHLUESSEL);
-    return new Set(wert ? JSON.parse(wert) : ['einstellungen']);
-  } catch { return new Set(['einstellungen']); }
+function letzteLesen() {
+  try { return JSON.parse(localStorage.getItem(LETZTE_SCHLUESSEL) || '{}'); } catch { return {}; }
 }
 
-function Eintrag({ e, aktiv, zaehler, oben = false }) {
-  return (
-    <Link to={e.ziel ?? e.pfad} className={`nav-eintrag ${oben ? 'nav-eintrag-oben' : ''} ${aktiv ? 'aktiv' : ''}`} aria-current={aktiv ? 'page' : undefined}>
-      {oben && <span className="nav-symbol" aria-hidden="true">{e.symbol}</span>}
-      <span className="nav-text">{e.label}</span>
-      {zaehler > 0 && <span className="zaehler-pille nav-eingang-pille">{zaehler}</span>}
-    </Link>
-  );
-}
-
-// Feste Seitenleiste: oben die taeglichen Einstiege, darunter alle Bereiche (einklappbar,
-// gemerkt pro Geraet). Der Bereich der aktuellen Seite ist immer offen.
-export default function ModulNavigation({ zaehler = {}, onSuche }) {
-  const { pathname } = useLocation();
-  const [zu, setZu] = useState(zuLesen);
-  const aktuell = bereichFuerPfad(pathname);
-
-  function umschalten(id) {
-    setZu((alt) => {
-      const neu = new Set(alt);
-      if (neu.has(id)) neu.delete(id); else neu.add(id);
-      try { localStorage.setItem(ZU_SCHLUESSEL, JSON.stringify([...neu])); } catch { /* ohne Speicher weiter */ }
+// Merkt pro Bereich den zuletzt besuchten Reiter (nur Hauptseiten, keine Detailseiten).
+function useLetzteReiter(pathname) {
+  const [letzte, setLetzte] = useState(letzteLesen);
+  useEffect(() => {
+    const b = bereichFuerPfad(pathname);
+    const e = eintragFuerPfad(pathname);
+    if (!b || !e || b.eintraege.length < 2) return;
+    setLetzte((alt) => {
+      if (alt[b.id] === e.pfad) return alt;
+      const neu = { ...alt, [b.id]: e.pfad };
+      try { localStorage.setItem(LETZTE_SCHLUESSEL, JSON.stringify(neu)); } catch { /* ohne Speicher weiter */ }
       return neu;
     });
-  }
+  }, [pathname]);
+  return letzte;
+}
 
-  function bereich(b) {
-    const offen = !zu.has(b.id) || aktuell?.id === b.id;
+// Feste Seitenleiste: ein Eintrag pro Bereich, ohne Gruppen. Die Seiten eines Bereichs
+// sind als Reiter oben auf der Seite erreichbar (BereichReiter).
+export default function ModulNavigation({ zaehler = {}, onSuche }) {
+  const { pathname } = useLocation();
+  const letzte = useLetzteReiter(pathname);
+  const aktuell = bereichFuerPfad(pathname);
+
+  function eintrag(b) {
+    const aktiv = aktuell?.id === b.id;
+    const anzahl = b.eintraege.reduce((s, e) => s + (zaehler[e.pfad] ?? 0), 0);
     return (
-      <div key={b.id} className={`nav-bereich ${b.unten ? 'nav-bereich-unten' : ''}`}>
-        <button type="button" className="nav-bereich-kopf" onClick={() => umschalten(b.id)} aria-expanded={offen}>
-          <span>{b.name}</span>
-          <span className={`modul-chevron ${offen ? 'offen' : ''}`} aria-hidden="true">›</span>
-        </button>
-        {offen && b.eintraege.map((e) => <Eintrag key={e.pfad} e={e} aktiv={passt(pathname, e.pfad)} zaehler={zaehler[e.pfad]} />)}
-      </div>
+      <Link key={b.id} to={bereichZiel(b, letzte)} className={`nav-eintrag nav-eintrag-oben ${aktiv ? 'aktiv' : ''}`} aria-current={aktiv ? 'page' : undefined}>
+        <span className="nav-symbol" aria-hidden="true">{b.symbol}</span>
+        <span className="nav-text">{b.name}</span>
+        {anzahl > 0 && <span className="zaehler-pille nav-eingang-pille">{anzahl}</span>}
+      </Link>
     );
   }
 
@@ -60,12 +53,27 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
         <span className="nav-suche-taste">Strg K</span>
       </button>
       <nav className="nav-liste" aria-label="Hauptnavigation">
-        <div className="nav-oben">
-          {OBEN.map((e) => <Eintrag key={e.pfad} e={e} oben aktiv={passt(pathname, e.pfad)} zaehler={zaehler[e.pfad]} />)}
-        </div>
-        {BEREICHE.filter((b) => !b.unten).map(bereich)}
-        {BEREICHE.filter((b) => b.unten).map(bereich)}
+        <div className="nav-haupt">{BEREICHE.filter((b) => !b.unten).map(eintrag)}</div>
+        <div className="nav-haupt nav-haupt-unten">{BEREICHE.filter((b) => b.unten).map(eintrag)}</div>
       </nav>
+    </div>
+  );
+}
+
+// Reiter des aktuellen Bereichs oben auf der Seite (nur wenn der Bereich mehrere Seiten hat).
+export function BereichReiter() {
+  const { pathname } = useLocation();
+  const b = bereichFuerPfad(pathname);
+  if (!b || b.eintraege.length < 2) return null;
+  return (
+    <div className="seiten-reiter bereich-reiter" role="tablist" aria-label={b.name}>
+      {b.eintraege.map((e) => {
+        const aktiv = passt(pathname, e.pfad);
+        return (
+          <Link key={e.pfad} to={e.ziel ?? e.pfad} role="tab" aria-selected={aktiv}
+            className={`seiten-reiter-knopf ${aktiv ? 'aktiv' : ''}`}>{e.reiter ?? e.label}</Link>
+        );
+      })}
     </div>
   );
 }

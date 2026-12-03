@@ -1,4 +1,4 @@
-import { MandantLink, ZeitReiter } from '../../components/Seite.jsx';
+import { MandantLink } from '../../components/Seite.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api.js';
@@ -208,7 +208,6 @@ export default function ErfassungTag() {
 
   return (
     <div className="erfassung-seite">
-      <ZeitReiter aktiv="/erfassung/tag" />
       <div className="cockpit-kopfzeile">
         <h1 className="seiten-titel">Tagesübersicht</h1>
         <span className="erfassung-datum-wahl">

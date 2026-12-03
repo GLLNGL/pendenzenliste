@@ -1,26 +1,33 @@
-// Navigation nach Aufgaben: oben die taeglichen Einstiege, darunter feste Bereiche, die immer
-// sichtbar sind (ein Klick zu jeder Seite). Die frueheren Programmnummern (Modul.Programm,
-// z.B. "50.32") bleiben als Suchbegriff erhalten, werden aber nicht mehr angezeigt.
+// Navigation nach Aufgaben: wenige feste Bereiche in der Seitenleiste (ohne Gruppen),
+// zusammengehoerige Seiten erscheinen als Reiter oben auf der Seite. Die frueheren
+// Programmnummern (Modul.Programm, z.B. "50.32") bleiben als Suchbegriff erhalten.
 // Die Pfade sind unveraendert -- Lesezeichen funktionieren weiter.
-
-const OBEN = [
-  { pfad: '/', label: 'Heute', symbol: '☀', nr: '10.11', stichworte: 'cockpit start tagesplan' },
-  { pfad: '/eingang', label: 'Eingang', symbol: '✉', nr: '10.12', stichworte: 'notizen mails auftraege' },
-  { pfad: '/erfassung/tag', label: 'Zeit bestätigen', symbol: '⏱', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
-];
+//
+// Je Eintrag: label (Suche, Seitentitel), reiter (kurze Reiterbeschriftung, sonst label).
+// Je Bereich: merken = beim Klick in der Seitenleiste den zuletzt benutzten Reiter oeffnen.
 
 const BEREICHE = [
   {
-    id: 'arbeit', name: 'Arbeit', eintraege: [
-      { pfad: '/pendenzen', label: 'Pendenzen', nr: '10.13', stichworte: 'alle pendenzen aufgaben' },
-      { pfad: '/uebersicht', label: 'Kalender & Übersicht', nr: '10.24', stichworte: 'kalender planung fristen' },
-      { pfad: '/regeln', label: 'Wiederkehrende Arbeiten', nr: '10.22', stichworte: 'regeln wiederkehrend' },
+    id: 'heute', name: 'Heute', symbol: '☀', merken: false, eintraege: [
+      { pfad: '/', label: 'Heute', nr: '10.11', stichworte: 'cockpit start tagesplan' },
+      { pfad: '/uebersicht', label: 'Kalender & Übersicht', reiter: 'Kalender', nr: '10.24', stichworte: 'kalender planung fristen' },
       { pfad: '/wochenrueckblick', label: 'Wochenrückblick', nr: '10.23' },
+    ],
+  },
+  {
+    id: 'eingang', name: 'Eingang', symbol: '✉', eintraege: [
+      { pfad: '/eingang', label: 'Eingang', nr: '10.12', stichworte: 'notizen mails auftraege' },
+    ],
+  },
+  {
+    id: 'pendenzen', name: 'Pendenzen', symbol: '☑', eintraege: [
+      { pfad: '/pendenzen', label: 'Pendenzen', reiter: 'Offen', nr: '10.13', stichworte: 'alle pendenzen aufgaben' },
+      { pfad: '/regeln', label: 'Wiederkehrende Arbeiten', reiter: 'Wiederkehrend', nr: '10.22', stichworte: 'regeln wiederkehrend' },
       { pfad: '/archiv', label: 'Archiv', nr: '10.31', stichworte: 'erledigt' },
     ],
   },
   {
-    id: 'mandanten', name: 'Mandanten', eintraege: [
+    id: 'mandanten', name: 'Mandanten', symbol: '◉', eintraege: [
       { pfad: '/mandanten', label: 'Mandanten', nr: '20.11', stichworte: 'kunden kundenstamm' },
       { pfad: '/offerten', label: 'Offerten', nr: '30.11', stichworte: 'angebote preiskalkulation' },
       { pfad: '/preise', label: 'Preise & Katalog', nr: '30.21', stichworte: 'leistungen ansaetze katalog' },
@@ -28,53 +35,68 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'zeit', name: 'Zeit & Verrechnung', eintraege: [
-      { pfad: '/zeit', label: 'Zeitjournal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
+    id: 'zeit', name: 'Zeit', symbol: '⏱', eintraege: [
+      { pfad: '/erfassung/tag', label: 'Zeit bestätigen', reiter: 'Bestätigen', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
+      { pfad: '/zeit', label: 'Zeitjournal', reiter: 'Journal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
       { pfad: '/zeit-verrechnung', label: 'Verrechnen', nr: '20.21', stichworte: 'zeit verrechnung offen' },
       { pfad: '/rapporte', label: 'Rapporte & Rechnungen', nr: '20.22', stichworte: 'detailrapport rechnung' },
     ],
   },
   {
-    id: 'auswertungen', name: 'Auswertungen', eintraege: [
-      { pfad: '/erfassung/dashboard', label: 'Übersicht', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen' },
+    id: 'auswertungen', name: 'Auswertungen', symbol: '▤', eintraege: [
+      { pfad: '/erfassung/dashboard', label: 'Übersicht', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen auswertungen' },
       { pfad: '/erfassung/controlling', label: 'Mandate & Marge', nr: '50.32', stichworte: 'mandatscontrolling rentabilitaet wirtschaftlichkeit' },
       { pfad: '/liquiditaet', label: 'Liquidität', nr: '40.21', stichworte: 'liquiditaetsplan' },
-      { pfad: '/erfassung/export', label: 'Export Excel/CSV', nr: '50.33', stichworte: 'export power query' },
+      { pfad: '/erfassung/export', label: 'Export Excel/CSV', reiter: 'Export', nr: '50.33', stichworte: 'export power query' },
     ],
   },
   {
-    id: 'buchhaltung', name: 'Buchhaltung', eintraege: [
+    id: 'buchhaltung', name: 'Buchhaltung', symbol: '§', eintraege: [
       { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
       { pfad: '/debitoren', label: 'Debitoren', nr: '40.12', stichworte: 'belege' },
       { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
     ],
   },
   {
-    id: 'einstellungen', name: 'Einstellungen', unten: true, eintraege: [
+    id: 'einstellungen', name: 'Einstellungen', symbol: '⚙', unten: true, eintraege: [
       { pfad: '/einstellungen', label: 'Allgemein', nr: '90.12', stichworte: 'einstellungen firma' },
       { pfad: '/team', label: 'Team', nr: '90.11', stichworte: 'mitarbeitende benutzer' },
-      { pfad: '/erfassung/einstellungen', label: 'Zeiterfassung & Diagnose', nr: '50.41', stichworte: 'agent autostart inaktivitaet' },
+      { pfad: '/erfassung/einstellungen', label: 'Zeiterfassung & Diagnose', reiter: 'Zeiterfassung', nr: '50.41', stichworte: 'agent autostart inaktivitaet' },
       { pfad: '/erfassung/regeln', label: 'Zuordnungsregeln', nr: '50.21', stichworte: 'erkennung regeln' },
       { pfad: '/erfassung/taetigkeiten', label: 'Tätigkeitscodes', nr: '50.22', stichworte: 'leistungscodes' },
-      { pfad: '/erfassung/kostensaetze', label: 'Interne Kostensätze', nr: '50.23', stichworte: 'kostensatz pensum' },
+      { pfad: '/erfassung/kostensaetze', label: 'Interne Kostensätze', reiter: 'Kostensätze', nr: '50.23', stichworte: 'kostensatz pensum' },
     ],
   },
 ];
 
 /** Alle Seiten flach (fuer Suche und Titel). */
-const SEITEN = [
-  ...OBEN.map((e) => ({ ...e, bereich: null })),
-  ...BEREICHE.flatMap((b) => b.eintraege.map((e) => ({ ...e, bereich: b.name }))),
-];
+const SEITEN = BEREICHE.flatMap((b) => b.eintraege.map((e) => ({ ...e, bereich: b.eintraege.length > 1 ? b.name : null })));
 
 function passt(pfad, eintragPfad) {
   if (eintragPfad === '/') return pfad === '/';
   return pfad === eintragPfad || pfad.startsWith(`${eintragPfad}/`);
 }
 
-/** Bereich zum Pfad (fuer das automatische Aufklappen), null fuer die oberen Einstiege. */
+/** Bereich zum Pfad, null wenn keiner passt. */
 function bereichFuerPfad(pfad) {
   return BEREICHE.find((b) => b.eintraege.some((e) => passt(pfad, e.pfad))) ?? null;
 }
 
-export { OBEN, BEREICHE, SEITEN, passt, bereichFuerPfad };
+/** Eintrag (Reiter) zum Pfad innerhalb seines Bereichs. */
+function eintragFuerPfad(pfad) {
+  for (const b of BEREICHE) {
+    const e = b.eintraege.find((x) => passt(pfad, x.pfad));
+    if (e) return e;
+  }
+  return null;
+}
+
+/** Ziel beim Klick auf einen Bereich: zuletzt benutzter Reiter (falls gemerkt), sonst der erste. */
+function bereichZiel(bereich, letzte = {}) {
+  const erster = bereich.eintraege[0];
+  const gemerkt = bereich.merken !== false && letzte[bereich.id];
+  const e = gemerkt ? bereich.eintraege.find((x) => x.pfad === gemerkt) : null;
+  return (e ?? erster).ziel ?? (e ?? erster).pfad;
+}
+
+export { BEREICHE, SEITEN, passt, bereichFuerPfad, eintragFuerPfad, bereichZiel };

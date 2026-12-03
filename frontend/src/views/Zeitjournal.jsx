@@ -1,4 +1,4 @@
-import { MandantLink, ZeitReiter } from '../components/Seite.jsx';
+import { MandantLink } from '../components/Seite.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import api from '../api.js';
 import ZeitModal from '../components/ZeitModal.jsx';
@@ -68,7 +68,6 @@ export default function Zeitjournal() {
 
   return (
     <div className="zeitjournal-seite">
-      <ZeitReiter aktiv="/zeit" />
       <div className="cockpit-kopfzeile">
         <h1 className="seiten-titel">Zeitjournal</h1>
         <span className="cockpit-kopf-hinweis">Alle erfassten Zeiten – Klick auf eine Zeile korrigiert den Eintrag.</span>

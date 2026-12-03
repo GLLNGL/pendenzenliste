@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { suchen, normal } from '../src/lib/suche.js';
-import { SEITEN, BEREICHE, OBEN, bereichFuerPfad, passt } from '../src/lib/module.js';
+import { SEITEN, BEREICHE, bereichFuerPfad, bereichZiel, passt } from '../src/lib/module.js';
 
 const daten = {
   seiten: SEITEN,
@@ -49,11 +49,27 @@ test('alle Woerter muessen passen', () => {
 test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
   const pfade = SEITEN.map((s) => s.pfad);
   assert.equal(new Set(pfade).size, pfade.length);
-  assert.equal(OBEN[0].pfad, '/');
+  assert.equal(BEREICHE[0].eintraege[0].pfad, '/');
+  assert.ok(BEREICHE.filter((b) => !b.unten).length <= 7);
   assert.equal(bereichFuerPfad('/offerten/12').id, 'mandanten');
   assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'buchhaltung');
-  assert.equal(bereichFuerPfad('/'), null);
+  assert.equal(bereichFuerPfad('/').id, 'heute');
+  assert.equal(bereichFuerPfad('/erfassung/tag').id, 'zeit');
+  assert.equal(bereichFuerPfad('/erfassung/regeln').id, 'einstellungen');
+  assert.equal(bereichFuerPfad('/regeln').id, 'pendenzen');
+  assert.equal(bereichFuerPfad('/gibtsnicht'), null);
   assert.ok(passt('/rapporte/3', '/rapporte'));
   assert.ok(!passt('/zeit-verrechnung', '/zeit'));
   assert.ok(BEREICHE.at(-1).unten);
+});
+
+test('Navigation: Bereich oeffnet den zuletzt benutzten Reiter', () => {
+  const zeit = BEREICHE.find((b) => b.id === 'zeit');
+  const heute = BEREICHE.find((b) => b.id === 'heute');
+  const buch = BEREICHE.find((b) => b.id === 'buchhaltung');
+  assert.equal(bereichZiel(zeit, {}), '/erfassung/tag');
+  assert.equal(bereichZiel(zeit, { zeit: '/zeit-verrechnung' }), '/zeit-verrechnung');
+  assert.equal(bereichZiel(zeit, { zeit: '/weg' }), '/erfassung/tag');
+  assert.equal(bereichZiel(heute, { heute: '/uebersicht' }), '/');
+  assert.equal(bereichZiel(buch, { buchhaltung: '/abstimmung' }), '/abstimmung/mwst');
 });
