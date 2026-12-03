@@ -28,14 +28,15 @@ export function RueckkehrDialog() {
     api.erfassung.inaktivitaet(id).then(setInaktiv).catch((e) => { setInaktiv(null); setFehler(dienstFehlerText(e.message)); });
   }, [suche]);
 
-  async function speichern(wert) {
+  async function speichern(wert, mandant = mandantId) {
     const info = INAKTIV_ENTSCHEIDE.find((e) => e.wert === wert);
-    if (info?.mitMandant && !mandantId) { setEntscheid(wert); setFehler('Bitte den Mandanten wählen.'); return; }
+    setEntscheid(wert);
+    if (info?.mitMandant && !mandant) { setFehler('Bitte noch den Mandanten wählen und dann «Speichern» klicken.'); return; }
     setFehler(null);
     try {
       const t = info?.code && ctx ? ctx.taetigkeitFuerCode(info.code) : null;
       await api.erfassung.inaktivitaetEntscheiden(inaktiv.id, {
-        entscheid: wert, mandantId: mandantId ? Number(mandantId) : null, taetigkeitId: t?.id ?? null, notiz: notiz.trim() || null,
+        entscheid: wert, mandantId: mandant ? Number(mandant) : null, taetigkeitId: t?.id ?? null, notiz: notiz.trim() || null,
       });
       setFertig(info?.arbeit ? `${info.label} – erscheint zur Bestätigung in der Tagesübersicht.` : `${info?.label ?? 'Gespeichert'} – nicht als Arbeitszeit gezählt.`);
       fensterSchliessen();
@@ -72,12 +73,26 @@ export function RueckkehrDialog() {
         ))}
       </div>
       <label className="feld">Mandant {brauchtMandant ? '(erforderlich)' : '(optional)'}
-        <MandantSuche mandanten={ctx?.mandanten ?? []} wert={mandantId} onWahl={(w) => setMandantId(w ? String(w) : '')} />
+        <MandantSuche
+          mandanten={ctx?.mandanten ?? []}
+          wert={mandantId}
+          onWahl={(w) => {
+            const id = w ? String(w) : '';
+            setMandantId(id);
+            if (id) setFehler(null);
+          }}
+        />
       </label>
       <label className="feld">Notiz (optional)
         <input type="text" value={notiz} onChange={(e) => setNotiz(e.target.value)} />
       </label>
       {fehler && <div className="hinweis-fehler">{fehler}</div>}
+      {entscheid && (
+        <div className="modal-fuss">
+          <div />
+          <button type="button" className="btn btn-primary" onClick={() => speichern(entscheid)}>Speichern</button>
+        </div>
+      )}
       <p className="text-gedaempft">Inaktive Zeit wird nie automatisch als Mandatszeit gezählt.</p>
     </div>
   );
