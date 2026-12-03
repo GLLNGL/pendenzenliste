@@ -8,9 +8,10 @@ import { useMandanten, useMitarbeitende } from '../hooks.js';
 import { aufAenderungHoeren, meldeAenderung } from '../events.js';
 import { useAuth } from '../AuthContext.jsx';
 import { BLOECKE } from '../constants.js';
-import { formatiereDatum, heutigesDatumISO } from '../format.js';
+import { heutigesDatumISO } from '../format.js';
 import { berechneCockpit } from '../lib/cockpit.js';
 import { WIP_LIMIT } from '../lib/wip.js';
+import { Aufmerksamkeit, Kennzahl, Kennzahlen, SeitenKopf } from '../components/Seite.jsx';
 
 const REIHENFOLGE = ['faellig', 'inArbeit', 'nachfassen', 'wochenziele', 'heuteBearbeiten', 'unveraendert'];
 
@@ -62,46 +63,16 @@ function stunden(minuten) {
   return (minuten / 60).toLocaleString('de-CH', { maximumFractionDigits: 1 });
 }
 
-// Kennzahlen als eine schmale Leiste (damit die Uebersicht darunter den meisten Platz bekommt):
-// In Arbeit (WIP), Auslastung naechste Woche, Block-Filter fuer das Abarbeiten am Stueck.
-// Erklaerungen und Warntexte stehen im Tooltip; eine Warnung zeigt sich zusaetzlich rot.
-function Kennzahlen({ inArbeitAnzahl, auslastung, block, onBlockWaehlen }) {
-  const prozent = Math.round(auslastung.anteil * 100);
-  const wipWarnung = inArbeitAnzahl > WIP_LIMIT;
-  const auslastungTipp = [
-    `Auslastung ${formatiereDatum(auslastung.wocheVon)}–${formatiereDatum(auslastung.wocheBis)}: `
-      + `${stunden(auslastung.minuten)} h von ${stunden(auslastung.fokusMinuten)} h Fokuszeit.`,
-    auslastung.warnung ? 'Mehr als 70 % verplant – Pendenzen verschieben, delegieren oder bündeln.' : '',
-    auslastung.ohneAufwand > 0 ? `${auslastung.ohneAufwand} Pendenz${auslastung.ohneAufwand === 1 ? '' : 'en'} ohne Aufwand nicht mitgezählt.` : '',
-  ].filter(Boolean).join('\n');
-
+// Block-Filter fuer das Abarbeiten am Stueck (z.B. alle Zahlungslaeufe).
+function BlockFilter({ block, onBlockWaehlen }) {
   return (
-    <div className="cockpit-kennzahlen">
-      <div
-        className={`kennzahl ${wipWarnung ? 'kennzahl-warnung' : ''}`}
-        title={wipWarnung ? 'Zu viel gleichzeitig – zuerst abschliessen oder zurückstellen.' : 'Tagesstart: Top 3 auf «In Arbeit» setzen.'}
-      >
-        <span className="kennzahl-titel">In Arbeit</span>
-        <span className="kennzahl-wert">{inArbeitAnzahl}<span className="kennzahl-einheit"> / {WIP_LIMIT}</span></span>
-      </div>
-
-      <div className={`kennzahl ${auslastung.warnung ? 'kennzahl-warnung' : ''}`} title={auslastungTipp}>
-        <span className="kennzahl-titel">Nächste Woche</span>
-        <span className="kennzahl-wert">{stunden(auslastung.minuten)} h<span className="kennzahl-einheit"> / {stunden(auslastung.fokusMinuten)} h · {prozent} %</span></span>
-        <span className="auslastung-balken" aria-hidden="true">
-          <span className="auslastung-fuellung" style={{ width: `${Math.min(100, prozent)}%` }} />
-          <span className="auslastung-schwelle" />
-        </span>
-      </div>
-
-      <div className="kennzahl kennzahl-block" title="Block wählen, um z.B. alle Zahlungsläufe am Stück abzuarbeiten">
-        <span className="kennzahl-titel">Block</span>
-        <div className="block-filter">
-          <button type="button" className={`block-chip ${block === '' ? 'aktiv' : ''}`} onClick={() => onBlockWaehlen('')}>Alle</button>
-          {BLOECKE.map((b) => (
-            <button type="button" key={b} className={`block-chip ${block === b ? 'aktiv' : ''}`} onClick={() => onBlockWaehlen(b)}>{b}</button>
-          ))}
-        </div>
+    <div className="filter-leiste pendenzen-block" title="Block wählen, um z.B. alle Zahlungsläufe am Stück abzuarbeiten">
+      <span className="text-gedaempft">Block</span>
+      <div className="block-filter">
+        <button type="button" className={`block-chip ${block === '' ? 'aktiv' : ''}`} onClick={() => onBlockWaehlen('')}>Alle</button>
+        {BLOECKE.map((b) => (
+          <button type="button" key={b} className={`block-chip ${block === b ? 'aktiv' : ''}`} onClick={() => onBlockWaehlen(b)}>{b}</button>
+        ))}
       </div>
     </div>
   );
@@ -271,7 +242,7 @@ export default function Cockpit() {
   }
 
   if (fehler) return <div className="fehleranzeige">Fehler beim Laden: {fehler}</div>;
-  if (!offene) return <div className="ladeindikator">Lade Cockpit…</div>;
+  if (!offene) return <div className="ladeindikator">Lade Pendenzen…</div>;
 
   const ich = mitarbeitende.find((m) => m.id === benutzer?.id);
   const daten = berechneCockpit(offene, {
@@ -297,6 +268,31 @@ export default function Cockpit() {
     },
   ];
 
+  const heute = heutigesDatumISO();
+  const ueberfaellig = daten.faellig.filter((p) => p.faelligkeit && p.faelligkeit < heute);
+  const wipWarnung = daten.inArbeitAnzahl > WIP_LIMIT;
+  const auslastungProzent = Math.round(daten.auslastung.anteil * 100);
+  const punkte = [];
+  if (ueberfaellig.length) {
+    punkte.push({ key: 'ueberfaellig', stufe: 'kritisch', text: `${ueberfaellig.length} Pendenz${ueberfaellig.length === 1 ? '' : 'en'} überfällig`,
+      detail: ueberfaellig.slice(0, 3).map((p) => p.titel).join(' · '), aktion: { text: 'Ansehen', onClick: () => setAktiveKategorie('faellig') } });
+  }
+  if (wipWarnung) {
+    punkte.push({ key: 'wip', stufe: 'warnung', text: `${daten.inArbeitAnzahl} Pendenzen gleichzeitig in Arbeit`, detail: 'zuerst abschliessen oder zurückstellen',
+      aktion: { text: 'Ansehen', onClick: () => setAktiveKategorie('inArbeit') } });
+  }
+  if (daten.nachfassen.length) {
+    punkte.push({ key: 'nachfassen', stufe: 'warnung', text: `${daten.nachfassen.length} × nachfassen`, detail: 'Erinnerungs-Mails vorbereiten',
+      aktion: { text: 'Mails vorbereiten', onClick: () => setNachfassOffen(true) } });
+  }
+  if (daten.auslastung.warnung) {
+    punkte.push({ key: 'auslastung', stufe: 'warnung', text: `Nächste Woche zu ${auslastungProzent} % verplant`, detail: 'Pendenzen verschieben, delegieren oder bündeln' });
+  }
+  if (daten.unveraendert.length) {
+    punkte.push({ key: 'unveraendert', stufe: 'info', text: `${daten.unveraendert.length} Pendenz${daten.unveraendert.length === 1 ? '' : 'en'} seit über 14 Tagen unverändert`,
+      detail: 'aufteilen, konkreter formulieren oder streichen', aktion: { text: 'Ansehen', onClick: () => setAktiveKategorie('unveraendert') } });
+  }
+
   // Beim ersten Laden automatisch den ersten nicht-leeren Bereich zeigen (typischerweise
   // "Fällig"); eine bereits getroffene Auswahl bleibt bei jedem Datenrefresh unangetastet.
   const gewaehlteKategorie = aktiveKategorie
@@ -305,16 +301,21 @@ export default function Cockpit() {
 
   return (
     <div className="cockpit-seite">
-      {/* Titel und Arbeitsrhythmus in einer Zeile -- der obere Bereich bleibt schmal. */}
-      <div className="cockpit-kopfzeile">
-        <h1 className="seiten-titel">Pendenzen-Übersicht</h1>
-        <span className="cockpit-kopf-hinweis">
-          {block ? <strong>Block «{block}» · </strong> : null}
-          Tagesstart: Fällige ansehen, Top 3 auf «In Arbeit» · Tagesabschluss: Status nachführen, nachfassen
-        </span>
-      </div>
+      <SeitenKopf titel="Pendenzen" untertitel="Tagesstart: Fällige ansehen, Top 3 auf «In Arbeit» · Tagesabschluss: Status nachführen, nachfassen" />
 
-      <Kennzahlen inArbeitAnzahl={daten.inArbeitAnzahl} auslastung={daten.auslastung} block={block} onBlockWaehlen={blockWaehlen} />
+      <Kennzahlen>
+        <Kennzahl titel="Fällig ≤ 5 Arbeitstage" wert={daten.faellig.length} ton={ueberfaellig.length ? 'kritisch' : null}
+          zusatz={ueberfaellig.length ? `davon ${ueberfaellig.length} überfällig` : 'nichts überfällig'} onClick={() => setAktiveKategorie('faellig')} />
+        <Kennzahl titel="In Arbeit" wert={`${daten.inArbeitAnzahl} / ${WIP_LIMIT}`} ton={wipWarnung ? 'warnung' : null}
+          zusatz={wipWarnung ? 'zu viel gleichzeitig' : 'Top 3 am Tagesstart'} onClick={() => setAktiveKategorie('inArbeit')} />
+        <Kennzahl titel="Nachfassen" wert={daten.nachfassen.length} ton={daten.nachfassen.length ? 'warnung' : null}
+          zusatz={daten.nachfassen.length ? 'Erinnerungen fällig' : 'nichts offen'} onClick={() => setAktiveKategorie('nachfassen')} />
+        <Kennzahl titel="Nächste Woche verplant" wert={`${auslastungProzent} %`} ton={daten.auslastung.warnung ? 'warnung' : null}
+          zusatz={`${stunden(daten.auslastung.minuten)} h von ${stunden(daten.auslastung.fokusMinuten)} h Fokuszeit`} />
+      </Kennzahlen>
+      <Aufmerksamkeit punkte={punkte} leerText="Alles im Griff – nichts überfällig, nichts liegengeblieben." />
+
+      <BlockFilter block={block} onBlockWaehlen={blockWaehlen} />
 
       <div className="cockpit-resizable">
         <FaelligkeitsUebersicht

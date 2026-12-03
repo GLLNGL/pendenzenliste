@@ -3411,3 +3411,5 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
   .nav-haupt-unten { margin: 0; border: none; padding: 0; }
   .bereich-reiter { overflow-x: auto; flex-wrap: nowrap; }
 }
+.pendenzen-block { align-items: center; gap: 10px; margin: 4px 0 12px; }
+.modal-kopf-aktion { margin-left: auto; margin-right: 8px; }

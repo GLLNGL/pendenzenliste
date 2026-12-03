@@ -92,6 +92,12 @@ export default function PendenzModal(props) {
   // dorthin fuehren Zurueck, Abbrechen und Speichern wieder.
   const [schrittZurueck, setSchrittZurueck] = useState(null);
   const arbeitsfenster = !!pendenz && !detail && pendenz.geplant !== false;
+  // Teilaufgaben oeffnen direkt das Bearbeiten-Formular (kein Umweg ueber das Arbeitsfenster);
+  // das Arbeitsfenster (Projekt, Verlauf, Dateien) bleibt ueber einen Knopf erreichbar.
+  const [teilDirekt, setTeilDirekt] = useState(!!pendenz?.uebergeordnete_pendenz_id && !detail);
+  if (teilDirekt && !formularFuer) {
+    return <PendenzDetailModal {...props} onArbeitsfenster={arbeitsfenster ? () => setTeilDirekt(false) : null} />;
+  }
   if (projektFormular && !formularFuer) {
     return (
       <ProjektModal
@@ -136,7 +142,7 @@ export default function PendenzModal(props) {
   return alsProjekt ? <ProjektModal {...formularProps} /> : <PendenzDetailModal {...formularProps} />;
 }
 
-export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, projektModus = false, onSchliessen, onGespeichert, onGeloescht }) {
+export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, projektModus = false, onSchliessen, onGespeichert, onGeloescht, onArbeitsfenster = null }) {
   const leistungen = useLeistungen();
   const { benutzer } = useAuth();
   const [formular, setFormular] = useState(() => (pendenz ? ausPendenz(pendenz) : leeresFormular(vorgabe)));
@@ -422,7 +428,8 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
     <div className="modal-hintergrund" {...hintergrundSchliessen(onSchliessen)}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-kopf">
-          <span>{pendenz ? `Pendenz ${pendenz.id} bearbeiten` : 'Neue Pendenz'}</span>
+          <span>{pendenz ? (pendenz.uebergeordnete_pendenz_id ? 'Teilaufgabe bearbeiten' : `Pendenz ${pendenz.id} bearbeiten`) : 'Neue Pendenz'}</span>
+          {onArbeitsfenster && <button type="button" className="btn-klein modal-kopf-aktion" onClick={onArbeitsfenster} title="Projekt mit allen Schritten, Verlauf und Dateien">Projekt öffnen →</button>}
           <button type="button" className="modal-schliessen" onClick={onSchliessen} aria-label="Schliessen">×</button>
         </div>
 

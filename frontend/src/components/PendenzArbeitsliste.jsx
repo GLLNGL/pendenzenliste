@@ -44,7 +44,9 @@ export default function PendenzArbeitsliste({
           <PendenzGruppenListe
             pendenzen={pendenzen}
             aktiveId={angezeigtePendenz?.id}
-            onWaehlen={setVorschauPendenz}
+            // Teilaufgaben direkt zum Bearbeiten oeffnen; Hauptaufgaben zeigen zuerst die Vorschau
+            // (mit ihren Teilaufgaben).
+            onWaehlen={(p) => (p.uebergeordnete_pendenz_id ? onOeffnen(p) : setVorschauPendenz(p))}
             datum={datum}
             speicherSchluessel={speicherSchluessel}
             leerText={leerText}
