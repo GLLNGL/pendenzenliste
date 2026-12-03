@@ -28,11 +28,19 @@ function formatiereDauer(minuten) {
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 }
 
-// Summen kompakt in Stunden: "12.5 h", "45 Min.".
+// Summen kompakt: "45 Min.", "1 h 16 Min.", ab 10 h "12.5 h" (eine Dezimale).
 function formatiereStundenSumme(minuten) {
-  if (!minuten) return '0 h';
-  if (minuten < 60) return `${minuten} Min.`;
-  return `${(minuten / 60).toLocaleString('de-CH', { maximumFractionDigits: 2 })} h`;
+  const m = Math.round(Number(minuten) || 0);
+  if (!m) return '0 h';
+  const vorzeichen = m < 0 ? '−' : '';
+  const a = Math.abs(m);
+  if (a < 60) return `${vorzeichen}${a} Min.`;
+  if (a < 600) {
+    const h = Math.floor(a / 60);
+    const rest = a % 60;
+    return `${vorzeichen}${h} h${rest ? ` ${rest} Min.` : ''}`;
+  }
+  return `${vorzeichen}${(a / 60).toLocaleString('de-CH', { maximumFractionDigits: 1 })} h`;
 }
 
 // Eingabe der Dauer: "1:30" (h:mm), "1.5" / "1,5" (Stunden) oder "90" (Minuten).

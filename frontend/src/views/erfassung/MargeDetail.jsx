@@ -45,7 +45,7 @@ export function Rechnung({ z }) {
         {zeile('Dienstleistungsgewinn', z.dienstGewinn, { hinweis: `Marge ${prozent(z.dienstMarge)} · Ziel ${z.zielmarge} %` })}
         {zeile('Lizenzergebnis', z.lizenzErgebnis)}
         {zeile('Realisierter Stundenansatz', z.realisierterSatz, { hinweis: 'Dienstleistungshonorar ÷ Stunden' })}
-        {zeile(`Erforderliches Honorar für ${z.zielmarge} %`, z.erforderlichesHonorar, { hinweis: z.honorarLuecke > 0 ? `fehlen ${chf(z.honorarLuecke)}` : 'erreicht' })}
+        {zeile(`Erforderliches Honorar für ${z.zielmarge} %`, z.erforderlichesHonorar, { hinweis: z.honorarLuecke > 0 ? `fehlen ${chf(z.honorarLuecke)}` : (z.ohneKostensatzMinuten > 0 ? 'unvollständig – Kostensatz fehlt' : 'erreicht') })}
         {zeile('Erforderliche Pauschale pro Monat', z.erforderlichePauschaleMonat, { hinweis: `heute ${chf(z.pauschaleMonat)}` })}
         {z.kulanzWert > 0 && zeile('Kalkulatorischer Wert Kulanzleistungen', z.kulanzWert, { hinweis: 'nicht verrechnet' })}
       </tbody>
