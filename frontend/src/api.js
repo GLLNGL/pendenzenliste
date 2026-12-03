@@ -12,6 +12,31 @@ import { baueICS, dateinameFuer } from './lib/ics.js';
 import { laufendeMinuten, ansatzFuer, MANDATS_ARTEN } from './lib/zeit.js';
 import { STANDARD_SIGNATUR, LOGO_CID, mailAufbereiten, adressenListe } from './lib/mail.js';
 
+// Anfrage an den lokalen Dienst (localhost:3001). Die Online-App (GitHub Pages) braucht dafuer
+// Local Network Access: Edge/Chrome erwarten fuer localhost heute targetAddressSpace 'loopback',
+// aeltere Versionen 'local' (passt die Angabe nicht, scheitert die Anfrage). Daher der Reihe nach
+// versuchen; zuletzt ohne Angabe. Nur wenn alles scheitert: DIENST_AUS.
+const ADRESSRAEUME = ['loopback', 'local', null];
+let bewaehrterAdressraum;
+async function lokalerDienstFetch(url, optionen, lokal) {
+  if (lokal) {
+    try { return await fetch(url, optionen); } catch { throw new Error('DIENST_AUS'); }
+  }
+  const reihe = bewaehrterAdressraum !== undefined
+    ? [bewaehrterAdressraum, ...ADRESSRAEUME.filter((a) => a !== bewaehrterAdressraum)]
+    : ADRESSRAEUME;
+  for (const raum of reihe) {
+    try {
+      const antwort = await fetch(url, raum ? { ...optionen, targetAddressSpace: raum } : optionen);
+      bewaehrterAdressraum = raum;
+      return antwort;
+    } catch {
+      // naechste Variante
+    }
+  }
+  throw new Error('DIENST_AUS');
+}
+
 // btoa() kann nur Latin1 -- Umlaute/Sonderzeichen in Titel/Beschreibung brauchen den Umweg
 // ueber UTF-8-Bytes, sonst wirft btoa bei manchen Zeichen einen Fehler.
 function utf8ZuBase64(text) {
@@ -1033,12 +1058,7 @@ const api = {
     lokal: () => ['localhost', '127.0.0.1'].includes(window.location.hostname),
     termine: async (von, bis) => {
       const basis = api.outlook.lokal() ? '' : 'http://localhost:3001';
-      let antwort;
-      try {
-        antwort = await fetch(`${basis}/api/outlook/termine?von=${von}&bis=${bis}`, api.outlook.lokal() ? {} : { targetAddressSpace: 'local' });
-      } catch {
-        throw new Error('DIENST_AUS');
-      }
+      const antwort = await lokalerDienstFetch(`${basis}/api/outlook/termine?von=${von}&bis=${bis}`, {}, api.outlook.lokal());
       const daten = await antwort.json().catch(() => ({}));
       if (!antwort.ok) throw new Error(daten.fehler || 'Outlook nicht erreichbar');
       return daten.termine ?? [];
@@ -1050,17 +1070,12 @@ const api = {
     lokal: () => ['localhost', '127.0.0.1'].includes(window.location.hostname),
     anfrage: async (pfad, { methode = 'GET', daten } = {}) => {
       const basis = api.erfassung.lokal() ? '' : 'http://localhost:3001';
-      const optionen = { method: methode, ...(api.erfassung.lokal() ? {} : { targetAddressSpace: 'local' }) };
+      const optionen = { method: methode };
       if (daten !== undefined) {
         optionen.headers = { 'Content-Type': 'application/json' };
         optionen.body = JSON.stringify(daten);
       }
-      let antwort;
-      try {
-        antwort = await fetch(`${basis}/api/erfassung${pfad}`, optionen);
-      } catch {
-        throw new Error('DIENST_AUS');
-      }
+      const antwort = await lokalerDienstFetch(`${basis}/api/erfassung${pfad}`, optionen, api.erfassung.lokal());
       const ergebnis = await antwort.json().catch(() => ({}));
       if (!antwort.ok) throw new Error(ergebnis.fehler || 'Zeiterfassung nicht erreichbar');
       return ergebnis;

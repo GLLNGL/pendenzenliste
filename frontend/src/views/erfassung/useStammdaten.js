@@ -46,7 +46,10 @@ export default function useStammdaten(stichtag = heutigesDatumISO()) {
 // Hinweis, wenn der lokale Dienst nicht laeuft.
 export function dienstFehlerText(meldung) {
   if (meldung === 'DIENST_AUS') {
-    return 'Der Zeiterfassungs-Dienst auf diesem PC läuft nicht. Bitte «Pendenzenliste-starten» bzw. den Autostart ausführen.';
+    const online = !['localhost', '127.0.0.1'].includes(window.location.hostname);
+    return online
+      ? 'Der Zeiterfassungs-Dienst auf diesem PC ist nicht erreichbar. Läuft er (Symbol in der Taskleiste)? Falls ja: Der Browser blockiert den Zugriff – im Schloss-Symbol links der Adresse «Lokales Netzwerk» bzw. «Geräte im lokalen Netzwerk» erlauben, oder die App lokal über «Pendenzenliste-starten» öffnen.'
+      : 'Der Zeiterfassungs-Dienst auf diesem PC läuft nicht. Bitte «Pendenzenliste-starten» bzw. den Autostart ausführen.';
   }
   return meldung;
 }
