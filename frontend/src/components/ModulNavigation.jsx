@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BEREICHE, bereichFuerPfad, bereichZiel, eintragFuerPfad, passt } from '../lib/module.js';
 
-const LETZTE_SCHLUESSEL = 'navigation-letzter-reiter';
+const LETZTE_SCHLUESSEL = 'navigation-letzter-reiter-v2';
 
 function letzteLesen() {
   try { return JSON.parse(localStorage.getItem(LETZTE_SCHLUESSEL) || '{}'); } catch { return {}; }

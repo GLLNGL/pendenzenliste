@@ -307,7 +307,7 @@ export default function Cockpit() {
     <div className="cockpit-seite">
       {/* Titel und Arbeitsrhythmus in einer Zeile -- der obere Bereich bleibt schmal. */}
       <div className="cockpit-kopfzeile">
-        <h1 className="seiten-titel">Cockpit</h1>
+        <h1 className="seiten-titel">Pendenzen-Übersicht</h1>
         <span className="cockpit-kopf-hinweis">
           {block ? <strong>Block «{block}» · </strong> : null}
           Tagesstart: Fällige ansehen, Top 3 auf «In Arbeit» · Tagesabschluss: Status nachführen, nachfassen

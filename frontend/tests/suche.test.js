@@ -57,6 +57,7 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
   assert.equal(bereichFuerPfad('/erfassung/tag').id, 'zeit');
   assert.equal(bereichFuerPfad('/erfassung/regeln').id, 'einstellungen');
   assert.equal(bereichFuerPfad('/regeln').id, 'pendenzen');
+  assert.equal(bereichFuerPfad('/uebersicht').id, 'pendenzen');
   assert.equal(bereichFuerPfad('/gibtsnicht'), null);
   assert.ok(passt('/rapporte/3', '/rapporte'));
   assert.ok(!passt('/zeit-verrechnung', '/zeit'));

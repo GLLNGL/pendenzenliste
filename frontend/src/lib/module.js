@@ -10,7 +10,6 @@ const BEREICHE = [
   {
     id: 'heute', name: 'Heute', symbol: '☀', merken: false, eintraege: [
       { pfad: '/', label: 'Heute', nr: '10.11', stichworte: 'cockpit start tagesplan' },
-      { pfad: '/uebersicht', label: 'Kalender & Übersicht', reiter: 'Kalender', nr: '10.24', stichworte: 'kalender planung fristen' },
       { pfad: '/wochenrueckblick', label: 'Wochenrückblick', nr: '10.23' },
     ],
   },
@@ -20,8 +19,9 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'pendenzen', name: 'Pendenzen', symbol: '☑', eintraege: [
-      { pfad: '/pendenzen', label: 'Pendenzen', reiter: 'Offen', nr: '10.13', stichworte: 'alle pendenzen aufgaben' },
+    id: 'pendenzen', name: 'Pendenzen', symbol: '☑', merken: false, eintraege: [
+      { pfad: '/uebersicht', label: 'Pendenzen-Übersicht & Kalender', reiter: 'Übersicht', nr: '10.24', stichworte: 'cockpit kalender planung fristen faellig nachfassen in arbeit' },
+      { pfad: '/pendenzen', label: 'Alle Pendenzen', reiter: 'Alle (Liste)', nr: '10.13', stichworte: 'alle pendenzen aufgaben filter suche' },
       { pfad: '/regeln', label: 'Wiederkehrende Arbeiten', reiter: 'Wiederkehrend', nr: '10.22', stichworte: 'regeln wiederkehrend' },
       { pfad: '/archiv', label: 'Archiv', nr: '10.31', stichworte: 'erledigt' },
     ],
