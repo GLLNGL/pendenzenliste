@@ -96,6 +96,7 @@ export default function PauschalenModal({ mandant, onSchliessen, onGeaendert }) 
           menge: wertOderLeer(eintrag ? eintrag.menge : (istModul ? 1 : '')),
           betragMonat: wertOderLeer(eintrag?.betrag_monat),
           gueltigAb: eintrag?.gueltig_ab ?? heute, gueltigBis: eintrag?.gueltig_bis ?? '', notiz: eintrag?.notiz ?? '',
+          einkaufMonat: wertOderLeer(eintrag?.einkauf_monat),
           betragManuell: !!eintrag,
         }}
         felder={[
@@ -109,6 +110,8 @@ export default function PauschalenModal({ mandant, onSchliessen, onGeaendert }) 
             hinweis: 'Wird aus dem Listenpreis vorgeschlagen, solange du ihn nicht änderst.' },
           { name: 'gueltigAb', label: 'Gültig ab', typ: 'datum', pflicht: true, halb: true },
           { name: 'gueltigBis', label: 'Gültig bis', typ: 'datum', halb: true, hinweis: 'Leer = unbefristet. Zum Beenden statt Löschen.' },
+          ...(istModul ? [{ name: 'einkaufMonat', label: 'Einkauf CHF/Mt. (effektive Lizenzkosten)', typ: 'zahl', schritt: '0.05',
+            hinweis: 'Für das Mandatscontrolling (intern). Leer = Einkaufspreis aus dem Modulkatalog.' }] : []),
           { name: 'notiz', label: 'Notiz', typ: 'text' },
         ]}
         onAendern={(name, wert, f) => {
@@ -153,6 +156,7 @@ export default function PauschalenModal({ mandant, onSchliessen, onGeaendert }) 
           leistungId: istModul ? null : f.positionId,
           abacusModulId: istModul ? f.positionId : null,
           menge: f.menge, betragMonat: f.betragMonat, gueltigAb: f.gueltigAb, gueltigBis: f.gueltigBis, notiz: f.notiz,
+          einkaufMonat: f.einkaufMonat,
         }))}
         onLoeschen={eintrag ? () => nachAktion(() => api.pauschalen.loeschen(eintrag.id)) : undefined}
         loeschenText="Diese Pauschale löschen? Zum Beenden besser «Gültig bis» setzen – dann bleibt sie für die Auswertung früherer Monate erhalten."

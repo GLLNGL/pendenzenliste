@@ -6,6 +6,7 @@ import { heutigesDatumISO, formatiereDatum } from '../../format.js';
 import { zeitraum, formatiereStundenSumme } from '../../lib/zeit.js';
 import { xlsxBlob } from '../../lib/xlsx.js';
 import { exportZeilen, alsCsv, alsXlsxBlatt, exportDateiname } from '../../lib/zeitexport.js';
+import { kostensatzFuer } from '../../lib/controlling.js';
 
 function herunterladen(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -36,8 +37,9 @@ export default function ErfassungExport() {
       api.zeit.liste({ von: bereich.von, bis: bereich.bis, mandantId, mitarbeiterId }),
       api.preise.leistungen.liste().catch(() => []),
       api.preise.ansaetze.liste().catch(() => []),
-    ]).then(([eintraege, leistungen, ansaetze]) => {
-      setZeilen(exportZeilen(eintraege, { leistungen, ansaetze }));
+      api.kostensaetze.liste().catch(() => []),
+    ]).then(([eintraege, leistungen, ansaetze, kostensaetze]) => {
+      setZeilen(exportZeilen(eintraege, { leistungen, ansaetze, kostensatzFuer: kostensatzFuer(kostensaetze) }));
       setFehler(null);
     }).catch((e) => setFehler(e.message));
   }, [bereich, mandantId, mitarbeiterId]);
@@ -48,7 +50,7 @@ export default function ErfassungExport() {
     <div className="erfassung-seite">
       <div className="cockpit-kopfzeile">
         <h1 className="seiten-titel">Export Zeiteinträge</h1>
-        <span className="cockpit-kopf-hinweis">Feste Spalten für Power Query (Mandatskalkulation). Interne Kostensätze folgen mit Phase 2.</span>
+        <span className="cockpit-kopf-hinweis">Feste Spalten für Power Query (Mandatskalkulation). Enthält interne Kostensätze – nur intern verwenden.</span>
       </div>
       <div className="filter-leiste">
         {['monat', 'vormonat', 'jahr'].map((z) => (

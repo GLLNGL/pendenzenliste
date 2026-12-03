@@ -28,6 +28,9 @@ import ErfassungRegeln from './views/erfassung/ErfassungRegeln.jsx';
 import ErfassungTaetigkeiten from './views/erfassung/ErfassungTaetigkeiten.jsx';
 import ErfassungExport from './views/erfassung/ErfassungExport.jsx';
 import ErfassungEinstellungen from './views/erfassung/ErfassungEinstellungen.jsx';
+import ErfassungKostensaetze from './views/erfassung/ErfassungKostensaetze.jsx';
+import Mandatscontrolling from './views/erfassung/Mandatscontrolling.jsx';
+import ControllingDashboard from './views/erfassung/ControllingDashboard.jsx';
 import SchnellErfassung from './views/erfassung/SchnellErfassung.jsx';
 import { RueckkehrDialog, MandantDialog } from './views/erfassung/ErfassungDialoge.jsx';
 import { useIstHandy } from './hooks.js';
@@ -84,6 +87,9 @@ export default function App() {
         <Route path="/erfassung/taetigkeiten" element={<ErfassungTaetigkeiten />} />
         <Route path="/erfassung/export" element={<ErfassungExport />} />
         <Route path="/erfassung/einstellungen" element={<ErfassungEinstellungen />} />
+        <Route path="/erfassung/kostensaetze" element={<ErfassungKostensaetze />} />
+        <Route path="/erfassung/controlling" element={<Mandatscontrolling />} />
+        <Route path="/erfassung/dashboard" element={<ControllingDashboard />} />
         <Route path="/team" element={<Team />} />
         <Route path="/einstellungen" element={<Einstellungen />} />
       </Route>

@@ -70,7 +70,7 @@ const MODULE = [
     ],
   },
   {
-    id: 'zeiterfassung', nr: 50, name: 'Zeiterfassung', symbol: '⏱', beschreibung: 'Automatische Erfassung, Tagesübersicht, Regeln, Export',
+    id: 'zeiterfassung', nr: 50, name: 'Zeiterfassung', symbol: '⏱', beschreibung: 'Automatische Erfassung, Tagesübersicht, Mandatscontrolling, Dashboard, Export',
     gruppen: [
       { nr: 1, name: 'Erfassen', eintraege: [
         { nr: 11, pfad: '/erfassung/tag', label: 'Tagesübersicht' },
@@ -78,9 +78,12 @@ const MODULE = [
       { nr: 2, name: 'Stammdaten', eintraege: [
         { nr: 21, pfad: '/erfassung/regeln', label: 'Zuordnungsregeln' },
         { nr: 22, pfad: '/erfassung/taetigkeiten', label: 'Tätigkeitscodes' },
+        { nr: 23, pfad: '/erfassung/kostensaetze', label: 'Interne Kostensätze' },
       ] },
       { nr: 3, name: 'Auswertungen', eintraege: [
-        { nr: 31, pfad: '/erfassung/export', label: 'Export Excel/CSV' },
+        { nr: 31, pfad: '/erfassung/dashboard', label: 'Dashboard' },
+        { nr: 32, pfad: '/erfassung/controlling', label: 'Mandatscontrolling' },
+        { nr: 33, pfad: '/erfassung/export', label: 'Export Excel/CSV' },
       ] },
       { nr: 4, name: 'System', eintraege: [
         { nr: 41, pfad: '/erfassung/einstellungen', label: 'Einstellungen & Diagnose' },

@@ -1,4 +1,4 @@
-# Automatische Zeiterfassung (Modul 50) – Phase 1
+# Automatische Zeiterfassung (Modul 50) – Phase 1 und 2
 
 Erweiterung der App «Auftragsmanagement». Die Arbeitszeit wird im Hintergrund erfasst, per Regeln
 Mandant und Tätigkeit zugeordnet, täglich in der **Tagesübersicht** bestätigt und als normale
@@ -170,7 +170,72 @@ cd frontend; npm test    # Zuordnung (Beispiele Nordwind / Beispiel Personal), P
                          # Tagesübersicht, Überschneidungen, Teilen/Zusammenführen, Export CSV/XLSX
 ```
 
-## 10. Nächste Phasen
+## 10. Phase 2: Mandatscontrolling
 
-- **Phase 2**: interne Kostensätze und Pensen mit Gültigkeit (Angelo 98.09 / 130.79, Irina 72.55 / 96.73), Honorare und Lizenzkosten mit Gültigkeit, Nachkalkulation pro Mandant (Formeln Spez. 14), Ampel und Hinweise (Spez. 15), rollierend 3/6/12 Monate, Soll-Ist, Dashboard; Kostensätze im Export.
-- **Phase 3**: Synchronisationsdetails mehrerer Arbeitsplätze, SharePoint-/OneDrive-Exportordner, Office-Vollpfad und Browser-Domain, lernende Zuordnung über Häufigkeiten, Standardzeitwerte aus Erfahrungswerten, Offertunterstützung, Dunkelmodus.
+Neue Programme in Modul 50: **23 Interne Kostensätze**, **31 Dashboard**, **32 Mandatscontrolling** (Export ist neu **33**).
+SQL: `supabase/mandatscontrolling-v8.sql` (auch am Ende von `schema.sql`) – vor dem ersten Aufruf im Supabase SQL Editor ausführen.
+
+### Daten
+
+| Tabelle / Spalte | Inhalt |
+|---|---|
+| `kostensaetze` | pro Person: gültig ab/bis, Pensum %, Vollzeit-Std./Woche, interner Vollkostensatz, Mindestverkaufsansatz. Startwerte Angelo 100 % / 98.09 / 130.79 und Irina 60 % / 72.55 / 96.73, gültig ab 01.01.2026 (Zuordnung über den Vornamen in `mitarbeitende`). |
+| `mandant_pauschalen.einkauf_monat` | effektive Lizenzkosten pro Monat einer ABACUS-Zeile; leer = Einkaufspreis aus dem Modulkatalog. |
+| `mandant_kosten` | weitere direkte Mandatskosten, einmalig (am Datum) oder monatlich (ab/bis). |
+| `mandant_pauschalen` (bestehend) | Pauschalhonorar (Leistungszeilen) und verrechnete Lizenzen (Modulzeilen), je mit Gültigkeit – dadurch historisch korrekt. |
+| `mandanten.zielmarge`, `soll_stunden_monat` | Zielmarge (Standard 25 %) und vereinbarte Soll-Stunden (Programm 21, Reiter «Erkennung pro Mandant»). |
+
+Interne Kostensätze erscheinen nur im Controlling, im Dashboard und im internen Export – nie in Rapporten, Rechnungen oder Offerten.
+
+### Formeln (lib/controlling.js)
+
+Monatsanteil: volle Kalendermonate zählen 1, angebrochene nach Tagen des Monats (Pauschale ab 16.11. → 15/30 Monat).
+Mandatsbezogen sind die Kategorien Pauschal, Zusatz (extra), Kulanz und nicht verrechenbar; interne Zeit zählt nicht.
+
+| Kennzahl | Formel |
+|---|---|
+| Personalkosten | Σ (Minuten ÷ 60 × interner Kostensatz der Person am Datum des Eintrags) |
+| Mandatskosten | Personalkosten + effektive Lizenzkosten + weitere direkte Kosten |
+| Pauschalhonorar | Σ Betrag/Mt. der Leistungszeilen × Monatsanteil |
+| Zusatzleistungen | Σ Minuten ÷ 60 × festgehaltener Ansatz der Zusatz-Einträge (verrechnet oder noch offen) |
+| Mandatsumsatz | Pauschalhonorar + Zusatzleistungen + verrechnete Lizenzen |
+| Gewinn | Mandatsumsatz − Mandatskosten |
+| Gesamtmarge | Gewinn ÷ Mandatsumsatz × 100 |
+| Dienstleistungshonorar | Pauschalhonorar + Zusatzleistungen (ohne Lizenzen) |
+| Dienstleistungsmarge | (Dienstleistungshonorar − Personalkosten − weitere Kosten) ÷ Dienstleistungshonorar × 100; ohne Honorar, aber mit Kosten: −100 % |
+| Lizenzergebnis | verrechnete Lizenzen − effektive Lizenzkosten (separat ausgewiesen) |
+| Realisierter Stundenansatz | Dienstleistungshonorar ÷ Mandatsstunden |
+| Erforderliches Honorar | (Personalkosten + weitere Kosten) ÷ (1 − Zielmarge) |
+| Erforderliche Pauschale/Mt. | (erforderliches Honorar − Zusatzleistungen) ÷ Monate |
+| Kulanzwert | Σ Minuten ÷ 60 × Ansatz der Kulanz-Einträge (Kosten ja, Umsatz nein) |
+| Kalkulatorischer Umsatz (Dashboard) | Σ Mandatsminuten ÷ 60 × Ansatz (festgehalten, sonst Zielansatz der Leistung) |
+| Soll-Stunden | Soll am Mandanten × Monate, sonst Planzeit der Pauschalen (Menge × Minuten/Einheit) |
+| Produktive Auslastung | Mandatsstunden ÷ Soll-Arbeitszeit; Soll = Arbeitstage Mo–Fr × Vollzeit-Std./Woche × Pensum ÷ 5 (ohne Feiertage) |
+
+Die Zielmarge gilt auf dem Dienstleistungshonorar; die Lizenzen werden getrennt ausgewiesen (Gesamtmarge inkl. Lizenzen zusätzlich).
+
+### Ampel und Hinweise
+
+Ampel auf der Dienstleistungsmarge: ● Grün ≥ 25 %, ◐ Gelb 10 bis < 25 %, ◔ Orange 0 bis < 10 %, ▲ Rot negativ (immer mit Symbol und Zahl).
+
+Hinweise pro Mandant (Auswertungsmonat = letzter Monat des Zeitraums, Reihe = 12 Monate davor):
+
+| Hinweis | Regel | Art |
+|---|---|---|
+| Zielmarge unterschritten | Marge im Zeitraum < Zielmarge | strukturell, wenn auch rollierend 6 Monate darunter; sonst einmalig |
+| Soll-Stunden überschritten | Ist > 110 % von Soll | einmalig |
+| Zeitaufwand steigt | letzter Monat > 130 % des Schnitts der 3 Vormonate (und ≥ 1 h mehr) | einmalig |
+| Kulanz / nicht verrechnet | in ≥ 2 der letzten 3 Monate | strukturell |
+| Zusatzleistungen offen | nicht verrechnete Zusatz-Einträge älter als 60 Tage | einmalig |
+| Unwirtschaftlich | negative Marge in ≥ 3 der letzten 6 Monate | strukturell |
+| Pauschale überprüfen | rollierend 12 Monate unter Zielmarge (≥ 3 Monate mit Daten), mit erforderlicher Pauschale | strukturell |
+
+Rollierende Werte (3/6/12 Monate) summieren Honorare und Kosten über die Monate und rechnen die Marge daraus – periodische Arbeiten wie Jahresabschluss oder Steuern verzerren so einen einzelnen Monat nicht.
+
+### Tests
+
+`frontend/tests/controlling.test.js` (18 Tests): Monatsanteile, historische Kostensätze, Personalkosten nach Datum, Soll-Arbeitszeit, weitere Kosten, Nachkalkulation mit nachgerechnetem Beispiel, Lizenzkosten-Rückfall, Honoraränderung mit Gültigkeit, Soll-Stunden, Ampelgrenzen, Kulanz, rollierende Summen, alle Hinweisregeln, Gesamtauswertung, Dashboard-Kennzahlen, Export mit Kostensatz.
+
+## 11. Nächste Phase
+
+- **Phase 3**: Synchronisationsdetails mehrerer Arbeitsplätze, SharePoint-/OneDrive-Exportordner, Office-Vollpfad und Browser-Domain, lernende Zuordnung über Häufigkeiten, Standardzeitwerte aus Erfahrungswerten (pro Beleg, MA, MWST-Abrechnung …) mit Leistungsmengen, Offertunterstützung, Dunkelmodus, rollenbasierte Rechte (z.B. Kostensätze nur für die Geschäftsleitung).

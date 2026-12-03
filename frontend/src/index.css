@@ -3232,3 +3232,45 @@ tr.erfassung-ignoriert td.erfassung-aktionen, tr.erfassung-ignoriert td.erfassun
 .erfassung-arten { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .erfassung-laufend { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 6px; background: #eef4ff; border: 1px solid #cfdcf7; }
 .erfassung-fertig { padding: 12px 14px; border-radius: 6px; background: var(--success-bg); color: var(--success); font-weight: 600; }
+
+/* ==========================================================================
+   Mandatscontrolling und Dashboard (Modul 50, Phase 2)
+   Ampel immer mit Symbol + Text (nie nur Farbe); Balken einfarbig (Akzent).
+   ========================================================================== */
+.controlling-seite { max-width: 1500px; }
+.controlling-zeitraum { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.controlling-zeitraum select, .controlling-zeitraum input { width: auto; }
+.controlling-jahr { width: 80px !important; }
+.controlling-schalter { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-klein); color: var(--text-muted); }
+.controlling-kennzahlen { flex-wrap: wrap; }
+.controlling-kachel { flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 12px; min-width: 120px; }
+.controlling-ampel { display: inline-flex; gap: 4px; align-items: center; font-weight: 600; white-space: nowrap; }
+.controlling-ampel-gruen { color: var(--success); }
+.controlling-ampel-gelb { color: var(--warning); }
+.controlling-ampel-orange { color: #b4520a; }
+.controlling-ampel-rot { color: var(--danger); }
+.controlling-balken { display: inline-block; position: relative; width: 120px; height: 8px; background: var(--surface-3); border-radius: 4px; vertical-align: middle; overflow: hidden; }
+.controlling-balken-fuell { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
+.controlling-tabelle td { vertical-align: middle; }
+.controlling-detail-zeile > td { background: var(--surface-2); padding: 12px 16px 16px 34px; }
+.controlling-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 28px; }
+.controlling-detail-breit { grid-column: 1 / -1; }
+.controlling-detail .tabelle { background: var(--surface); }
+.controlling-rechnung td:last-child { width: 120px; }
+.controlling-summe td { font-weight: 600; border-top: 1px solid var(--border); }
+.controlling-trenner { padding: 4px 0 !important; border: none !important; }
+.controlling-verlauf td { padding-top: 3px; padding-bottom: 3px; }
+.controlling-hinweise { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.controlling-hinweise li { display: flex; gap: 8px; align-items: baseline; font-size: var(--fs-text); }
+.controlling-hinweis-symbol { display: inline-flex; justify-content: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 18px; flex: 0 0 auto; }
+.controlling-hinweis-kritisch .controlling-hinweis-symbol { background: var(--danger-bg); color: var(--danger); }
+.controlling-hinweis-warnung .controlling-hinweis-symbol { background: var(--warning-bg); color: var(--warning); }
+.controlling-hinweis-info .controlling-hinweis-symbol { background: var(--surface-3); color: var(--text-muted); }
+.controlling-hinweis-art { font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-faint); }
+.controlling-hinweis-zahl { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--warning-bg); color: var(--warning); font-weight: 600; text-align: center; }
+.controlling-legende { margin-top: 8px; }
+.controlling-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+.controlling-verteilung .tabelle td { padding-top: 4px; padding-bottom: 4px; }
+.controlling-verteilung-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.controlling-verteilung-balken { width: 130px; }
+@media (max-width: 1100px) { .controlling-detail { grid-template-columns: 1fr; } }

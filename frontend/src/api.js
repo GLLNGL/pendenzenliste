@@ -1097,6 +1097,47 @@ const api = {
   },
 
   // Taetigkeitscodes (100-920, interne Kategorien) -- Katalog der Zeiterfassung.
+  // Interne Kostensaetze pro Person mit Gueltigkeit (Zeiterfassung Phase 2). Nur fuer die
+  // Wirtschaftlichkeit -- nie in Kunden-Auswertungen (Rapporte, Offerten) verwenden.
+  kostensaetze: {
+    ...tabelle('kostensaetze', {
+      sortierung: [['mitarbeiter_id', true], ['gueltig_ab', false]],
+      zuZeile: (d) => {
+        if (!d.mitarbeiterId) throw new Error('Person ist erforderlich.');
+        if (!d.gueltigAb) throw new Error('«Gültig ab» ist erforderlich.');
+        const kostensatz = nichtNegativ(d.kostensatz, 'Ungültiger Kostensatz');
+        if (kostensatz == null) throw new Error('Kostensatz ist erforderlich.');
+        const pensum = zahlOderNull(d.pensum) ?? 100;
+        if (!(pensum > 0 && pensum <= 100)) throw new Error('Pensum: 1 bis 100 %.');
+        const stunden = zahlOderNull(d.vollzeitStundenWoche) ?? 42;
+        if (!(stunden > 0 && stunden <= 60)) throw new Error('Vollzeit-Wochenstunden: 1 bis 60.');
+        if (d.gueltigBis && d.gueltigBis < d.gueltigAb) throw new Error('«Gültig bis» liegt vor «Gültig ab».');
+        return {
+          mitarbeiter_id: Number(d.mitarbeiterId), gueltig_ab: d.gueltigAb, gueltig_bis: d.gueltigBis || null,
+          pensum, vollzeit_stunden_woche: stunden, kostensatz,
+          mindestansatz: nichtNegativ(d.mindestansatz, 'Ungültiger Mindestansatz'), notiz: textOderNull(d.notiz),
+        };
+      },
+    }),
+  },
+
+  // Weitere direkte Mandatskosten (Fremdleistungen, Spesen ...), einmalig oder monatlich.
+  mandantKosten: {
+    ...tabelle('mandant_kosten', {
+      sortierung: [['gueltig_ab', false], ['id', false]],
+      zuZeile: (d) => {
+        const betrag = nichtNegativ(d.betrag, 'Ungültiger Betrag');
+        if (betrag == null) throw new Error('Betrag ist erforderlich.');
+        if (!d.gueltigAb) throw new Error('Datum ist erforderlich.');
+        return {
+          mandant_id: Number(d.mandantId), bezeichnung: pflichtText(d.bezeichnung, 'Bezeichnung ist erforderlich.'), betrag,
+          turnus: d.turnus === 'monatlich' ? 'monatlich' : 'einmalig', gueltig_ab: d.gueltigAb,
+          gueltig_bis: d.turnus === 'monatlich' ? (d.gueltigBis || null) : null, notiz: textOderNull(d.notiz),
+        };
+      },
+    }),
+  },
+
   taetigkeiten: {
     liste: async () => {
       const { data, error } = await supabase.from('taetigkeiten').select('*').order('reihenfolge', { nullsFirst: false }).order('code');
@@ -1183,9 +1224,16 @@ const api = {
       if (filter.art) q = q.eq('art', filter.art);
       if (filter.pendenzId) q = q.eq('pendenz_id', Number(filter.pendenzId));
       if (filter.pendenzIds) q = q.in('pendenz_id', filter.pendenzIds.length ? filter.pendenzIds.map(Number) : [-1]);
-      const { data, error } = await q;
-      pruefeFehler(error);
-      return data;
+      // Supabase liefert hoechstens 1000 Zeilen pro Abfrage -- bei Jahresauswertungen seitenweise laden.
+      const SEITE = 1000;
+      const alle = [];
+      for (let ab = 0; ; ab += SEITE) {
+        const { data, error } = await q.range(ab, ab + SEITE - 1);
+        pruefeFehler(error);
+        alle.push(...data);
+        if (data.length < SEITE) break;
+      }
+      return alle;
     },
     laufender: async () => {
       const ich = await aktuelleMitarbeiterId();
@@ -1379,6 +1427,8 @@ const api = {
           gueltig_ab: d.gueltigAb,
           gueltig_bis: d.gueltigBis || null,
           notiz: textOderNull(d.notiz),
+          // Effektive Lizenzkosten (Einkauf) -- nur bei ABACUS-Modulen (Mandatscontrolling).
+          ...(d.abacusModulId ? { einkauf_monat: nichtNegativ(d.einkaufMonat, 'Ungültiger Einkaufspreis') } : {}),
         };
       },
     }),
