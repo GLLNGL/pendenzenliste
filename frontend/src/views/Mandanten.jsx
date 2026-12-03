@@ -17,6 +17,7 @@ import { AkteDialoge, AkteMarge, AktePendenzen, AkteUebersicht, AkteVerrechnung,
 import { useAblageGrund, useMandanten, useMitarbeitende } from '../hooks.js';
 import { aufAenderungHoeren, aufMandantenAenderungHoeren } from '../events.js';
 import { ZAHLUNGSLAUF_RHYTHMEN, formatiereAufwand } from '../constants.js';
+import { useFensterTitel } from '../lib/fensterTitel.js';
 import { formatiereDatum, heutigesDatumISO } from '../format.js';
 
 const AUSWAHL_SCHLUESSEL = 'mandanten-auswahl';
@@ -102,6 +103,8 @@ export default function Mandanten() {
 
   const gewaehlt = liste.find((m) => String(m.id) === String(auswahlId)) || null;
   const gewaehltId = gewaehlt?.id ?? null;
+  // Offener Mandant im Fenstertitel (automatische Zeiterfassung).
+  useFensterTitel(gewaehlt?.name ?? null);
   const akte = useMandantAkte(gewaehlt);
 
   // Onboarding und erledigte Auftraege des gewaehlten Mandanten.

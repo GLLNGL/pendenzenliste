@@ -113,3 +113,32 @@ test('Muster: Text, Umlaute, Regex', () => {
   assert.equal(normalisiere('Nordwind GmbH – Jahresabschluss_2026.xlsx'), 'nordwind gmbh - jahresabschluss 2026 xlsx');
   assert.equal(mandantAusText(normalisiere('Müller Bau Offerte'), MANDANTEN).mandant.id, 3);
 });
+
+test('Eigene App: offene Pendenz im Fenstertitel -> Mandant, Taetigkeit und Pendenz', async () => {
+  const { appKontext } = await import('../src/lib/zuordnung.js');
+  const T = [...TAETIGKEITEN, { id: 20, code: 'I90', name: 'Sonstige interne Tätigkeiten', intern: true, standard_art: 'intern' }];
+  const c = { ...ctx(), taetigkeiten: T };
+  const seite = 'Nordwind GmbH · Lohnlauf Dezember vorbereiten · #25 – Auftragsmanagement';
+  assert.deepEqual(appKontext({ programm: 'msedge', seite }), { kontext: 'Nordwind GmbH · Lohnlauf Dezember vorbereiten · #25', pendenzId: 25 });
+  const z = zuordnen({ programm: 'msedge', titel: `${seite} - Microsoft Edge`, seite }, c);
+  assert.equal(z.mandantId, 1);
+  assert.equal(z.pendenzId, 25);
+  assert.equal(z.taetigkeitId, 12);
+  assert.equal(z.quelleMandant, 'app');
+  assert.equal(z.app, true);
+  // Eine gelernte Regel auf den App-Titel darf die offene Pendenz nicht ueberstimmen.
+  const regel = { id: 1, feld: 'titel', muster: 'Auftragsmanagement', mandant_id: 2, aktiv: true };
+  assert.equal(zuordnen({ programm: 'msedge', titel: seite, seite }, { ...c, regeln: [regel] }).mandantId, 1);
+});
+
+test('Eigene App ohne offene Pendenz -> intern (I90), nicht als offener Einzelblock', () => {
+  const T = [...TAETIGKEITEN, { id: 20, code: 'I90', name: 'Sonstige interne Tätigkeiten', intern: true, standard_art: 'intern' }];
+  const z = zuordnen({ programm: 'msedge', titel: 'Auftragsmanagement - Microsoft Edge', seite: 'Auftragsmanagement' }, { ...ctx(), taetigkeiten: T });
+  assert.equal(z.appOhneKontext, true);
+  assert.equal(z.art, 'intern');
+  assert.equal(z.taetigkeitId, 20);
+  assert.equal(istZugeordnet(z), true);
+  // Claude-Sitzung mit gleichem Namen ist nicht die App
+  const c = zuordnen({ programm: 'claude', titel: 'Claude · Auftragsmanagement' }, { ...ctx(), taetigkeiten: T });
+  assert.equal(c.appOhneKontext, false);
+});

@@ -5,6 +5,7 @@ import DateienListe from './DateienListe.jsx';
 import BelegKnoepfe from './BelegKnoepfe.jsx';
 import ProjektModal from './ProjektModal.jsx';
 import PendenzArbeitsfenster from './PendenzArbeitsfenster.jsx';
+import { pendenzTitelTeil, useFensterTitel } from '../lib/fensterTitel.js';
 import DiktatKnopf from './DiktatKnopf.jsx';
 import { textAnhaengen } from '../lib/diktat.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -81,6 +82,9 @@ export default function PendenzModal(props) {
   // Nachfassdatum). Eingang-Eintraege (auch aus E-Mails, mit To-dos) werden im Projekt-Fenster
   // eingeplant -- dort sind ihre Teilschritte sichtbar und planbar.
   const { pendenz, vorgabe, detail } = props;
+  // Offene Pendenz im Fenstertitel -- daran erkennt die automatische Zeiterfassung, woran gearbeitet wird.
+  const mandantName = props.mandanten?.find((m) => String(m.id) === String(pendenz?.mandant_id))?.name ?? pendenz?.mandant_name ?? null;
+  useFensterTitel(pendenzTitelTeil(pendenz, mandantName));
   // Bestehende, eingeplante Pendenzen oeffnen zuerst das Arbeitsfenster; «Bearbeiten» zeigt
   // das Formular (fuer das Projekt oder einen Schritt) und kehrt danach zurueck.
   const [formularFuer, setFormularFuer] = useState(null);

@@ -140,6 +140,23 @@ function artVorschlagFuer({ regelArt, mandantId, taetigkeit, pauschalenDesMandan
   return pauschalenDesMandanten.length > 0 ? 'pauschal' : 'extra';
 }
 
+// Fenster der eigenen App (Auftragsmanagement): Der Titel nennt die offene Pendenz bzw. den
+// Mandanten ("Structon GmbH · Geschaeftsfaelle verbuchen · #25 – Auftragsmanagement", siehe
+// lib/fensterTitel.js). -> { kontext: Text vor dem App-Namen ('' = nichts offen), pendenzId } oder null.
+// Andere Programme, deren Titel zufaellig so endet (z.B. Claude-Sitzung), zaehlen nicht.
+const APP_TITEL = /^(?:(.*?)\s+[-–]\s+)?Auftragsmanagement$/;
+function appKontext(a) {
+  if (/claude/i.test(String(a.programm ?? ''))) return null;
+  const text = String(a.seite || a.titel || '').trim();
+  const m = APP_TITEL.exec(text);
+  if (!m) return null;
+  const kontext = (m[1] ?? '').trim();
+  const nr = /(?:^|\s)#(\d+)$/.exec(kontext);
+  return { kontext, pendenzId: nr ? Number(nr[1]) : null };
+}
+
+const APP_OHNE_KONTEXT_CODE = 'I90';
+
 /**
  * Eine Aktivitaet zuordnen.
  * @param a Aktivitaet (programm, titel, datei, pfad, mail_betreff, seite, abacus_nr, abacus_modul,
@@ -148,8 +165,25 @@ function artVorschlagFuer({ regelArt, mandantId, taetigkeit, pauschalenDesMandan
  * @returns { mandantId, taetigkeitId, art, ignorieren, quelleMandant, quelleTaetigkeit, regelId }
  */
 function zuordnen(a, { regeln = [], mandanten = [], taetigkeiten = [], pauschalenFuer = () => [] } = {}) {
-  const r = { mandantId: null, taetigkeitId: null, art: null, ignorieren: false, quelleMandant: null, quelleTaetigkeit: null, regelId: null };
+  const r = { mandantId: null, taetigkeitId: null, art: null, ignorieren: false, quelleMandant: null, quelleTaetigkeit: null, regelId: null, pendenzId: null, app: false, appOhneKontext: false };
   if (a.ausgeschlossen) return { ...r, ignorieren: false, ausgeschlossen: true };
+
+  // Eigene App mit offener Pendenz/Mandant: geht Regeln vor -- der Titel sagt genau, woran gearbeitet wird.
+  const app = appKontext(a);
+  if (app?.kontext) {
+    r.app = true;
+    r.pendenzId = app.pendenzId;
+    let text = normalisiere(app.kontext.replace(/#\d+$/, ''));
+    const treffer = mandantAusText(text, mandanten);
+    if (treffer) { r.mandantId = treffer.mandant.id; r.quelleMandant = 'app'; text = text.split(treffer.treffer).join(' '); }
+    const t = taetigkeitAusText(text, taetigkeiten);
+    if (t) { r.taetigkeitId = t.id; r.quelleTaetigkeit = 'app'; }
+    r.art = artVorschlagFuer({ mandantId: r.mandantId, taetigkeit: t, pauschalenDesMandanten: r.mandantId ? pauschalenFuer(r.mandantId) : [] });
+    if (r.art === 'intern' && r.mandantId && !t?.intern) r.art = 'pauschal';
+    if (r.art === 'intern') r.mandantId = null;
+    if (r.mandantId || r.pendenzId) return r;
+    r.app = false; r.pendenzId = null; r.mandantId = null; r.taetigkeitId = null; r.art = null; r.quelleMandant = null; r.quelleTaetigkeit = null;
+  }
 
   let regelArt = null;
   const regel = sortierteRegeln(regeln).find((x) => regelPasst(x, a));
@@ -186,6 +220,13 @@ function zuordnen(a, { regeln = [], mandanten = [], taetigkeiten = [], pauschale
   if (!r.taetigkeitId) {
     const t = taetigkeitAusText(text, taetigkeiten, a.abacus_modul);
     if (t) { r.taetigkeitId = t.id; r.quelleTaetigkeit = a.abacus_modul && ABACUS_MODUL_CODE[a.abacus_modul] === t.code ? 'abacus' : 'text'; }
+  }
+
+  // Eigene App ohne offene Pendenz (Heute, Listen, Planung): interne Organisation statt
+  // ungeordneter Einzelbloecke; kurze Abschnitte schlaegt die Tagesuebersicht dem Block davor zu.
+  if (app && !r.mandantId && !r.taetigkeitId) {
+    const t = taetigkeiten.find((x) => x.code === APP_OHNE_KONTEXT_CODE && x.aktiv !== false);
+    return { ...r, app: true, appOhneKontext: true, taetigkeitId: t?.id ?? null, art: 'intern', quelleMandant: 'app', quelleTaetigkeit: t ? 'app' : null };
   }
 
   const taetigkeit = taetigkeiten.find((t) => t.id === r.taetigkeitId) ?? null;
@@ -241,5 +282,5 @@ const FELDER = [
 
 export {
   normalisiere, musterPasst, regelPasst, sortierteRegeln, mandantAusText, taetigkeitAusText, artVorschlagFuer,
-  zuordnen, istZugeordnet, regelVorschlag, aktivitaetText, suchtext, kernname, FELDER, ABACUS_MODUL_CODE,
+  zuordnen, istZugeordnet, regelVorschlag, appKontext, aktivitaetText, suchtext, kernname, FELDER, ABACUS_MODUL_CODE,
 };

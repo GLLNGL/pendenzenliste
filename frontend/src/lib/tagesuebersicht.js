@@ -61,7 +61,7 @@ function schnitt(intervalle, abzug) {
 
 // ---- Bloecke ----
 function blockSchluessel(b) {
-  return [b.typ, b.mandantId ?? '', b.taetigkeitId ?? '', b.art ?? '', b.ignorieren ? 1 : 0, b.ausgeschlossen ? 1 : 0, b.entscheid ?? ''].join('|');
+  return [b.typ, b.mandantId ?? '', b.taetigkeitId ?? '', b.art ?? '', b.pendenzId ?? '', b.ignorieren ? 1 : 0, b.ausgeschlossen ? 1 : 0, b.entscheid ?? ''].join('|');
 }
 
 function neuerBlock(teil) {
@@ -102,12 +102,14 @@ function vereinige(a, b, zuordnungVon = a) {
  * @param taetigkeitFuerCode (code) => taetigkeit (fuer Inaktivitaets-Entscheide)
  * @param tag { von, bis } Tagesgrenzen in ms
  * @param kurzMs kuerzere Aktivitaeten werden dem vorherigen Block zugeschlagen (Wechsel-Rauschen)
+ * @param appKurzMs eigene App ohne offene Pendenz (Nachschauen, Planen): bis zu dieser Dauer dem
+ *   vorherigen Block zugeschlagen -- kurz in der App nachsehen unterbricht die Arbeit nicht
  * @param lueckeMs gleiche Zuordnung mit kleinerer Luecke wird zusammengefasst
  * @param minInaktivMs unentschiedene Inaktivitaeten ab dieser Dauer anzeigen
  */
 function bloeckeBilden({
   aktivitaeten = [], inaktivitaeten = [], zuordnen, taetigkeitFuerCode = () => null, tag = null,
-  kurzMs = 60 * 1000, lueckeMs = 3 * MIN, minInaktivMs = 5 * MIN,
+  kurzMs = 60 * 1000, appKurzMs = 5 * MIN, lueckeMs = 3 * MIN, minInaktivMs = 5 * MIN,
 }) {
   const klemme = (s, e) => (tag ? [Math.max(s, tag.von), Math.min(e, tag.bis)] : [s, e]);
   const teile = [];
@@ -123,6 +125,7 @@ function bloeckeBilden({
       mandantId: z.mandantId ?? null, taetigkeitId: z.taetigkeitId ?? null, art: z.art ?? null,
       ignorieren: !!z.ignorieren, ausgeschlossen: !!z.ausgeschlossen,
       quelleMandant: z.quelleMandant ?? null, regelId: z.regelId ?? null,
+      pendenzId: z.pendenzId ?? null, appOhneKontext: !!z.appOhneKontext,
       details: [{ programm: a.programm ?? '', text: a.ausgeschlossen ? 'Ausgeschlossenes Programm' : (a.datei || a.mail_betreff || a.seite || a.pfad || a.titel || ''), ms: e - s }],
       roh: [a],
     });
@@ -134,7 +137,7 @@ function bloeckeBilden({
   for (const t of teile) {
     const vorher = geglaettet[geglaettet.length - 1];
     const dauer = dauerMs(t.intervalle);
-    if (vorher && dauer < kurzMs && t.intervalle[0][0] - vorher.intervalle[vorher.intervalle.length - 1][1] <= lueckeMs && !vorher.ausgeschlossen && !t.ausgeschlossen) {
+    if (vorher && dauer < (t.appOhneKontext ? appKurzMs : kurzMs) && t.intervalle[0][0] - vorher.intervalle[vorher.intervalle.length - 1][1] <= lueckeMs && !vorher.ausgeschlossen && !t.ausgeschlossen) {
       geglaettet[geglaettet.length - 1] = { ...vereinige(vorher, t), roh: [...vorher.roh, ...t.roh] };
     } else {
       geglaettet.push(neuerBlock(t));
@@ -224,7 +227,12 @@ function zusammenfuehren(a, b) {
 
 /** Zuordnung eines Blocks aendern. */
 function umordnen(block, aenderung) {
-  return { ...block, ...aenderung, manuell: true, ignorieren: aenderung.ignorieren ?? false, ausgeschlossen: false };
+  // Anderer Mandant oder intern: die erkannte Pendenz gehoert nicht mehr dazu.
+  const andererMandant = 'mandantId' in aenderung && aenderung.mandantId !== block.mandantId;
+  return {
+    ...block, ...aenderung, manuell: true, ignorieren: aenderung.ignorieren ?? false, ausgeschlossen: false,
+    pendenzId: andererMandant || aenderung.art === 'intern' ? null : (aenderung.pendenzId ?? block.pendenzId ?? null),
+  };
 }
 
 function pad(n) { return String(n).padStart(2, '0'); }
@@ -243,6 +251,7 @@ function eintragAusBlock(block, { taetigkeiten = [], geraet = null, beschreibung
   return {
     mandantId: intern ? null : block.mandantId,
     taetigkeitId: block.taetigkeitId ?? null,
+    pendenzId: block.pendenzId ?? null,
     leistungId: t?.leistung_id ?? null,
     art: intern ? 'intern' : block.art,
     datum: isoDatum(block.start),

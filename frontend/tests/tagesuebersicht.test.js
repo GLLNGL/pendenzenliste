@@ -110,7 +110,7 @@ test('Zeiteintrag aus Block: ohne Fenstertitel, mit Beginn/Ende', () => {
   const [b] = bloeckeBilden({ tag: TAG, zuordnen, aktivitaeten: [akt(1, T(8), T(8, 35), 'S geheimer Titel')] });
   const e = eintragAusBlock(b, { taetigkeiten: [{ id: 10, name: 'Finanzbuchhaltung', leistung_id: 100 }], geraet: 'PC-BUERO' });
   assert.deepEqual(e, {
-    mandantId: 1, taetigkeitId: 10, leistungId: 100, art: 'pauschal', datum: '2026-12-02', minuten: 35,
+    mandantId: 1, taetigkeitId: 10, pendenzId: null, leistungId: 100, art: 'pauschal', datum: '2026-12-02', minuten: 35,
     beschreibung: 'Finanzbuchhaltung', startZeit: new Date(T(8)).toISOString(), endeZeit: new Date(T(8, 35)).toISOString(),
     beginn: new Date(T(8)).toISOString(), quelle: 'auto', geraet: 'PC-BUERO',
   });
@@ -127,4 +127,24 @@ test('Tagessummen', () => {
   assert.equal(s.ignoriert, 10);
   assert.equal(s.bestaetigt, 45);
   assert.equal(s.intern, 30);
+});
+
+test('Kurz in der App nachsehen (ohne Pendenz) unterbricht den Block nicht; Pendenz geht in den Eintrag', () => {
+  const z = (a) => {
+    if (a.titel === 'APP') return { mandantId: null, taetigkeitId: 99, art: 'intern', appOhneKontext: true };
+    if (a.titel === 'P') return { mandantId: 1, taetigkeitId: 10, art: 'pauschal', pendenzId: 25 };
+    return zuordnen(a);
+  };
+  const b = bloeckeBilden({
+    aktivitaeten: [akt(1, T(9), T(9, 20), 'S1'), akt(2, T(9, 20), T(9, 23), 'APP'), akt(3, T(9, 23), T(9, 40), 'S2'),
+      akt(4, T(10), T(10, 30), 'P'), akt(5, T(10, 30), T(10, 45), 'APP')],
+    zuordnen: z, tag: TAG,
+  });
+  assert.equal(b.length, 3);
+  assert.equal(b[0].mandantId, 1);
+  assert.equal(b[0].minuten, 40);
+  assert.equal(b[1].pendenzId, 25);
+  assert.equal(eintragAusBlock(b[1]).pendenzId, 25);
+  // 15 Min. App ohne Pendenz bleiben ein eigener interner Block
+  assert.equal(b[2].art, 'intern');
 });

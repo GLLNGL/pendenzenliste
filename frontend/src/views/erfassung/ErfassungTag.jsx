@@ -359,6 +359,6 @@ export default function ErfassungTag() {
   );
 }
 
-const QUELLE = { regel: 'Regel', kontext: 'Kontext (Tastenkürzel)', abacus: 'Abacus-Nr.', text: 'Name im Titel', dialog: 'Rückkehr-Dialog' };
+const QUELLE = { app: 'Auftragsmanagement (offene Pendenz)', regel: 'Regel', kontext: 'Kontext (Tastenkürzel)', abacus: 'Abacus-Nr.', text: 'Name im Titel', dialog: 'Rückkehr-Dialog' };
 const HERKUNFT = { auto: 'automatisch', schnell: 'Schnellerfassung', timer: 'Timer', manuell: 'von Hand', inaktiv: 'Rückkehr-Dialog' };
 
