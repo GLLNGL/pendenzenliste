@@ -17,7 +17,6 @@ import Wochenrueckblick from './views/Wochenrueckblick.jsx';
 import Team from './views/Team.jsx';
 import Einstellungen from './views/Einstellungen.jsx';
 import Preise from './views/Preise.jsx';
-import Start from './views/Start.jsx';
 import Zeitjournal from './views/Zeitjournal.jsx';
 import Rapporte from './views/Rapporte.jsx';
 import RapportEditor from './views/RapportEditor.jsx';
@@ -59,7 +58,8 @@ export default function App() {
         <Route path="/" element={<TagesCockpit />} />
         <Route path="/uebersicht" element={<Cockpit />} />
         <Route path="/planen" element={<Navigate to="/" replace />} />
-        <Route path="/start" element={<Start />} />
+        <Route path="/start" element={<Navigate to="/" replace />} />
+        <Route path="/abstimmung" element={<Navigate to="/abstimmung/mwst" replace />} />
         <Route path="/eingang" element={<Eingang />} />
         <Route path="/pendenzen" element={<AllePendenzen />} />
         <Route path="/mandanten" element={<Mandanten />} />

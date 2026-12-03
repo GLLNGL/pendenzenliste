@@ -4,6 +4,7 @@ import ModulNavigation from './ModulNavigation.jsx';
 import api from '../api.js';
 import PendenzModal from './PendenzModal.jsx';
 import TimerLeiste from './TimerLeiste.jsx';
+import Suche from './Suche.jsx';
 import { aufMandantenAenderungHoeren, aufMitarbeitendeAenderungHoeren, aufAenderungHoeren, meldeAenderung } from '../events.js';
 import { useAuth } from '../AuthContext.jsx';
 import { heutigesDatumISO } from '../format.js';
@@ -28,6 +29,8 @@ export default function Layout() {
   const [mitarbeitende, setMitarbeitende] = useState([]);
   const [schnellErfassungOffen, setSchnellErfassungOffen] = useState(false);
   const [eingangAnzahl, setEingangAnzahl] = useState(0);
+  const [sucheOffen, setSucheOffen] = useState(false);
+  const [suchPendenz, setSuchPendenz] = useState(null);
   // Fehler der automatischen Erzeugung wiederkehrender Arbeiten (sichtbar statt still).
   const [wiederkehrFehler, setWiederkehrFehler] = useState(null);
   const [navBreite, setNavBreite] = useState(() => {
@@ -92,6 +95,11 @@ export default function Layout() {
 
   useEffect(() => {
     function onKeyDown(e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        setSucheOffen(true);
+        return;
+      }
       if (e.key === 'n' && !editierbaresElementFokussiert() && !schnellErfassungOffen) {
         e.preventDefault();
         setSchnellErfassungOffen(true);
@@ -141,7 +149,7 @@ export default function Layout() {
           onPointerDown={breiteZiehen}
           onDoubleClick={breiteZuruecksetzen}
         />
-        <ModulNavigation zaehler={{ '/eingang': eingangAnzahl }} />
+        <ModulNavigation zaehler={{ '/eingang': eingangAnzahl }} onSuche={() => setSucheOffen(true)} />
         <div className="sidebar-fuss">
           <TimerLeiste />
           <button type="button" className="btn-neu" onClick={() => setSchnellErfassungOffen(true)}>
@@ -167,6 +175,18 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      {sucheOffen && <Suche mandanten={mandanten} onSchliessen={() => setSucheOffen(false)} onPendenz={setSuchPendenz} />}
+      {suchPendenz && (
+        <PendenzModal
+          key={suchPendenz.id}
+          pendenz={suchPendenz}
+          mandanten={mandanten}
+          mitarbeitende={mitarbeitende}
+          onSchliessen={() => setSuchPendenz(null)}
+          onGespeichert={() => setSuchPendenz(null)}
+          onGeloescht={() => setSuchPendenz(null)}
+        />
+      )}
       {schnellErfassungOffen && (
         <PendenzModal
           pendenz={null}

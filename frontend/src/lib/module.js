@@ -1,115 +1,80 @@
-// Modul-Struktur analog Abacus: oben die Modulauswahl ("30 Preiskalkulation"), darunter der
-// Programmbaum mit Gruppen und Programmnummern. Die Pfade bleiben unveraendert -- das Modul
-// ergibt sich aus dem Pfad.
+// Navigation nach Aufgaben: oben die taeglichen Einstiege, darunter feste Bereiche, die immer
+// sichtbar sind (ein Klick zu jeder Seite). Die frueheren Programmnummern (Modul.Programm,
+// z.B. "50.32") bleiben als Suchbegriff erhalten, werden aber nicht mehr angezeigt.
+// Die Pfade sind unveraendert -- Lesezeichen funktionieren weiter.
 
-const MODULE = [
+const OBEN = [
+  { pfad: '/', label: 'Heute', symbol: '☀', nr: '10.11', stichworte: 'cockpit start tagesplan' },
+  { pfad: '/eingang', label: 'Eingang', symbol: '✉', nr: '10.12', stichworte: 'notizen mails auftraege' },
+  { pfad: '/erfassung/tag', label: 'Zeit bestätigen', symbol: '⏱', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
+];
+
+const BEREICHE = [
   {
-    id: 'pendenzen', nr: 10, name: 'Pendenzen', symbol: '✓', beschreibung: 'Cockpit, Eingang, Planung, Archiv, Zeitjournal',
-    gruppen: [
-      { nr: 1, name: 'Tagesarbeit', eintraege: [
-        { nr: 11, pfad: '/', label: 'Cockpit' },
-        { nr: 12, pfad: '/eingang', label: 'Eingang' },
-        { nr: 13, pfad: '/pendenzen', label: 'Alle Pendenzen' },
-      ] },
-      { nr: 2, name: 'Planung', eintraege: [
-        { nr: 22, pfad: '/regeln', label: 'Wiederkehrende' },
-        { nr: 23, pfad: '/wochenrueckblick', label: 'Wochenrückblick' },
-        { nr: 24, pfad: '/uebersicht', label: 'Übersicht & Kalender' },
-      ] },
-      { nr: 3, name: 'Auswertungen', eintraege: [
-        { nr: 31, pfad: '/archiv', label: 'Archiv' },
-      ] },
-      { nr: 4, name: 'Zeit', eintraege: [
-        { nr: 41, pfad: '/zeit', label: 'Zeitjournal' },
-      ] },
+    id: 'arbeit', name: 'Arbeit', eintraege: [
+      { pfad: '/pendenzen', label: 'Pendenzen', nr: '10.13', stichworte: 'alle pendenzen aufgaben' },
+      { pfad: '/uebersicht', label: 'Kalender & Übersicht', nr: '10.24', stichworte: 'kalender planung fristen' },
+      { pfad: '/regeln', label: 'Wiederkehrende Arbeiten', nr: '10.22', stichworte: 'regeln wiederkehrend' },
+      { pfad: '/wochenrueckblick', label: 'Wochenrückblick', nr: '10.23' },
+      { pfad: '/archiv', label: 'Archiv', nr: '10.31', stichworte: 'erledigt' },
     ],
   },
   {
-    id: 'kunden', nr: 20, name: 'Kundenstamm', symbol: '◉', beschreibung: 'Mandanten, Offerten pro Mandant, Onboarding, Detailrapporte',
-    gruppen: [
-      { nr: 1, name: 'Stammdaten', eintraege: [
-        { nr: 11, pfad: '/mandanten', label: 'Mandanten' },
-        { nr: 12, pfad: '/onboarding-unterlagen', label: 'Onboarding-Unterlagen' },
-      ] },
-      { nr: 2, name: 'Verrechnung', eintraege: [
-        { nr: 21, pfad: '/zeit-verrechnung', label: 'Zeit & Verrechnung' },
-        { nr: 22, pfad: '/rapporte', label: 'Detailrapporte & Rechnungen' },
-      ] },
+    id: 'mandanten', name: 'Mandanten', eintraege: [
+      { pfad: '/mandanten', label: 'Mandanten', nr: '20.11', stichworte: 'kunden kundenstamm' },
+      { pfad: '/offerten', label: 'Offerten', nr: '30.11', stichworte: 'angebote preiskalkulation' },
+      { pfad: '/preise', label: 'Preise & Katalog', nr: '30.21', stichworte: 'leistungen ansaetze katalog' },
+      { pfad: '/onboarding-unterlagen', label: 'Onboarding-Unterlagen', nr: '20.12' },
     ],
   },
   {
-    id: 'offerten', nr: 30, name: 'Preiskalkulation', symbol: '✎', beschreibung: 'Angebote kalkulieren, drucken und per E-Mail senden',
-    gruppen: [
-      { nr: 1, name: 'Angebot', eintraege: [
-        { nr: 11, pfad: '/offerten', label: 'Offerten' },
-      ] },
-      { nr: 2, name: 'Stammdaten', eintraege: [
-        { nr: 21, pfad: '/preise', label: 'Preise & Katalog' },
-      ] },
+    id: 'zeit', name: 'Zeit & Verrechnung', eintraege: [
+      { pfad: '/zeit', label: 'Zeitjournal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
+      { pfad: '/zeit-verrechnung', label: 'Verrechnen', nr: '20.21', stichworte: 'zeit verrechnung offen' },
+      { pfad: '/rapporte', label: 'Rapporte & Rechnungen', nr: '20.22', stichworte: 'detailrapport rechnung' },
     ],
   },
   {
-    id: 'buchhaltung', nr: 40, name: 'Buchhaltung', symbol: '₣', beschreibung: 'Kreditoren, Debitoren, Liquiditätsplan, Abstimmungen Jahresabschluss',
-    gruppen: [
-      { nr: 1, name: 'Belege', eintraege: [
-        { nr: 11, pfad: '/kreditoren', label: 'Kreditoren' },
-        { nr: 12, pfad: '/debitoren', label: 'Debitoren' },
-      ] },
-      { nr: 2, name: 'Auswertungen', eintraege: [
-        { nr: 21, pfad: '/liquiditaet', label: 'Liquiditätsplan' },
-      ] },
-      { nr: 3, name: 'Abstimmung MWST', eintraege: [
-        { nr: 31, pfad: '/abstimmung/mwst', label: 'MWST' },
-      ] },
-      { nr: 4, name: 'Abstimmung Sozialversicherungen', eintraege: [
-        { nr: 41, pfad: '/abstimmung/ahv', label: 'AHV' },
-        { nr: 42, pfad: '/abstimmung/bvg', label: 'BVG' },
-        { nr: 43, pfad: '/abstimmung/uvg', label: 'UVG' },
-        { nr: 44, pfad: '/abstimmung/ktg', label: 'KTG' },
-      ] },
+    id: 'auswertungen', name: 'Auswertungen', eintraege: [
+      { pfad: '/erfassung/dashboard', label: 'Übersicht', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen' },
+      { pfad: '/erfassung/controlling', label: 'Mandate & Marge', nr: '50.32', stichworte: 'mandatscontrolling rentabilitaet wirtschaftlichkeit' },
+      { pfad: '/liquiditaet', label: 'Liquidität', nr: '40.21', stichworte: 'liquiditaetsplan' },
+      { pfad: '/erfassung/export', label: 'Export Excel/CSV', nr: '50.33', stichworte: 'export power query' },
     ],
   },
   {
-    id: 'zeiterfassung', nr: 50, name: 'Zeiterfassung', symbol: '⏱', beschreibung: 'Automatische Erfassung, Tagesübersicht, Mandatscontrolling, Dashboard, Export',
-    gruppen: [
-      { nr: 1, name: 'Erfassen', eintraege: [
-        { nr: 11, pfad: '/erfassung/tag', label: 'Tagesübersicht' },
-      ] },
-      { nr: 2, name: 'Stammdaten', eintraege: [
-        { nr: 21, pfad: '/erfassung/regeln', label: 'Zuordnungsregeln' },
-        { nr: 22, pfad: '/erfassung/taetigkeiten', label: 'Tätigkeitscodes' },
-        { nr: 23, pfad: '/erfassung/kostensaetze', label: 'Interne Kostensätze' },
-      ] },
-      { nr: 3, name: 'Auswertungen', eintraege: [
-        { nr: 31, pfad: '/erfassung/dashboard', label: 'Dashboard' },
-        { nr: 32, pfad: '/erfassung/controlling', label: 'Mandatscontrolling' },
-        { nr: 33, pfad: '/erfassung/export', label: 'Export Excel/CSV' },
-      ] },
-      { nr: 4, name: 'System', eintraege: [
-        { nr: 41, pfad: '/erfassung/einstellungen', label: 'Einstellungen & Diagnose' },
-      ] },
+    id: 'buchhaltung', name: 'Buchhaltung', eintraege: [
+      { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
+      { pfad: '/debitoren', label: 'Debitoren', nr: '40.12', stichworte: 'belege' },
+      { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
     ],
   },
   {
-    id: 'admin', nr: 90, name: 'Administration', symbol: '⚙', beschreibung: 'Team und Einstellungen',
-    gruppen: [
-      { nr: 1, name: 'System', eintraege: [
-        { nr: 11, pfad: '/team', label: 'Team' },
-        { nr: 12, pfad: '/einstellungen', label: 'Einstellungen' },
-      ] },
+    id: 'einstellungen', name: 'Einstellungen', unten: true, eintraege: [
+      { pfad: '/einstellungen', label: 'Allgemein', nr: '90.12', stichworte: 'einstellungen firma' },
+      { pfad: '/team', label: 'Team', nr: '90.11', stichworte: 'mitarbeitende benutzer' },
+      { pfad: '/erfassung/einstellungen', label: 'Zeiterfassung & Diagnose', nr: '50.41', stichworte: 'agent autostart inaktivitaet' },
+      { pfad: '/erfassung/regeln', label: 'Zuordnungsregeln', nr: '50.21', stichworte: 'erkennung regeln' },
+      { pfad: '/erfassung/taetigkeiten', label: 'Tätigkeitscodes', nr: '50.22', stichworte: 'leistungscodes' },
+      { pfad: '/erfassung/kostensaetze', label: 'Interne Kostensätze', nr: '50.23', stichworte: 'kostensatz pensum' },
     ],
   },
-].map((m) => ({ ...m, eintraege: m.gruppen.flatMap((g) => g.eintraege) }));
+];
+
+/** Alle Seiten flach (fuer Suche und Titel). */
+const SEITEN = [
+  ...OBEN.map((e) => ({ ...e, bereich: null })),
+  ...BEREICHE.flatMap((b) => b.eintraege.map((e) => ({ ...e, bereich: b.name }))),
+];
 
 function passt(pfad, eintragPfad) {
   if (eintragPfad === '/') return pfad === '/';
   return pfad === eintragPfad || pfad.startsWith(`${eintragPfad}/`);
 }
 
-// Modul zum aktuellen Pfad (null auf der Startseite).
-function modulFuerPfad(pfad) {
-  if (pfad === '/start') return null;
-  return MODULE.find((m) => m.eintraege.some((e) => passt(pfad, e.pfad))) ?? MODULE[0];
+/** Bereich zum Pfad (fuer das automatische Aufklappen), null fuer die oberen Einstiege. */
+function bereichFuerPfad(pfad) {
+  return BEREICHE.find((b) => b.eintraege.some((e) => passt(pfad, e.pfad))) ?? null;
 }
 
-export { MODULE, modulFuerPfad, passt };
+export { OBEN, BEREICHE, SEITEN, passt, bereichFuerPfad };

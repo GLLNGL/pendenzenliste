@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import api from '../api.js';
 import { useAblageGrund, useMandanten } from '../hooks.js';
 import { relativerOrdner } from '../lib/ablage.js';
@@ -437,6 +437,7 @@ export default function Abstimmung({ bereich }) {
   const mandanten = useMandanten();
   const grund = useAblageGrund();
   const [params, setParams] = useSearchParams();
+  const ortSuche = useLocation();
   const jahr = Number(params.get('jahr')) || standardJahr();
   const mandantId = params.get('mandant') ? Number(params.get('mandant')) : null;
   const [suche, setSuche] = useState('');
@@ -669,6 +670,7 @@ export default function Abstimmung({ bereich }) {
   const gesamt = ergebnis ? bewertungGesamt(ergebnis) : 'leer';
   const offeneDifferenzen = ergebnis?.differenzen.filter((d) => !d.ok).length ?? 0;
   const jahre = [0, 1, 2, 3].map((i) => standardJahr() + 1 - i);
+  const reiterSuche = ortSuche.search;
 
   return (
     <div className="arbeitsseite">
@@ -682,6 +684,11 @@ export default function Abstimmung({ bereich }) {
             </select>
           </label>
         </span>
+      </div>
+      <div className="seiten-reiter" role="tablist" aria-label="Abstimmung">
+        {Object.values(BEREICHE).map((b) => (
+          <Link key={b.id} to={`/abstimmung/${b.id}${reiterSuche}`} role="tab" aria-selected={b.id === bereich} className={`seiten-reiter-knopf ${b.id === bereich ? 'aktiv' : ''}`}>{b.kurz}</Link>
+        ))}
       </div>
 
       <div className="karte mandanten-layout">
