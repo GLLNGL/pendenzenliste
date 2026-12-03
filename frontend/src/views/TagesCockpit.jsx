@@ -1,6 +1,8 @@
-import { MandantLink } from '../components/Seite.jsx';
+import { Aufmerksamkeit, Kennzahl, Kennzahlen, MandantLink } from '../components/Seite.jsx';
+import { heuteAufmerksamkeit } from '../lib/heute.js';
+import { formatiereStundenSumme } from '../lib/zeit.js';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../api.js';
 import PendenzModal from '../components/PendenzModal.jsx';
 import CockpitKalender from '../components/CockpitKalender.jsx';
@@ -204,6 +206,7 @@ export default function TagesCockpit() {
   const [ordner, setOrdner] = useState(null);
   const mandanten = useMandanten();
   const mitarbeitende = useMitarbeitende();
+  const navigate = useNavigate();
   const heute = heutigesDatumISO();
 
   const laden = useCallback(() => {
@@ -211,9 +214,13 @@ export default function TagesCockpit() {
       api.pendenzen.offene(),
       api.pendenzen.liste({ status: 'Erledigt', erledigtVon: montagDerWoche(heutigesDatumISO()) }),
       api.pendenzen.eingangAnzahl(),
-    ]).then(([offene, erledigte, eingang]) => { setDaten({ offene, erledigte, eingang }); setFehler(null); })
+      // Fuer "Braucht Aufmerksamkeit" -- Fehler hier sollen das Cockpit nie blockieren.
+      api.offerten.liste().catch(() => []),
+      api.zeit.liste({ art: 'extra' }).catch(() => []),
+      benutzer?.id ? api.zeit.liste({ von: heutigesDatumISO(), bis: heutigesDatumISO(), mitarbeiterId: benutzer.id }).catch(() => []) : Promise.resolve([]),
+    ]).then(([offene, erledigte, eingang, offerten, extra, zeitHeute]) => { setDaten({ offene, erledigte, eingang, offerten, extra, zeitHeute }); setFehler(null); })
       .catch((e) => setFehler(e.message));
-  }, []);
+  }, [benutzer?.id]);
 
   useEffect(() => {
     laden();
@@ -230,6 +237,16 @@ export default function TagesCockpit() {
   const anzahlZuPlanen = listeZuPlanen.length;
   const morgenName = morgenTitel(heute, plan.morgen.tag);
   const abgelaufen = abgelaufene(daten.offene, { heute, ichId: benutzer?.id ?? null });
+  const erfasstHeute = (daten.zeitHeute ?? []).filter((e) => e.minuten != null).reduce((s, e) => s + Number(e.minuten), 0);
+  const AKTION = {
+    abgelaufen: { text: 'Terminieren', onClick: () => setOrdner('abgelaufen') },
+    zuplanen: { text: 'Einplanen', onClick: () => setOrdner('zuplanen') },
+    eingang: { text: 'Eingang öffnen', zu: '/eingang' },
+    verrechnen: { text: 'Verrechnen', zu: '/zeit-verrechnung' },
+    offerten: { text: 'Offerten', onClick: () => navigate('/offerten') },
+  };
+  const punkte = heuteAufmerksamkeit({ abgelaufen, zuPlanen: listeZuPlanen, eingang: daten.eingang, offerten: daten.offerten, extra: daten.extra, heute })
+    .map((p) => ({ ...p, aktion: AKTION[p.aktion] }));
 
   async function abhaken(p, erledigt) {
     try {
@@ -274,17 +291,20 @@ export default function TagesCockpit() {
   return (
     <div className="tp-seite">
       <div className="tp-kopf">
-        <h1 className="seiten-titel">Cockpit</h1>
+        <h1 className="seiten-titel">Heute</h1>
         <span className="tp-kopf-datum">{tagText(heute)}{heute.slice(0, 4)}</span>
         <span className="tp-kopf-links">
-          <button type="button" className={`tp-ordner-knopf rot ${abgelaufen.length ? '' : 'leer'}`} onClick={() => setOrdner('abgelaufen')}
-            title="Abgelaufene Aufgaben anzeigen und neu terminieren">Abgelaufen <strong>{abgelaufen.length}</strong></button>
-          <button type="button" className={`tp-ordner-knopf gelb ${anzahlZuPlanen ? '' : 'leer'}`} onClick={() => setOrdner('zuplanen')}
-            title="Aufgaben ohne Bearbeitungstag anzeigen und terminieren">Zu planen <strong>{anzahlZuPlanen}</strong></button>
-          {daten.eingang > 0 && <Link to="/eingang">Eingang <strong>{daten.eingang}</strong></Link>}
-          <Link to="/uebersicht">Übersicht &amp; Kalender</Link>
+          <Link to="/uebersicht">Kalender &amp; Übersicht</Link>
         </span>
       </div>
+
+      <Kennzahlen>
+        <Kennzahl titel="Heute geplant" wert={plan.heute.offen.length} zusatz={plan.heute.erledigt.length ? `${plan.heute.erledigt.length} erledigt` : 'noch nichts erledigt'} />
+        <Kennzahl titel="Abgelaufen" wert={abgelaufen.length} ton={abgelaufen.length ? 'kritisch' : 'ok'} zusatz={abgelaufen.length ? 'neu terminieren' : 'alles im Plan'} onClick={() => setOrdner('abgelaufen')} />
+        <Kennzahl titel="Erfasst heute" wert={formatiereStundenSumme(erfasstHeute)} zusatz="Zeit bestätigen →" zu="/erfassung/tag" />
+        <Kennzahl titel="Eingang" wert={daten.eingang} ton={daten.eingang ? 'warnung' : null} zusatz={daten.eingang ? 'einplanen' : 'leer'} zu="/eingang" />
+      </Kennzahlen>
+      <Aufmerksamkeit punkte={punkte} />
 
       <div className="tp-mit-kalender">
       <div className="tp-karten">

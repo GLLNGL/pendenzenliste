@@ -9,7 +9,8 @@ import BuchungsAnalyse from '../components/BuchungsAnalyse.jsx';
 import OffertRechner from '../components/OffertRechner.jsx';
 import { useMitarbeitende } from '../hooks.js';
 import { useAuth } from '../AuthContext.jsx';
-import { meldeMandantenAenderung } from '../events.js';
+import { meldeAenderung, meldeMandantenAenderung } from '../events.js';
+import { regelVorschlaege, sollStundenAusPlan } from '../lib/mandatEroeffnen.js';
 import { heutigesDatumISO, datumPlusTage, formatiereDatum } from '../format.js';
 import {
   positionAusLeistung, positionAusModul, betragMonat, totale, planung, naechsteNummer,
@@ -54,6 +55,8 @@ export default function OffertEditor() {
   const [meldung, setMeldung] = useState(null);
   const [beschaeftigt, setBeschaeftigt] = useState(null);
   const [dialog, setDialog] = useState(null); // 'mail' | 'annahme' | 'mandant'
+  // Fuer "Mandat eroeffnen": bestehende Regeln und Onboarding des Mandanten.
+  const [annahmeKontext, setAnnahmeKontext] = useState(null);
   const [neuerName, setNeuerName] = useState('');
 
   const ladeMandanten = useCallback(() => api.mandanten.liste().then(setMandanten), []);
@@ -312,19 +315,43 @@ export default function OffertEditor() {
     );
   }
 
+  // Alles, was nach einer Annahme ansteht, in einem Dialog: Pauschalen, Onboarding,
+  // wiederkehrende Arbeiten aus den offerierten Leistungen, Soll-Stunden aus der Planzeit.
+  function annahmeOeffnen() {
+    setAnnahmeKontext(null);
+    setDialog('annahme');
+    Promise.all([api.regeln.liste().catch(() => []), api.onboarding.holen(mandant.id).catch(() => null)])
+      .then(([regeln, onboarding]) => setAnnahmeKontext({ regeln, onboarding }));
+  }
+
   function annahmeDialog() {
+    if (!annahmeKontext) return null;
     const heute = heutigesDatumISO();
     const neuePauschalen = pauschalenAusOfferte(kopf, positionen);
     const bisherige = aktivePauschalen(pauschalenMandant, heute);
     const summe = neuePauschalen.reduce((s, p) => s + p.betrag_monat, 0);
+    const vorschlaege = regelVorschlaege({ positionen, leistungen, mandant, regeln: annahmeKontext.regeln }).filter((v) => !v.vorhanden);
+    const soll = sollStundenAusPlan(plan.minuten);
+    const startwerte = {
+      ab: ersterNaechsterMonat(heute), bisherigeBeenden: bisherige.length > 0,
+      onboarding: !annahmeKontext.onboarding, soll: soll != null && mandant?.soll_stunden_monat == null,
+    };
+    for (const v of vorschlaege) startwerte[`regel_${v.typ}`] = true;
+    const regelLabel = (v) => `Wiederkehrend: ${v.daten.titelVorlage.replace(/\s*\{[^}]+\}/g, '').replace(/\s+/g, ' ').trim()}`;
     return (
       <FormularModal
         titel={`Offerte ${kopf.nummer} angenommen – Mandat eröffnen`}
         speichernText="Mandat eröffnen"
-        startwerte={{ ab: ersterNaechsterMonat(heute), bisherigeBeenden: bisherige.length > 0 }}
+        startwerte={startwerte}
         felder={[
           { name: 'ab', label: 'Pauschalen gültig ab', typ: 'datum', pflicht: true },
           ...(bisherige.length ? [{ name: 'bisherigeBeenden', label: `Bisherige ${bisherige.length} Pauschale(n) per Vortag beenden`, typ: 'checkbox' }] : []),
+          ...(annahmeKontext.onboarding ? [] : [{ name: 'onboarding', label: 'Onboarding starten (Unterlagen-Checkliste)', typ: 'checkbox' }]),
+          ...vorschlaege.map((v) => ({ name: `regel_${v.typ}`, label: regelLabel(v), typ: 'checkbox', hinweis: v.grund })),
+          ...(soll != null ? [{
+            name: 'soll', label: `Soll-Stunden ${soll} h/Mt. aus der Planzeit übernehmen${mandant?.soll_stunden_monat != null ? ` (heute ${mandant.soll_stunden_monat} h)` : ''}`, typ: 'checkbox',
+            hinweis: mandant?.soll_stunden_monat != null ? `heute ${mandant.soll_stunden_monat} h/Mt.` : 'Grundlage für den Soll-Ist-Vergleich',
+          }] : []),
         ]}
         vorschau={() => [
           `${neuePauschalen.length} Pauschale(n) für ${mandant?.name}, total ${chf(summe)}/Mt. (nach Rabatt, exkl. MWST).`,
@@ -333,11 +360,20 @@ export default function OffertEditor() {
         onSpeichern={async (f) => {
           const o = geaendert || neu ? await speichern() : kopf;
           await api.offerten.annehmen({ ...kopf, ...o }, neuePauschalen, { ab: f.ab, bisherigeBeenden: !!f.bisherigeBeenden });
+          const erledigt = [`${neuePauschalen.length} Pauschale(n) ab ${formatiereDatum(f.ab)}`];
+          if (f.onboarding) {
+            await api.onboarding.starten(mandant.id, o?.id ?? kopf.id ?? null);
+            erledigt.push('Onboarding gestartet');
+          }
+          const gewaehlt = vorschlaege.filter((v) => f[`regel_${v.typ}`]);
+          for (const v of gewaehlt) await api.regeln.erstellen(v.daten);
+          if (gewaehlt.length) { erledigt.push(`${gewaehlt.length} wiederkehrende Arbeit(en)`); meldeAenderung(); }
+          if (f.soll) { await api.mandantSollSetzen(mandant.id, soll); erledigt.push(`Soll ${soll} h/Mt.`); }
           meldeMandantenAenderung();
           await ladeMandanten();
           setKopf((k) => ({ ...k, status: 'Angenommen', angenommen_am: heute, pauschalen_ab: f.ab }));
           setDialog(null);
-          setMeldung(`Mandat eröffnet: ${neuePauschalen.length} Pauschale(n) ab ${formatiereDatum(f.ab)} beim Mandanten hinterlegt.`);
+          setMeldung(`Mandat eröffnet: ${erledigt.join(' · ')}.`);
         }}
         onSchliessen={() => setDialog(null)}
       />
@@ -412,7 +448,7 @@ export default function OffertEditor() {
           <button type="button" className="btn" onClick={pdfLaden} disabled={!!beschaeftigt}>{beschaeftigt === 'pdf' ? 'PDF…' : 'PDF'}</button>
           <button type="button" className="btn" onClick={() => setDialog('mail')} disabled={!mandant || !!beschaeftigt}>Per E-Mail senden</button>
           {kopf.status !== 'Angenommen' && (
-            <button type="button" className="btn" onClick={() => setDialog('annahme')} disabled={!mandant || positionen.length === 0 || !!beschaeftigt}>Angenommen…</button>
+            <button type="button" className="btn" onClick={annahmeOeffnen} disabled={!mandant || positionen.length === 0 || !!beschaeftigt}>Angenommen…</button>
           )}
           {!['Angenommen', 'Abgelehnt'].includes(kopf.status) && (
             <button type="button" className="btn" onClick={() => statusSetzen('Abgelehnt')} disabled={!!beschaeftigt || neu}>Abgelehnt</button>
@@ -427,7 +463,8 @@ export default function OffertEditor() {
           Offerte angenommen – nächster Schritt ist das Onboarding (DL-Vertrag, Vollmacht, EBICS …).{' '}
           <button type="button" className="btn-klein btn-klein-primaer" onClick={() => navigate(`/mandanten?mandant=${kopf.mandant_id}&reiter=onboarding&offerte=${kopf.id}`)}>
             Onboarding öffnen →
-          </button>
+          </button>{' '}
+          <button type="button" className="btn-klein" onClick={() => navigate(`/mandanten?mandant=${kopf.mandant_id}&reiter=uebersicht`)}>Mandantenakte</button>
         </div>
       )}
       {kopf.versendet_am && (

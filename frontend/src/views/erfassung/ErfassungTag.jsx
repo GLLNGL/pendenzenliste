@@ -1,4 +1,4 @@
-import { MandantLink } from '../../components/Seite.jsx';
+import { MandantLink, ZeitReiter } from '../../components/Seite.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api.js';
@@ -208,6 +208,7 @@ export default function ErfassungTag() {
 
   return (
     <div className="erfassung-seite">
+      <ZeitReiter aktiv="/erfassung/tag" />
       <div className="cockpit-kopfzeile">
         <h1 className="seiten-titel">Tagesübersicht</h1>
         <span className="erfassung-datum-wahl">
@@ -310,7 +311,7 @@ export default function ErfassungTag() {
                     )}
                     {b.manuell && b.typ === 'aktiv' && (b.mandantId || b.taetigkeitId) && (
                       <label className="erfassung-merken" title="Aus dieser Korrektur eine Zuordnungsregel anlegen">
-                        <input type="checkbox" checked={!!b.merken} onChange={(e) => setBloecke((l) => l.map((x) => (x.key === b.key ? { ...x, merken: e.target.checked } : x)))} /> Regel merken
+                        <input type="checkbox" checked={!!b.merken} onChange={(e) => setBloecke((l) => l.map((x) => (x.key === b.key ? { ...x, merken: e.target.checked } : x)))} /> Immer so zuordnen
                       </label>
                     )}
                   </td>

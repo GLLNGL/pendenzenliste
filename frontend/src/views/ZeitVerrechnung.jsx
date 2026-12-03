@@ -1,4 +1,4 @@
-import { MandantLink } from '../components/Seite.jsx';
+import { MandantLink, ZeitReiter } from '../components/Seite.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ZeitModal from '../components/ZeitModal.jsx';
@@ -85,8 +85,9 @@ export default function ZeitVerrechnung() {
 
   return (
     <div className="offerten-seite zv-seite">
+      <ZeitReiter aktiv="/zeit-verrechnung" />
       <div className="cockpit-kopfzeile">
-        <h1 className="seiten-titel">Zeit &amp; Verrechnung</h1>
+        <h1 className="seiten-titel">Verrechnen</h1>
         <span className="cockpit-kopf-hinweis">Pauschal-Zeit gegen offerierte Planzeit · Extra-Zeit verrechnen</span>
         <span className="kopfzeile-aktionen zv-zeitraum">
           {[['monat', 'Monat'], ['quartal', 'Quartal'], ['jahr', 'Jahr']].map(([w, l]) => (

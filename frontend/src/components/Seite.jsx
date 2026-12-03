@@ -77,3 +77,21 @@ export function MandantLink({ id, name, reiter, className = '' }) {
     </Link>
   );
 }
+
+const ZEIT_REITER = [
+  { pfad: '/erfassung/tag', label: 'Tagesübersicht', titel: 'Automatisch erfasste Zeit kontrollieren und bestätigen' },
+  { pfad: '/zeit', label: 'Zeitjournal', titel: 'Alle Zeiteinträge' },
+  { pfad: '/zeit-verrechnung', label: 'Verrechnen', titel: 'Pauschal gegen Planzeit, Extra-Zeit verrechnen' },
+];
+
+// Gemeinsame Reiter der drei Zeit-Seiten -- Wechsel ohne Umweg ueber die Navigation.
+export function ZeitReiter({ aktiv }) {
+  return (
+    <div className="seiten-reiter zeit-reiter" role="tablist" aria-label="Zeit">
+      {ZEIT_REITER.map((r) => (
+        <Link key={r.pfad} to={r.pfad} role="tab" aria-selected={r.pfad === aktiv} title={r.titel}
+          className={`seiten-reiter-knopf ${r.pfad === aktiv ? 'aktiv' : ''}`}>{r.label}</Link>
+      ))}
+    </div>
+  );
+}

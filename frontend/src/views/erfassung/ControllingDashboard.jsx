@@ -1,23 +1,11 @@
-import { MandantLink } from '../../components/Seite.jsx';
-import { useEffect, useMemo, useState } from 'react';
-import api from '../../api.js';
+import { useMemo, useState } from 'react';
 import MandantSuche from '../../components/MandantSuche.jsx';
+import { Aufmerksamkeit, Kennzahl, Kennzahlen, MandantLink, SeitenKopf } from '../../components/Seite.jsx';
 import { heutigesDatumISO } from '../../format.js';
 import { mandateAuswerten, totale, zeitKennzahlen } from '../../lib/controlling.js';
-import { zeitraum as journalZeitraum } from '../../lib/zeit.js';
 import {
   AmpelMarke, Anteilsbalken, chf, prozent, SqlHinweis, startWahl, stunden, useControllingDaten, zeitraumAus, ZeitraumWahl,
 } from './controllingTeile.jsx';
-
-function Kachel({ titel, wert, zusatz, warnung = false }) {
-  return (
-    <div className={`kennzahl controlling-kachel ${warnung ? 'kennzahl-warnung' : ''}`}>
-      <span className="kennzahl-titel">{titel}</span>
-      <span className="kennzahl-wert">{wert}</span>
-      {zusatz && <span className="kennzahl-einheit">{zusatz}</span>}
-    </div>
-  );
-}
 
 function Verteilung({ titel, zeilen, gesamt, verlinken = false }) {
   const max = Math.max(...zeilen.map((z) => z.minuten), 1);
@@ -45,28 +33,16 @@ function Verteilung({ titel, zeilen, gesamt, verlinken = false }) {
   );
 }
 
-// Programm "Dashboard" (Spez. 13): Arbeitszeit, Auslastung, Verteilung und Wirtschaftlichkeit,
-// filterbar nach Person, Mandant, Dienstleistung und Zeitraum.
+// "Auswertungen > Uebersicht" (Spez. 13): oben vier Kennzahlen und was Aufmerksamkeit braucht,
+// darunter einklappbar alle Detailwerte und Verteilungen. Filter in einer Zeile.
 export default function ControllingDashboard() {
   const heute = heutigesDatumISO();
   const [wahl, setWahl] = useState(() => startWahl(heute));
   const [personId, setPersonId] = useState('');
   const [mandantId, setMandantId] = useState('');
   const [leistungId, setLeistungId] = useState('');
-  const [kurz, setKurz] = useState(null);
   const zr = zeitraumAus(wahl);
   const { daten, fehler } = useControllingDaten(zr.von, zr.bis);
-
-  // Arbeitszeit heute / Woche / Monat (eigener Bereich, unabhaengig vom gewaehlten Zeitraum).
-  useEffect(() => {
-    const woche = journalZeitraum('woche', heute);
-    const monat = journalZeitraum('monat', heute);
-    const von = woche.von < monat.von ? woche.von : monat.von;
-    api.zeit.liste({ von, bis: heute, mitarbeiterId: personId || undefined }).then((liste) => {
-      const summe = (a, b) => liste.filter((e) => e.minuten != null && e.datum >= a && e.datum <= b).reduce((s, e) => s + Number(e.minuten), 0);
-      setKurz({ heute: summe(heute, heute), woche: summe(woche.von, heute), monat: summe(monat.von, heute) });
-    }).catch(() => setKurz(null));
-  }, [heute, personId]);
 
   const gefiltert = useMemo(() => {
     if (!daten) return null;
@@ -94,12 +70,28 @@ export default function ControllingDashboard() {
 
   const kritisch = wirtschaft ? wirtschaft.zeilen.filter((z) => z.ampel === 'rot' || z.ampel === 'orange').sort((a, b) => (a.dienstMarge ?? 0) - (b.dienstMarge ?? 0)) : [];
 
+  const punkte = [];
+  if (kritisch.length) {
+    punkte.push({
+      key: 'kritisch', stufe: kritisch.some((z) => z.ampel === 'rot') ? 'kritisch' : 'warnung',
+      text: `${kritisch.length} Mandat${kritisch.length === 1 ? '' : 'e'} unter 10 % Marge`,
+      detail: kritisch.slice(0, 4).map((z) => `${z.name} ${prozent(z.dienstMarge)}`).join(' · '),
+      aktion: { text: 'Mandate & Marge', zu: '/erfassung/controlling' },
+    });
+  }
+  if (wirtschaft?.t.zusatzOffen > 0) {
+    punkte.push({ key: 'zusatz', stufe: 'warnung', text: `Zusatzleistungen CHF ${chf(wirtschaft.t.zusatzOffen, { ohneRappen: true })} noch nicht verrechnet`, aktion: { text: 'Verrechnen', zu: '/zeit-verrechnung' } });
+  }
+  if (zeit?.kulanzWert > 0) {
+    punkte.push({ key: 'kulanz', stufe: 'info', text: `Kulanz im Wert von CHF ${chf(zeit.kulanzWert, { ohneRappen: true })} (${stunden(zeit.kulanz)})`, detail: 'Leistungsumfang oder Verrechnung prüfen' });
+  }
+  if (wirtschaft?.t.ohneKostensatzMinuten > 0) {
+    punkte.push({ key: 'kostensatz', stufe: 'info', text: `${stunden(wirtschaft.t.ohneKostensatzMinuten)} ohne gültigen Kostensatz – Kosten zu tief`, aktion: { text: 'Kostensätze', zu: '/erfassung/kostensaetze' } });
+  }
+
   return (
     <div className="erfassung-seite controlling-seite">
-      <div className="cockpit-kopfzeile">
-        <h1 className="seiten-titel">Dashboard</h1>
-        <span className="cockpit-kopf-hinweis">{zr.titel}</span>
-      </div>
+      <SeitenKopf titel="Übersicht" untertitel={`${zr.titel} · Arbeitszeit, Auslastung und Wirtschaftlichkeit`} />
       <div className="filter-leiste">
         <ZeitraumWahl wahl={wahl} onWahl={setWahl} />
         <select value={personId} onChange={(e) => setPersonId(e.target.value)} aria-label="Person">
@@ -119,57 +111,44 @@ export default function ControllingDashboard() {
       {fehler && <div className="hinweis-fehler">{fehler}</div>}
       {!daten && !fehler && <p>Laden …</p>}
 
-      {kurz && (
-        <div className="cockpit-kennzahlen controlling-kennzahlen">
-          <Kachel titel="Heute" wert={stunden(kurz.heute)} />
-          <Kachel titel="Diese Woche" wert={stunden(kurz.woche)} />
-          <Kachel titel="Dieser Monat" wert={stunden(kurz.monat)} />
-        </div>
-      )}
-
       {zeit && (
-        <div className="cockpit-kennzahlen controlling-kennzahlen">
-          <Kachel titel="Erfasst" wert={stunden(zeit.gesamt)} />
-          <Kachel titel="Mandatsstunden" wert={stunden(zeit.mandat)} zusatz={zeit.anteilMandat != null ? `${prozent(zeit.anteilMandat)} der Zeit` : null} />
-          <Kachel titel="Intern" wert={stunden(zeit.intern)} />
-          <Kachel titel="Produktive Auslastung" wert={prozent(zeit.auslastung)} zusatz={zeit.sollMinuten ? `von ${stunden(zeit.sollMinuten)} Soll` : 'Soll fehlt (Kostensätze)'} />
-          <Kachel titel="Zusatzleistungen" wert={chf(zeit.extraBetrag, { ohneRappen: true })} zusatz={stunden(zeit.extra)} />
-          <Kachel titel="Kulanzwert" wert={chf(zeit.kulanzWert, { ohneRappen: true })} zusatz={stunden(zeit.kulanz)} />
-          <Kachel titel="Nicht verrechenbar" wert={stunden(zeit.nichtVerrechenbar)} />
-        </div>
-      )}
-
-      {wirtschaft && (
-        <div className="cockpit-kennzahlen controlling-kennzahlen">
-          <Kachel titel="Kalk. Umsatz" wert={chf(wirtschaft.t.leistungswert, { ohneRappen: true })} zusatz="Stunden × Ansatz" />
-          <Kachel titel="Honorarumsatz" wert={chf(wirtschaft.t.umsatz, { ohneRappen: true })} zusatz={`davon Lizenzen ${chf(wirtschaft.t.lizenzUmsatz, { ohneRappen: true })}`} />
-          <Kachel titel="Kalk. Vollkosten" wert={chf(wirtschaft.t.kosten, { ohneRappen: true })} />
-          <Kachel titel="Kalk. Gewinn" wert={chf(wirtschaft.t.gewinn, { ohneRappen: true })} warnung={wirtschaft.t.gewinn < 0} />
-          <Kachel titel="Gewinnmarge" wert={<AmpelMarke ampel={wirtschaft.t.ampel} marge={wirtschaft.t.dienstMarge} />} zusatz={`Dienstleistung · gesamt ${prozent(wirtschaft.t.marge)}`} />
-        </div>
+        <Kennzahlen>
+          <Kennzahl titel="Erfasste Stunden" wert={stunden(zeit.gesamt)} zusatz={zeit.anteilMandat != null ? `${prozent(zeit.anteilMandat)} für Mandate` : null} zu="/zeit" />
+          <Kennzahl titel="Produktive Auslastung" wert={prozent(zeit.auslastung)} zusatz={zeit.sollMinuten ? `von ${stunden(zeit.sollMinuten)} Soll` : 'Soll fehlt (Kostensätze)'} />
+          {wirtschaft && <Kennzahl titel="Honorarumsatz" wert={`CHF ${chf(wirtschaft.t.umsatz, { ohneRappen: true })}`} zusatz={`Gewinn ${chf(wirtschaft.t.gewinn, { ohneRappen: true })}`} />}
+          {wirtschaft && <Kennzahl titel="Marge Dienstleistung" wert={<AmpelMarke ampel={wirtschaft.t.ampel} marge={wirtschaft.t.dienstMarge} />} zusatz="Mandate & Marge →" zu="/erfassung/controlling" />}
+        </Kennzahlen>
       )}
       {personId && <p className="text-gedaempft">Mit Personenfilter nur Zeitwerte – Honorare sind nicht personenbezogen.</p>}
 
+      {daten && <Aufmerksamkeit punkte={punkte} leerText="Keine Auffälligkeiten im Zeitraum." />}
+
       {zeit && (
-        <div className="controlling-raster">
-          <Verteilung titel="Zeit pro Mandant" zeilen={zeit.proMandant} gesamt={zeit.gesamt} verlinken />
-          <Verteilung titel="Zeit pro Dienstleistung" zeilen={zeit.proTaetigkeit} gesamt={zeit.gesamt} />
-          <Verteilung titel="Zeit pro Person" zeilen={zeit.proPerson} gesamt={zeit.gesamt} />
-          {wirtschaft && (
-            <div className="karte controlling-verteilung">
-              <h2 className="erfassung-unter-titel">Mandate unter 10 % Marge</h2>
-              {kritisch.length === 0 ? <p className="text-gedaempft">Keine.</p> : (
-                <table className="tabelle">
-                  <tbody>
-                    {kritisch.slice(0, 12).map((z) => (
-                      <tr key={z.mandantId}><td><MandantLink id={z.mandantId} name={z.name} reiter="marge" /></td><td><AmpelMarke ampel={z.ampel} marge={z.dienstMarge} /></td><td className="zahl">{chf(z.gewinn, { ohneRappen: true })}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-        </div>
+        <details className="controlling-details">
+          <summary>Alle Kennzahlen</summary>
+          <Kennzahlen>
+            <Kennzahl titel="Mandatsstunden" wert={stunden(zeit.mandat)} />
+            <Kennzahl titel="Intern" wert={stunden(zeit.intern)} />
+            <Kennzahl titel="Zusatzleistungen" wert={`CHF ${chf(zeit.extraBetrag, { ohneRappen: true })}`} zusatz={stunden(zeit.extra)} />
+            <Kennzahl titel="Kulanzwert" wert={`CHF ${chf(zeit.kulanzWert, { ohneRappen: true })}`} zusatz={stunden(zeit.kulanz)} />
+            <Kennzahl titel="Nicht verrechenbar" wert={stunden(zeit.nichtVerrechenbar)} />
+            {wirtschaft && <Kennzahl titel="Kalk. Leistungswert" wert={`CHF ${chf(wirtschaft.t.leistungswert, { ohneRappen: true })}`} zusatz="Stunden × Ansatz" />}
+            {wirtschaft && <Kennzahl titel="Kalk. Vollkosten" wert={`CHF ${chf(wirtschaft.t.kosten, { ohneRappen: true })}`} />}
+            {wirtschaft && <Kennzahl titel="Lizenzumsatz" wert={`CHF ${chf(wirtschaft.t.lizenzUmsatz, { ohneRappen: true })}`} />}
+            {wirtschaft && <Kennzahl titel="Gesamtmarge" wert={prozent(wirtschaft.t.marge)} zusatz="inkl. Lizenzen" />}
+          </Kennzahlen>
+        </details>
+      )}
+
+      {zeit && (
+        <details className="controlling-details" open>
+          <summary>Verteilung der Zeit</summary>
+          <div className="controlling-raster">
+            <Verteilung titel="Pro Mandant" zeilen={zeit.proMandant} gesamt={zeit.gesamt} verlinken />
+            <Verteilung titel="Pro Dienstleistung" zeilen={zeit.proTaetigkeit} gesamt={zeit.gesamt} />
+            <Verteilung titel="Pro Person" zeilen={zeit.proPerson} gesamt={zeit.gesamt} />
+          </div>
+        </details>
       )}
     </div>
   );

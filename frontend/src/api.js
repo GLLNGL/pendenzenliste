@@ -1211,6 +1211,12 @@ const api = {
     pruefeFehler(error);
   },
 
+  // Soll-Stunden pro Monat setzen (z.B. aus der Planzeit einer angenommenen Offerte).
+  mandantSollSetzen: async (id, sollStundenMonat) => {
+    const { error } = await supabase.from('mandanten').update({ soll_stunden_monat: zahlOderNull(sollStundenMonat) }).eq('id', id);
+    pruefeFehler(error);
+  },
+
   zeit: {
     liste: async (filter = {}) => {
       let q = supabase.from('zeiteintraege')

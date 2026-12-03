@@ -3395,3 +3395,8 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .btn-link:hover { color: var(--accent-hover); }
 .marge-aktionen { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; flex-wrap: wrap; }
 .mandant-reiter.seiten-reiter { padding: 0 4px; margin-bottom: 12px; }
+.controlling-details { margin: 0 0 16px; }
+.controlling-details > summary { cursor: pointer; font-size: var(--fs-abschnitt); font-weight: 600; padding: 6px 0; color: var(--text); list-style-position: inside; }
+.controlling-details > summary:hover { color: var(--accent); }
+.controlling-details[open] > summary { margin-bottom: 8px; }
+.filter-leiste + .kennzahlen-reihe, .filter-leiste + .hinweis-fehler { margin-top: 12px; }
