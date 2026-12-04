@@ -8,7 +8,7 @@ import { ZEIT_ARTEN, artLabel, formatiereDauer, formatiereStundenSumme } from '.
 import { regelVorschlag } from '../../lib/zuordnung.js';
 import {
   INAKTIV_ENTSCHEIDE, bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, umordnen,
-  eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit,
+  eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit, eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren,
 } from '../../lib/tagesuebersicht.js';
 import { meldeZeitAenderung, aufZeitAenderungHoeren } from '../../events.js';
 import useStammdaten, { dienstFehlerText } from './useStammdaten.js';
@@ -73,9 +73,11 @@ export default function ErfassungTag() {
     });
     const neu = ueberschneidungenAbziehen(b, belegteIntervalle(bestaetigt));
     // Bereits eingetippte Beschreibungen ueberleben das Neuladen (z. B. nach dem Bestaetigen eines anderen Blocks).
+    // Danach fehlende Beschreibungen vorschlagen (Pendenz, Rueckkehr-Notiz, gleiche Arbeit heute).
     setBloecke((alt) => {
-      const texte = new Map(alt.filter((x) => x.beschreibung).map((x) => [x.key, x.beschreibung]));
-      return texte.size ? neu.map((x) => (texte.has(x.key) ? { ...x, beschreibung: texte.get(x.key) } : x)) : neu;
+      const texte = new Map(alt.filter((x) => x.beschreibung && !x.beschreibungVorschlag).map((x) => [x.key, x.beschreibung]));
+      const mitText = neu.map((x) => (texte.has(x.key) ? { ...x, beschreibung: texte.get(x.key) } : x));
+      return beschreibungenVorschlagen(mitText, bestaetigt, ctx.taetigkeiten);
     });
   }, [roh, bestaetigt, ctx, datum]);
 
@@ -110,6 +112,19 @@ export default function ErfassungTag() {
         neu.art = 'intern';
       }
       return neu;
+    }));
+  }
+
+  // Text tippen: gilt auch fuer die anderen offenen Bloecke derselben Arbeit (Mandant + Taetigkeit),
+  // solange dort noch nichts Eigenes steht -- einmal schreiben statt nach jeder Pause erneut.
+  function beschreibungTippen(block, text) {
+    const gleicheArbeit = (x) => x.key !== block.key && x.taetigkeitId != null && x.taetigkeitId === block.taetigkeitId && (x.mandantId ?? null) === (block.mandantId ?? null);
+    setBloecke((liste) => liste.map((x) => {
+      if (x.key === block.key) return { ...x, beschreibung: text, beschreibungVorschlag: false };
+      if (gleicheArbeit(x) && (!eigenerText(x.beschreibung) || x.beschreibungVorschlag || x.beschreibung === block.beschreibung)) {
+        return { ...x, beschreibung: text, beschreibungVorschlag: true };
+      }
+      return x;
     }));
   }
 
@@ -206,6 +221,7 @@ export default function ErfassungTag() {
   }
 
   const summen = useMemo(() => tagesSummen(bloecke, bestaetigt), [bloecke, bestaetigt]);
+  const gruppen = useMemo(() => bestaetigteGruppieren(bestaetigt), [bestaetigt]);
   const sichtbar = nurOffen ? bloecke.filter((b) => !bestaetigbar(b) && !b.ignorieren && !b.ausgeschlossen) : bloecke;
   const bereit = bloecke.filter((b) => bestaetigbar(b));
   const mandanten = ctx?.mandanten ?? [];
@@ -292,10 +308,10 @@ export default function ErfassungTag() {
                           {taetigkeiten.map((t) => <option key={t.id} value={t.id}>{t.code} {t.name}</option>)}
                         </select>
                         <input
-                          type="text" className="erfassung-beschreibung" value={b.beschreibung ?? ''} maxLength={500}
+                          type="text" className={`erfassung-beschreibung${b.beschreibungVorschlag ? ' ist-vorschlag' : ''}`} value={b.beschreibung ?? ''} maxLength={500}
                           placeholder="Was genau gemacht? (Text im Rapport)" aria-label="Tätigkeitsbeschreibung"
-                          title="Erscheint im Detailrapport an den Kunden. Leer = Name der Tätigkeit."
-                          onChange={(e) => { const text = e.target.value; setBloecke((l) => l.map((x) => (x.key === b.key ? { ...x, beschreibung: text } : x))); }}
+                          title={b.beschreibungVorschlag ? 'Vorschlag (offene Pendenz bzw. gleiche Arbeit heute) – wird so übernommen, kann überschrieben werden.' : 'Erscheint im Detailrapport an den Kunden. Leer = Name der Tätigkeit.'}
+                          onChange={(e) => beschreibungTippen(b, e.target.value)}
                         />
                       </td>
                       <td>
@@ -346,20 +362,28 @@ export default function ErfassungTag() {
         <table className="tabelle">
           <thead><tr><th>Zeit</th><th>Mandant</th><th>Tätigkeit</th><th>Art</th><th className="zahl">Dauer</th><th>Herkunft</th></tr></thead>
           <tbody>
-            {bestaetigt.map((e) => {
-              const beginn = e.start_zeit ?? e.timer_start;
-              const laeuft = e.minuten == null;
+            {gruppen.map((g) => {
+              const e = g.eintraege[0];
+              const herkunft = [...new Set(g.eintraege.map((x) => `${HERKUNFT[x.quelle] ?? x.quelle ?? ''}${x.geraet ? ` · ${x.geraet}` : ''}`))].join(', ');
               return (
-                <tr key={e.id}>
-                  <td>{beginn ? uhrzeit(new Date(beginn).getTime()) : '–'}{e.ende_zeit ? `–${uhrzeit(new Date(e.ende_zeit).getTime())}` : ''}</td>
+                <tr key={g.key}>
+                  <td className="erfassung-zeit">
+                    {g.eintraege.map((x) => {
+                      const beginn = x.start_zeit ?? x.timer_start;
+                      return <div key={x.id}>{beginn ? uhrzeit(new Date(beginn).getTime()) : '–'}{x.ende_zeit ? `–${uhrzeit(new Date(x.ende_zeit).getTime())}` : ''}</div>;
+                    })}
+                  </td>
                   <td>{e.mandant_id ? <MandantLink id={e.mandant_id} name={e.mandanten?.name} reiter="zeit" /> : <span className="tag-inaktiv">INTERN</span>}</td>
                   <td>
                     {e.taetigkeiten ? `${e.taetigkeiten.code} ${e.taetigkeiten.name}` : (e.leistungen?.name || '–')}
-                    <BeschreibungNachtragen eintrag={e} />
+                    <BeschreibungNachtragen gruppe={g} />
                   </td>
                   <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>
-                  <td className="zahl">{laeuft ? <span className="zeit-laufend">läuft</span> : formatiereDauer(e.minuten)}</td>
-                  <td className="text-gedaempft">{HERKUNFT[e.quelle] ?? e.quelle ?? ''}{e.geraet ? ` · ${e.geraet}` : ''}</td>
+                  <td className="zahl">
+                    {g.laeuft ? <span className="zeit-laufend">läuft</span> : formatiereDauer(g.minuten)}
+                    {g.eintraege.length > 1 && <div className="zeit-pendenz">{g.eintraege.length} Abschnitte</div>}
+                  </td>
+                  <td className="text-gedaempft">{herkunft}</td>
                 </tr>
               );
             })}
@@ -373,41 +397,53 @@ export default function ErfassungTag() {
   );
 }
 
-// Beschreibung eines bestaetigten Eintrags nachtragen: speichert beim Verlassen des Feldes bzw. Enter.
+// Beschreibung einer Gruppe bestaetigter Eintraege (gleiche Arbeit, z. B. vor und nach der Pause):
+// einmal schreiben, gilt fuer alle Abschnitte. Speichert beim Verlassen des Feldes bzw. Enter.
 // Bewusst eigener Zustand -- ein Neuladen der bestaetigten Liste wuerde sonst die offenen Bloecke neu bilden.
-function BeschreibungNachtragen({ eintrag }) {
-  const standard = eintrag.taetigkeiten?.name ?? null;
-  const anfang = eintrag.beschreibung && eintrag.beschreibung !== standard ? eintrag.beschreibung : '';
-  const [text, setText] = useState(anfang);
-  const [gespeichert, setGespeichert] = useState(anfang);
+function BeschreibungNachtragen({ gruppe }) {
+  const offen = gruppe.eintraege.filter((x) => !x.rapport_id);
+  const standard = (x) => x.taetigkeiten?.name ?? x.leistungen?.name ?? null;
+  const [text, setText] = useState(gruppe.text);
+  // Pro Eintrag der zuletzt gespeicherte eigene Text.
+  const [stand, setStand] = useState(() => Object.fromEntries(gruppe.eintraege.map((x) => [x.id, eigenerText(x.beschreibung, standard(x))])));
   const [status, setStatus] = useState(null);
+  const neu = text.trim();
+  const abweichend = offen.filter((x) => stand[x.id] !== neu);
 
   async function speichern() {
-    const neu = text.trim();
-    if (neu === gespeichert) return;
+    if (!abweichend.length) return;
     setStatus('speichert');
     try {
-      await api.zeit.beschreibungSetzen(eintrag.id, neu || standard);
-      setGespeichert(neu);
+      for (const x of abweichend) {
+        await api.zeit.beschreibungSetzen(x.id, neu || standard(x));
+        setStand((alt) => ({ ...alt, [x.id]: neu }));
+      }
       setStatus('ok');
     } catch (e) {
       setStatus(e.message);
     }
   }
 
-  const gesperrt = !!eintrag.rapport_id;
+  const gesperrt = !offen.length;
+  // Abschnitte, die (noch) einen anderen Text haben als angezeigt -- z. B. nach der Pause ohne Text bestaetigt.
+  const fehlend = neu && status !== 'speichert' ? abweichend.length : 0;
   return (
     <div className="erfassung-beschreibung-zeile">
       <input
         type="text" className="erfassung-beschreibung" value={text} maxLength={500} disabled={gesperrt}
         placeholder={gesperrt ? 'verrechnet' : 'Beschreibung ergänzen …'} aria-label="Tätigkeitsbeschreibung"
-        title={gesperrt ? 'Bereits in einem Rapport verrechnet' : 'Erscheint im Detailrapport an den Kunden. Speichert beim Verlassen des Feldes.'}
+        title={gesperrt ? 'Bereits in einem Rapport verrechnet' : `Erscheint im Detailrapport an den Kunden${gruppe.eintraege.length > 1 ? ` – gilt für alle ${gruppe.eintraege.length} Abschnitte` : ''}. Speichert beim Verlassen des Feldes.`}
         onChange={(e) => { setText(e.target.value); setStatus(null); }}
         onBlur={speichern}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setText(gespeichert); setStatus(null); } }}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setText(gruppe.text); setStatus(null); } }}
       />
       {status === 'speichert' && <span className="text-gedaempft">…</span>}
       {status === 'ok' && <span className="erfassung-gespeichert" aria-label="gespeichert">✓</span>}
+      {fehlend > 0 && status !== 'ok' && (
+        <button type="button" className="link-knopf" onClick={speichern} title="Diesen Text auch für die übrigen Abschnitte speichern">
+          für {fehlend === gruppe.eintraege.length ? 'alle' : fehlend} Abschnitt{fehlend === 1 ? '' : 'e'} übernehmen
+        </button>
+      )}
       {status && status !== 'ok' && status !== 'speichert' && <div className="hinweis-fehler">{status}</div>}
     </div>
   );

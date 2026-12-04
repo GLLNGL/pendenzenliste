@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, eintragAusBlock,
-  bestaetigbar, tagesSummen, abziehen, normalisiereIntervalle, minutenVon,
+  bestaetigbar, tagesSummen, abziehen, normalisiereIntervalle, minutenVon, beschreibungenVorschlagen, bestaetigteGruppieren,
 } from '../src/lib/tagesuebersicht.js';
 
 const MIN = 60000;
@@ -154,4 +154,42 @@ test('Eigene Beschreibung geht in den Eintrag, leer = Taetigkeit', () => {
   const taetigkeiten = [{ id: 10, name: 'Finanzbuchhaltung' }];
   assert.equal(eintragAusBlock({ ...b, beschreibung: '  Kontoauszuege Maerz verbucht ' }, { taetigkeiten }).beschreibung, 'Kontoauszuege Maerz verbucht');
   assert.equal(eintragAusBlock({ ...b, beschreibung: '   ' }, { taetigkeiten }).beschreibung, 'Finanzbuchhaltung');
+});
+
+test('Beschreibung vorschlagen: Pendenz, Rueckkehr-Notiz, gleiche Arbeit heute', () => {
+  const bloecke = [
+    { key: 'a1', mandantId: 1, taetigkeitId: 10, pendenzTitel: 'JAS 2025 finalisieren' },
+    { key: 'a2', mandantId: 2, taetigkeitId: 12 },
+    { key: 'a3', mandantId: 1, taetigkeitId: 10 },
+    { key: 'i4', mandantId: null, taetigkeitId: 20, notiz: 'Anruf Herr Muster' },
+    { key: 'a5', mandantId: 3, taetigkeitId: 10, beschreibung: 'eigener Text' },
+  ];
+  const bestaetigt = [{ mandant_id: 2, taetigkeit_id: 12, beschreibung: 'Telko EBICS', start_zeit: new Date(T(8)).toISOString() }];
+  const r = beschreibungenVorschlagen(bloecke, bestaetigt, [{ id: 12, name: 'Mandatsadministration' }]);
+  assert.equal(r[0].beschreibung, 'JAS 2025 finalisieren');
+  assert.equal(r[0].beschreibungVorschlag, true);
+  assert.equal(r[1].beschreibung, 'Telko EBICS');
+  assert.equal(r[2].beschreibung, 'JAS 2025 finalisieren'); // nach der Pause dieselbe Arbeit
+  assert.equal(r[3].beschreibung, 'Anruf Herr Muster');
+  assert.equal(r[4].beschreibung, 'eigener Text');
+  assert.equal(r[4].beschreibungVorschlag, undefined);
+});
+
+test('Bestaetigte Eintraege derselben Arbeit werden zusammengefasst', () => {
+  const e = (id, h, m, min, extra) => ({ id, start_zeit: new Date(T(h, m)).toISOString(), minuten: min, mandant_id: 1, taetigkeit_id: 500, art: 'pauschal', taetigkeiten: { name: 'Jahresabschluss' }, ...extra });
+  const g = bestaetigteGruppieren([
+    e(1, 8, 38, 39, { beschreibung: 'JAS 2025 finalisieren' }),
+    e(2, 9, 32, 24, { mandant_id: 2, taetigkeit_id: 100, beschreibung: 'Telko' }),
+    e(3, 14, 17, 9, { beschreibung: 'JAS 2025 finalisieren' }),
+    e(4, 14, 27, 25, { beschreibung: 'jas 2025 finalisieren' }),
+    e(5, 15, 15, 120, { beschreibung: 'Jahresabschluss' }), // nur Taetigkeit -> ohne eigenen Text
+    e(6, 16, 0, 10, { beschreibung: 'Anderes Thema' }),
+    e(7, 17, 0, null, {}), // laeuft
+  ]);
+  assert.equal(g.length, 4);
+  assert.deepEqual(g[0].eintraege.map((x) => x.id), [1, 3, 4, 5]);
+  assert.equal(g[0].minuten, 193);
+  assert.equal(g[0].text, 'JAS 2025 finalisieren');
+  assert.equal(g[2].text, 'Anderes Thema');
+  assert.equal(g[3].laeuft, true);
 });

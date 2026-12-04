@@ -3439,3 +3439,5 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .erfassung-beschreibung-zeile { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .erfassung-beschreibung-zeile .erfassung-beschreibung { flex: 1; }
 .erfassung-gespeichert { color: var(--erfolg, #2f855a); font-weight: 600; }
+.erfassung-beschreibung.ist-vorschlag { font-style: italic; color: var(--text-gedaempft, #6b7280); }
+.erfassung-beschreibung.ist-vorschlag:focus { font-style: normal; color: inherit; }

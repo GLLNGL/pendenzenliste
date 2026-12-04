@@ -119,11 +119,12 @@ test('Eigene App: offene Pendenz im Fenstertitel -> Mandant, Taetigkeit und Pend
   const T = [...TAETIGKEITEN, { id: 20, code: 'I90', name: 'Sonstige interne Tätigkeiten', intern: true, standard_art: 'intern' }];
   const c = { ...ctx(), taetigkeiten: T };
   const seite = 'Nordwind GmbH · Lohnlauf Dezember vorbereiten · #25 – Auftragsmanagement';
-  assert.deepEqual(appKontext({ programm: 'msedge', seite }), { kontext: 'Nordwind GmbH · Lohnlauf Dezember vorbereiten · #25', pendenzId: 25 });
+  assert.deepEqual(appKontext({ programm: 'msedge', seite }), { kontext: 'Nordwind GmbH · Lohnlauf Dezember vorbereiten · #25', pendenzId: 25, pendenzTitel: 'Lohnlauf Dezember vorbereiten' });
   const z = zuordnen({ programm: 'msedge', titel: `${seite} - Microsoft Edge`, seite }, c);
   assert.equal(z.mandantId, 1);
   assert.equal(z.pendenzId, 25);
   assert.equal(z.taetigkeitId, 12);
+  assert.equal(z.pendenzTitel, 'Lohnlauf Dezember vorbereiten');
   assert.equal(z.quelleMandant, 'app');
   assert.equal(z.app, true);
   // Eine gelernte Regel auf den App-Titel darf die offene Pendenz nicht ueberstimmen.

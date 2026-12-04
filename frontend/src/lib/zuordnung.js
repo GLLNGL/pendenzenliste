@@ -152,7 +152,13 @@ function appKontext(a) {
   if (!m) return null;
   const kontext = (m[1] ?? '').trim();
   const nr = /(?:^|\s)#(\d+)$/.exec(kontext);
-  return { kontext, pendenzId: nr ? Number(nr[1]) : null };
+  // Titel der Pendenz (fuer die Beschreibung): "Mandant · Titel · #ID" bzw. "Titel · #ID".
+  let pendenzTitel = null;
+  if (nr) {
+    const teile = kontext.slice(0, nr.index).split('·').map((x) => x.trim()).filter(Boolean);
+    pendenzTitel = (teile.length > 1 ? teile.slice(1).join(' · ') : teile[0]) || null;
+  }
+  return { kontext, pendenzId: nr ? Number(nr[1]) : null, pendenzTitel };
 }
 
 const APP_OHNE_KONTEXT_CODE = 'I90';
@@ -173,6 +179,7 @@ function zuordnen(a, { regeln = [], mandanten = [], taetigkeiten = [], pauschale
   if (app?.kontext) {
     r.app = true;
     r.pendenzId = app.pendenzId;
+    r.pendenzTitel = app.pendenzTitel;
     let text = normalisiere(app.kontext.replace(/#\d+$/, ''));
     const treffer = mandantAusText(text, mandanten);
     if (treffer) { r.mandantId = treffer.mandant.id; r.quelleMandant = 'app'; text = text.split(treffer.treffer).join(' '); }
@@ -182,7 +189,7 @@ function zuordnen(a, { regeln = [], mandanten = [], taetigkeiten = [], pauschale
     if (r.art === 'intern' && r.mandantId && !t?.intern) r.art = 'pauschal';
     if (r.art === 'intern') r.mandantId = null;
     if (r.mandantId || r.pendenzId) return r;
-    r.app = false; r.pendenzId = null; r.mandantId = null; r.taetigkeitId = null; r.art = null; r.quelleMandant = null; r.quelleTaetigkeit = null;
+    r.app = false; r.pendenzId = null; r.pendenzTitel = null; r.mandantId = null; r.taetigkeitId = null; r.art = null; r.quelleMandant = null; r.quelleTaetigkeit = null;
   }
 
   let regelArt = null;

@@ -125,7 +125,7 @@ function bloeckeBilden({
       mandantId: z.mandantId ?? null, taetigkeitId: z.taetigkeitId ?? null, art: z.art ?? null,
       ignorieren: !!z.ignorieren, ausgeschlossen: !!z.ausgeschlossen,
       quelleMandant: z.quelleMandant ?? null, regelId: z.regelId ?? null,
-      pendenzId: z.pendenzId ?? null, appOhneKontext: !!z.appOhneKontext,
+      pendenzId: z.pendenzId ?? null, pendenzTitel: z.pendenzTitel ?? null, appOhneKontext: !!z.appOhneKontext,
       details: [{ programm: a.programm ?? '', text: a.ausgeschlossen ? 'Ausgeschlossenes Programm' : (a.datei || a.mail_betreff || a.seite || a.pfad || a.titel || ''), ms: e - s }],
       roh: [a],
     });
@@ -235,6 +235,80 @@ function umordnen(block, aenderung) {
   };
 }
 
+// ---- Beschreibung ----
+/** Eigener Text eines Eintrags/Blocks ('' wenn leer oder nur der Name der Taetigkeit). */
+function eigenerText(text, taetigkeitName = null) {
+  const t = String(text ?? '').trim();
+  return t && t !== taetigkeitName ? t : '';
+}
+
+function arbeitSchluessel(mandantId, taetigkeitId) {
+  return taetigkeitId == null ? null : `${mandantId ?? ''}|${taetigkeitId}`;
+}
+
+function zeitpunkt(e) {
+  const s = e.start_zeit ?? e.timer_start;
+  return s ? new Date(s).getTime() : 0;
+}
+
+/**
+ * Beschreibung fuer offene Bloecke vorschlagen, damit am Abend nicht alles neu getippt werden muss.
+ * Reihenfolge: Notiz aus dem Rueckkehr-Dialog, Titel der offenen Pendenz, zuletzt verwendeter Text
+ * derselben Arbeit (Mandant + Taetigkeit) am selben Tag -- bestaetigt oder in einem frueheren Block.
+ * Vorschlaege sind markiert (beschreibungVorschlag) und werden beim Bestaetigen wie eigener Text uebernommen.
+ */
+function beschreibungenVorschlagen(bloecke, bestaetigt = [], taetigkeiten = []) {
+  const name = (id) => taetigkeiten.find((x) => x.id === id)?.name ?? null;
+  const letzte = new Map();
+  for (const e of [...bestaetigt].sort((a, b) => zeitpunkt(a) - zeitpunkt(b))) {
+    const k = arbeitSchluessel(e.mandant_id, e.taetigkeit_id);
+    const text = eigenerText(e.beschreibung, e.taetigkeiten?.name ?? name(e.taetigkeit_id));
+    if (k && text) letzte.set(k, text);
+  }
+  return bloecke.map((b) => {
+    const k = arbeitSchluessel(b.mandantId, b.taetigkeitId);
+    if (eigenerText(b.beschreibung)) {
+      if (k) letzte.set(k, b.beschreibung.trim());
+      return b;
+    }
+    const vorschlag = eigenerText(b.notiz) || eigenerText(b.pendenzTitel) || (k ? letzte.get(k) : '') || '';
+    if (!vorschlag) return b;
+    if (k) letzte.set(k, vorschlag);
+    return { ...b, beschreibung: vorschlag, beschreibungVorschlag: true };
+  });
+}
+
+/**
+ * Bestaetigte Eintraege derselben Arbeit zusammenfassen (z. B. Jahresabschluss vor und nach der Pause):
+ * gleicher Mandant, Taetigkeit, Art und Text. Eintraege ohne eigenen Text kommen zur groessten Gruppe
+ * derselben Arbeit. Laufende Timer bleiben einzeln.
+ */
+function bestaetigteGruppieren(eintraege = []) {
+  const sortiert = [...eintraege].sort((a, b) => zeitpunkt(a) - zeitpunkt(b) || a.id - b.id);
+  const basis = (e) => `${e.mandant_id ?? ''}|${e.taetigkeit_id ?? ''}|${e.leistung_id ?? ''}|${e.art ?? ''}`;
+  const text = (e) => eigenerText(e.beschreibung, e.taetigkeiten?.name ?? e.leistungen?.name ?? null);
+  const gruppen = new Map();
+  const dazu = (k, e) => { if (!gruppen.has(k)) gruppen.set(k, []); gruppen.get(k).push(e); };
+  const ohneText = [];
+  for (const e of sortiert) {
+    if (e.minuten == null) dazu(`laeuft|${e.id}`, e);
+    else if (text(e)) dazu(`${basis(e)}|${text(e).toLowerCase()}`, e);
+    else ohneText.push(e);
+  }
+  const minutenVonListe = (l) => l.reduce((s, e) => s + (Number(e.minuten) || 0), 0);
+  for (const e of ohneText) {
+    const passend = [...gruppen.entries()].filter(([k]) => k.startsWith(`${basis(e)}|`));
+    passend.sort((a, b) => minutenVonListe(b[1]) - minutenVonListe(a[1]));
+    dazu(passend[0]?.[0] ?? `${basis(e)}|`, e);
+  }
+  return [...gruppen.entries()]
+    .map(([key, liste]) => {
+      liste.sort((a, b) => zeitpunkt(a) - zeitpunkt(b) || a.id - b.id);
+      return { key, eintraege: liste, minuten: minutenVonListe(liste), laeuft: liste.some((e) => e.minuten == null), text: liste.map(text).find(Boolean) ?? '' };
+    })
+    .sort((a, b) => zeitpunkt(a.eintraege[0]) - zeitpunkt(b.eintraege[0]));
+}
+
 function pad(n) { return String(n).padStart(2, '0'); }
 function isoDatum(ms) { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 function uhrzeit(ms) { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
@@ -296,4 +370,5 @@ export {
   INAKTIV_ENTSCHEIDE, entscheidInfo, normalisiereIntervalle, dauerMs, minutenVon, abziehen, schnitt,
   bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, umordnen,
   eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit, isoDatum,
+  eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren,
 };
