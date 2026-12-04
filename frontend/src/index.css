@@ -3433,3 +3433,9 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .mehr-angaben > summary:hover { color: var(--text); }
 .mehr-angaben[open] > summary { margin-bottom: 10px; }
 .mehr-angaben > .feld, .mehr-angaben > .feld-reihe, .mehr-angaben > .feld-checkbox { margin-bottom: 12px; }
+
+/* Zeit bestaetigen: Taetigkeitsbeschreibung pro Block bzw. nachtragen */
+.erfassung-beschreibung { display: block; width: 100%; min-width: 12rem; margin-top: 4px; font-size: var(--fs-sm, 0.85rem); }
+.erfassung-beschreibung-zeile { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.erfassung-beschreibung-zeile .erfassung-beschreibung { flex: 1; }
+.erfassung-gespeichert { color: var(--erfolg, #2f855a); font-weight: 600; }

@@ -71,7 +71,12 @@ export default function ErfassungTag() {
       taetigkeitFuerCode: ctx.taetigkeitFuerCode, tag: tagesGrenzen(datum),
       minInaktivMs: (roh.einstellungen?.inaktivMinuten ?? 5) * 60000,
     });
-    setBloecke(ueberschneidungenAbziehen(b, belegteIntervalle(bestaetigt)));
+    const neu = ueberschneidungenAbziehen(b, belegteIntervalle(bestaetigt));
+    // Bereits eingetippte Beschreibungen ueberleben das Neuladen (z. B. nach dem Bestaetigen eines anderen Blocks).
+    setBloecke((alt) => {
+      const texte = new Map(alt.filter((x) => x.beschreibung).map((x) => [x.key, x.beschreibung]));
+      return texte.size ? neu.map((x) => (texte.has(x.key) ? { ...x, beschreibung: texte.get(x.key) } : x)) : neu;
+    });
   }, [roh, bestaetigt, ctx, datum]);
 
   function datumWechseln(neu) {
@@ -286,6 +291,12 @@ export default function ErfassungTag() {
                           <option value="">– Tätigkeit –</option>
                           {taetigkeiten.map((t) => <option key={t.id} value={t.id}>{t.code} {t.name}</option>)}
                         </select>
+                        <input
+                          type="text" className="erfassung-beschreibung" value={b.beschreibung ?? ''} maxLength={500}
+                          placeholder="Was genau gemacht? (Text im Rapport)" aria-label="Tätigkeitsbeschreibung"
+                          title="Erscheint im Detailrapport an den Kunden. Leer = Name der Tätigkeit."
+                          onChange={(e) => { const text = e.target.value; setBloecke((l) => l.map((x) => (x.key === b.key ? { ...x, beschreibung: text } : x))); }}
+                        />
                       </td>
                       <td>
                         <select value={b.art ?? ''} onChange={(e) => blockAendern(b.key, e.target.value === 'intern' ? { art: 'intern', mandantId: null } : { art: e.target.value || null })} aria-label="Verrechnung">
@@ -342,7 +353,10 @@ export default function ErfassungTag() {
                 <tr key={e.id}>
                   <td>{beginn ? uhrzeit(new Date(beginn).getTime()) : '–'}{e.ende_zeit ? `–${uhrzeit(new Date(e.ende_zeit).getTime())}` : ''}</td>
                   <td>{e.mandant_id ? <MandantLink id={e.mandant_id} name={e.mandanten?.name} reiter="zeit" /> : <span className="tag-inaktiv">INTERN</span>}</td>
-                  <td>{e.taetigkeiten ? `${e.taetigkeiten.code} ${e.taetigkeiten.name}` : (e.beschreibung || e.leistungen?.name || '–')}</td>
+                  <td>
+                    {e.taetigkeiten ? `${e.taetigkeiten.code} ${e.taetigkeiten.name}` : (e.leistungen?.name || '–')}
+                    <BeschreibungNachtragen eintrag={e} />
+                  </td>
                   <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>
                   <td className="zahl">{laeuft ? <span className="zeit-laufend">läuft</span> : formatiereDauer(e.minuten)}</td>
                   <td className="text-gedaempft">{HERKUNFT[e.quelle] ?? e.quelle ?? ''}{e.geraet ? ` · ${e.geraet}` : ''}</td>
@@ -355,6 +369,46 @@ export default function ErfassungTag() {
       </div>
 
       {schnell && <SchnellErfassung eingebettet onFertig={() => { setSchnell(false); laden(); }} />}
+    </div>
+  );
+}
+
+// Beschreibung eines bestaetigten Eintrags nachtragen: speichert beim Verlassen des Feldes bzw. Enter.
+// Bewusst eigener Zustand -- ein Neuladen der bestaetigten Liste wuerde sonst die offenen Bloecke neu bilden.
+function BeschreibungNachtragen({ eintrag }) {
+  const standard = eintrag.taetigkeiten?.name ?? null;
+  const anfang = eintrag.beschreibung && eintrag.beschreibung !== standard ? eintrag.beschreibung : '';
+  const [text, setText] = useState(anfang);
+  const [gespeichert, setGespeichert] = useState(anfang);
+  const [status, setStatus] = useState(null);
+
+  async function speichern() {
+    const neu = text.trim();
+    if (neu === gespeichert) return;
+    setStatus('speichert');
+    try {
+      await api.zeit.beschreibungSetzen(eintrag.id, neu || standard);
+      setGespeichert(neu);
+      setStatus('ok');
+    } catch (e) {
+      setStatus(e.message);
+    }
+  }
+
+  const gesperrt = !!eintrag.rapport_id;
+  return (
+    <div className="erfassung-beschreibung-zeile">
+      <input
+        type="text" className="erfassung-beschreibung" value={text} maxLength={500} disabled={gesperrt}
+        placeholder={gesperrt ? 'verrechnet' : 'Beschreibung ergänzen …'} aria-label="Tätigkeitsbeschreibung"
+        title={gesperrt ? 'Bereits in einem Rapport verrechnet' : 'Erscheint im Detailrapport an den Kunden. Speichert beim Verlassen des Feldes.'}
+        onChange={(e) => { setText(e.target.value); setStatus(null); }}
+        onBlur={speichern}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setText(gespeichert); setStatus(null); } }}
+      />
+      {status === 'speichert' && <span className="text-gedaempft">…</span>}
+      {status === 'ok' && <span className="erfassung-gespeichert" aria-label="gespeichert">✓</span>}
+      {status && status !== 'ok' && status !== 'speichert' && <div className="hinweis-fehler">{status}</div>}
     </div>
   );
 }

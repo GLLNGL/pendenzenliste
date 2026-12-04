@@ -148,3 +148,10 @@ test('Kurz in der App nachsehen (ohne Pendenz) unterbricht den Block nicht; Pend
   // 15 Min. App ohne Pendenz bleiben ein eigener interner Block
   assert.equal(b[2].art, 'intern');
 });
+
+test('Eigene Beschreibung geht in den Eintrag, leer = Taetigkeit', () => {
+  const [b] = bloeckeBilden({ tag: TAG, zuordnen, aktivitaeten: [akt(1, T(8), T(8, 35), 'S')] });
+  const taetigkeiten = [{ id: 10, name: 'Finanzbuchhaltung' }];
+  assert.equal(eintragAusBlock({ ...b, beschreibung: '  Kontoauszuege Maerz verbucht ' }, { taetigkeiten }).beschreibung, 'Kontoauszuege Maerz verbucht');
+  assert.equal(eintragAusBlock({ ...b, beschreibung: '   ' }, { taetigkeiten }).beschreibung, 'Finanzbuchhaltung');
+});

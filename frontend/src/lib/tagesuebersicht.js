@@ -247,7 +247,9 @@ function uhrzeit(ms) { const d = new Date(ms); return `${pad(d.getHours())}:${pa
 function eintragAusBlock(block, { taetigkeiten = [], geraet = null, beschreibung = null } = {}) {
   const t = taetigkeiten.find((x) => x.id === block.taetigkeitId) ?? null;
   const intern = block.art === 'intern' || !block.mandantId;
-  const text = beschreibung ?? block.beschreibung ?? t?.name ?? entscheidInfo(block.entscheid)?.label ?? null;
+  // Eigene Beschreibung (vom Benutzer eingetippt) geht vor; sonst Name der Taetigkeit.
+  const eigene = String(beschreibung ?? block.beschreibung ?? '').trim();
+  const text = eigene || t?.name || entscheidInfo(block.entscheid)?.label || null;
   return {
     mandantId: intern ? null : block.mandantId,
     taetigkeitId: block.taetigkeitId ?? null,

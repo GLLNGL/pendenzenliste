@@ -1321,6 +1321,13 @@ const api = {
       }
       return data;
     },
+    // Nur den Text (Taetigkeitsbeschreibung) eines Eintrags aendern -- alles andere bleibt.
+    beschreibungSetzen: async (id, text) => {
+      await verrechnetPruefen(id);
+      const { data, error } = await supabase.from('zeiteintraege').update({ beschreibung: textOderNull(text) }).eq('id', id).select().single();
+      pruefeFehler(error);
+      return data;
+    },
     // Verrechnungsart eines Eintrags umstellen (Pauschal <-> Extra); bei Extra wird der Ansatz
     // aus Leistung bzw. Standardansatz neu bestimmt.
     artSetzen: async (e, art) => api.zeit.speichern(e.id, {
