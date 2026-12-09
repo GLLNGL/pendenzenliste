@@ -54,10 +54,21 @@ function adresseVon(name, strasse, plzOrt) {
  * Daten des Zahlteils pruefen und den Text fuer den QR-Code bilden (SPC 0200).
  * @returns {{ text, referenzTyp, referenz, fehler: [] }}
  */
+// Schweizer/liechtensteinische IBAN: 21 Zeichen, nach den 2 Pruefziffern 17 Zeichen (Ziffern ODER
+// Grossbuchstaben -- die Kontonummer darf Buchstaben enthalten), Pruefziffer mod 97.
+function ibanGueltig(iban) {
+  const i = kompakt(iban);
+  if (!/^(CH|LI)\d{2}[0-9A-Z]{17}$/.test(i)) return false;
+  const umgestellt = `${i.slice(4)}${i.slice(0, 4)}`.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let rest = 0;
+  for (const ziffer of umgestellt) rest = (rest * 10 + Number(ziffer)) % 97;
+  return rest === 1;
+}
+
 function zahlteil({ iban, kreditor, debitor, betrag, waehrung = 'CHF', referenz, mitteilung = '' }) {
   const fehler = [];
   const i = kompakt(iban);
-  if (!/^(CH|LI)\d{19}$/.test(i)) fehler.push('IBAN/QR-IBAN fehlt oder ist ungültig (Einstellungen › Rechnung)');
+  if (!ibanGueltig(i)) fehler.push('IBAN/QR-IBAN fehlt oder ist ungültig (Einstellungen › Rechnung)');
   if (!kreditor) fehler.push('Adresse des Rechnungsstellers unvollständig (Firma, Strasse, PLZ/Ort)');
   const qr = istQrIban(i);
   let referenzTyp = 'NON';
@@ -109,4 +120,4 @@ function rechnungsPositionen(rapportDaten, rapportNummer, zeitraumText) {
   }));
 }
 
-export { mod10, qrReferenz, scorReferenz, naechsteRechnungsNr, plusTage, adresseVon, zahlteil, referenzAnzeige, ibanAnzeige, rechnungsPositionen };
+export { ibanGueltig, mod10, qrReferenz, scorReferenz, naechsteRechnungsNr, plusTage, adresseVon, zahlteil, referenzAnzeige, ibanAnzeige, rechnungsPositionen };

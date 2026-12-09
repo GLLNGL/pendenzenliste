@@ -86,3 +86,13 @@ test('QR: Swiss-QR-Datensatz passt in Version ≤ 25', () => {
   const g = qrMatrix(z.text).length;
   assert.ok(g <= 25 * 4 + 17, `Version zu gross: ${g}`);
 });
+
+import { ibanGueltig } from '../src/lib/qrrechnung.js';
+
+test('IBAN-Prüfung: Buchstaben in der Kontonummer sind erlaubt, Prüfziffer wird kontrolliert', () => {
+  assert.equal(ibanGueltig('CH92 0076 2011 6238 5295 A'), true); // erfundene IBAN, Buchstabe am Ende
+  assert.equal(ibanGueltig('CH93 0076 2011 6238 5295 7'), true); // Standardbeispiel, nur Ziffern
+  assert.equal(ibanGueltig('CH92 0076 2011 6238 5295 B'), false); // Prüfziffer stimmt nicht
+  assert.equal(ibanGueltig('CH93 0076 2011 6238 5295'), false); // zu kurz
+  assert.equal(ibanGueltig(''), false);
+});
