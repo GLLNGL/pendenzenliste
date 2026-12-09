@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { formatiereDatum } from '../format.js';
 import { chf } from '../lib/offerte.js';
-import { stundenText, extraGruppen } from '../lib/rapport.js';
+import { stundenText, extraGruppen, textMitDatum } from '../lib/rapport.js';
 import { Fragment } from 'react';
 
 const LOGO = `${import.meta.env.BASE_URL}logo-est-controlling.png`;
@@ -53,7 +53,7 @@ const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, manda
         <>
           {texte.hinweisExtra && <p className="rd-hinweis">{texte.hinweisExtra}</p>}
           <table className="od-positionen rd-tabelle">
-            <thead><tr><th className="rd-datum">Datum</th><th>Tätigkeit</th><th className="od-zahl rd-zeit">Zeit</th><th className="od-zahl rd-ansatz">Ansatz CHF</th><th className="od-zahl rd-betrag">Betrag CHF</th></tr></thead>
+            <thead><tr><th>Tätigkeit</th><th className="od-zahl rd-zeit">Zeit</th><th className="od-zahl rd-ansatz">Ansatz CHF</th><th className="od-zahl rd-betrag">Betrag CHF</th></tr></thead>
             <tbody>
               {gruppen.map((g) => {
                 const betragZelle = (x) => chf(x).replace('CHF ', '');
@@ -63,7 +63,7 @@ const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, manda
                   const z = g.zeilen[0];
                   return (
                     <tr key={g.schluessel}>
-                      <td>{formatiereDatum(z.datum)}</td><td>{z.text || g.titel}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
+                      <td>{textMitDatum(formatiereDatum(z.datum), z.text || g.titel)}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
                       <td className="od-zahl">{betragZelle(z.ansatz)}</td><td className="od-zahl">{betragZelle(z.betrag)}</td>
                     </tr>
                   );
@@ -71,12 +71,12 @@ const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, manda
                 return (
                   <Fragment key={g.schluessel}>
                     <tr className="rd-gruppe">
-                      <td></td><td>{g.titel}</td><td className="od-zahl">{stundenText(g.minuten)}</td>
+                      <td>{g.titel}</td><td className="od-zahl">{stundenText(g.minuten)}</td>
                       <td className="od-zahl">{g.ansatz != null ? betragZelle(g.ansatz) : ''}</td><td className="od-zahl">{betragZelle(g.betrag)}</td>
                     </tr>
                     {g.zeilen.map((z) => (
                       <tr key={z.id} className="rd-sub">
-                        <td>{formatiereDatum(z.datum)}</td><td>{z.text}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
+                        <td>{textMitDatum(formatiereDatum(z.datum), z.text)}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
                         <td className="od-zahl">{g.ansatz == null ? betragZelle(z.ansatz) : ''}</td><td className="od-zahl">{g.ansatz == null ? betragZelle(z.betrag) : ''}</td>
                       </tr>
                     ))}

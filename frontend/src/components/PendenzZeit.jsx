@@ -5,6 +5,7 @@ import ZeitModal from './ZeitModal.jsx';
 import { useLaufenderTimer, timerStarten } from '../lib/timer.js';
 import { aufZeitAenderungHoeren } from '../events.js';
 import { formatiereDatum } from '../format.js';
+import { textMitDatum } from '../lib/rapport.js';
 import { formatiereDauer, formatiereStundenSumme, artLabel, laufendeMinuten, zusammenfassung, uhrzeitAus, uhrzeitPlus } from '../lib/zeit.js';
 
 // Der Text, der fuer diesen Zeiteintrag im Detailrapport an den Kunden steht. Nur Extra-Arbeit
@@ -17,7 +18,7 @@ function RapportText({ e }) {
   return (
     <span className="pendenz-zeit-text" title="Dieser Text steht im Detailrapport an den Kunden">
       <span className="pendenz-zeit-text-label">Im Rapport: </span>
-      {eigener || <em>{e.pendenzen?.titel ?? '–'} (kein eigener Text – Pendenztitel)</em>}
+      {eigener ? textMitDatum(formatiereDatum(e.datum), eigener) : <em>{e.pendenzen?.titel ?? '–'} (kein eigener Text – Pendenztitel)</em>}
     </span>
   );
 }

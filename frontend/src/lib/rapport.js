@@ -151,3 +151,9 @@ function stundenText(minuten) {
 }
 
 export { rundeMinuten, rapportDaten, nachPendenz, extraGruppen, offeneTeilaufgabenEintraege, naechsteRapportNummer, stundenText };
+
+/** Text einer Rapportzeile mit vorangestelltem Datum; ein vom Benutzer schon geschriebenes Datum am Anfang wird nicht verdoppelt. */
+export function textMitDatum(datumText, text) {
+  const t = String(text ?? '').trim().replace(/^\d{1,2}\.\d{1,2}\.(\d{2}|\d{4})?\s*[-–:]?\s*/, '');
+  return t ? `${datumText} – ${t}` : datumText;
+}
