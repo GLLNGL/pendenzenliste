@@ -2,8 +2,8 @@
 // Bibliotheken werden erst bei Bedarf geladen, damit die App beim Start nicht groesser wird.
 // Die App skaliert per CSS-zoom (AuthGate); fuer die Aufnahme wird der Zoom kurz aufgehoben,
 // sonst stimmen Masse und Schaerfe nicht.
-async function elementZuPdf(element) {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+async function elementZuCanvas(element) {
+  const { default: html2canvas } = await import('html2canvas');
   const html = document.documentElement;
   const zoomVorher = html.style.zoom;
   // Die Vorschau ist verkleinert (transform: scale) -- aufgenommen wird eine unskalierte Kopie
@@ -24,19 +24,33 @@ async function elementZuPdf(element) {
     html.style.zoom = zoomVorher;
     huelle.remove();
   }
+  return canvas;
+}
+
+// Mehrere aufgenommene Dokumente (Canvas) hintereinander in EIN PDF.
+async function canvasListeZuPdf(canvases) {
+  const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   const breite = 210;
   const seitenHoehe = 297;
-  const bildHoehe = (canvas.height * breite) / canvas.width;
-  const bild = canvas.toDataURL('image/jpeg', 0.92);
-  // Laenger als eine Seite: dasselbe Bild verschoben auf Folgeseiten.
-  for (let y = 0; y < bildHoehe - 1; y += seitenHoehe) {
-    if (y > 0) pdf.addPage();
-    pdf.addImage(bild, 'JPEG', 0, -y, breite, bildHoehe);
+  let erste = true;
+  for (const canvas of canvases) {
+    const bildHoehe = (canvas.height * breite) / canvas.width;
+    const bild = canvas.toDataURL('image/jpeg', 0.92);
+    // Laenger als eine Seite: dasselbe Bild verschoben auf Folgeseiten.
+    for (let y = 0; y < bildHoehe - 1; y += seitenHoehe) {
+      if (!erste) pdf.addPage();
+      erste = false;
+      pdf.addImage(bild, 'JPEG', 0, -y, breite, bildHoehe);
+    }
   }
   const blob = pdf.output('blob');
   const base64 = pdf.output('datauristring').split(',')[1];
   return { blob, base64 };
+}
+
+async function elementZuPdf(element) {
+  return canvasListeZuPdf([await elementZuCanvas(element)]);
 }
 
 function herunterladen(blob, dateiname) {
@@ -50,4 +64,4 @@ function herunterladen(blob, dateiname) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export { elementZuPdf, herunterladen };
+export { elementZuPdf, elementZuCanvas, canvasListeZuPdf, herunterladen };

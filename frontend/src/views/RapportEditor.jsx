@@ -15,12 +15,12 @@ import { heutigesDatumISO, formatiereDatum } from '../format.js';
 import { zeitraum, artLabel, formatiereDauer } from '../lib/zeit.js';
 import { rapportDaten, nachPendenz, naechsteRapportNummer, offeneTeilaufgabenEintraege, stundenText } from '../lib/rapport.js';
 import { textErsetzen, chf } from '../lib/offerte.js';
-import { elementZuPdf, herunterladen } from '../lib/pdf.js';
+import { elementZuPdf, elementZuCanvas, canvasListeZuPdf, herunterladen } from '../lib/pdf.js';
 import { qrReferenz, scorReferenz, naechsteRechnungsNr, plusTage, adresseVon, zahlteil, rechnungsPositionen } from '../lib/qrrechnung.js';
 import { qrBildUrlSync } from '../lib/qrbild.js';
 import { istQrIban } from '../lib/pain001.js';
 import { buchhaltungsMandant, belegOrdner, belegDateiname, RECHNUNG_VORLAGE, rechnungPlatzhalter } from '../lib/belege.js';
-import { unterstuetzt, dateiAblegen, dateiLesen } from '../lib/ablageOrdner.js';
+import { unterstuetzt, dateiAblegen } from '../lib/ablageOrdner.js';
 
 const ZEITRAEUME = [
   { wert: 'vormonat', label: 'Letzter Monat' },
@@ -31,13 +31,6 @@ const ZEITRAEUME = [
 ];
 
 // Detailrapport erstellen (neu) oder einen abgeschlossenen ansehen, drucken, senden, stornieren.
-async function blobBase64(blob) {
-  const puffer = new Uint8Array(await blob.arrayBuffer());
-  let bin = '';
-  for (let i = 0; i < puffer.length; i += 0x8000) bin += String.fromCharCode(...puffer.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-
 function FragmentGruppe({ children }) {
   return <>{children}</>;
 }
@@ -586,21 +579,21 @@ export default function RapportEditor() {
             { name: 'betreff', label: 'Betreff', typ: 'text', pflicht: true },
             { name: 'text', label: 'Text', typ: 'textarea', pflicht: true, hinweis: 'Signatur mit Logo wird automatisch angehängt (Arial 10).' },
           ]}
-          vorschau={() => `Anhang: ${rechnungBeleg ? `${rechnungDatei}, ` : ''}${dateiname}`}
+          vorschau={() => `Anhang (ein PDF): ${rechnungBeleg ? `Rechnung_${rechnungBeleg.rechnungsnummer}_und_${dateiname}` : dateiname}`}
           onSpeichern={async (f) => {
+            // Rechnung (falls vorhanden) und Detailrapport gehen als EIN PDF raus: Rechnung zuerst.
+            const seiten = [];
+            if (rechnungBeleg) {
+              setVorschau('rechnung');
+              await new Promise((r) => setTimeout(r, 50));
+              seiten.push(await elementZuCanvas(rechnungRef.current));
+            }
             setVorschau('rapport');
             await new Promise((r) => setTimeout(r, 50));
-            const { base64 } = await elementZuPdf(dokumentRef.current);
-            const anhaenge = [];
-            if (rechnungBeleg) {
-              let rBase64 = null;
-              if (rechnungBeleg.ablage_pfad) {
-                try { rBase64 = await blobBase64(await dateiLesen(rechnungBeleg.ablage_pfad)); } catch { rBase64 = null; }
-              }
-              if (!rBase64) { setVorschau('rechnung'); await new Promise((r) => setTimeout(r, 50)); rBase64 = (await elementZuPdf(rechnungRef.current)).base64; }
-              anhaenge.push({ dateiname: rechnungDatei, base64: rBase64 });
-            }
-            await api.rapporte.versenden(kopf, { an: f.an, cc: f.cc, bcc: f.bcc, betreff: f.betreff, text: f.text, pdfBase64: base64, dateiname, anhaenge });
+            seiten.push(await elementZuCanvas(dokumentRef.current));
+            const { base64 } = await canvasListeZuPdf(seiten);
+            const sendeName = rechnungBeleg ? `Rechnung_${rechnungBeleg.rechnungsnummer}_und_${dateiname}` : dateiname;
+            await api.rapporte.versenden(kopf, { an: f.an, cc: f.cc, bcc: f.bcc, betreff: f.betreff, text: f.text, pdfBase64: base64, dateiname: sendeName, anhaenge: [] });
             if (rechnungBeleg) await api.belege.versendetMarkieren(rechnungBeleg.id, f.an);
             setKopf((k) => ({ ...k, versendet_am: new Date().toISOString(), versendet_an: f.an }));
             setMailOffen(false);
