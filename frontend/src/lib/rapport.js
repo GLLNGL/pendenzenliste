@@ -94,7 +94,7 @@ function nachPendenz(eintraege, pendenzen = [], { runden = 5 } = {}) {
  * eine Position; Eintraege ohne Pendenz mit gleichem Text ebenfalls.
  * @param zeilen rapportDaten(...).extra (id, datum, text, minuten, ansatz, betrag, pendenzId, gruppe)
  * @param pendenzen Liste { id, titel, uebergeordnete_pendenz_id, eltern_titel }
- * @returns [{ schluessel, titel, minuten, betrag, ansatz (null = verschiedene), zeilen }]
+ * @returns [{ schluessel, projekt (false = Eintraege ohne Pendenz), titel, minuten, betrag, ansatz (null = verschiedene), zeilen }]
  */
 function extraGruppen(zeilen, pendenzen = []) {
   const nach = new Map((Array.isArray(pendenzen) ? pendenzen : [...pendenzen.values()]).map((p) => [p.id, p]));
@@ -106,7 +106,7 @@ function extraGruppen(zeilen, pendenzen = []) {
     const schluessel = z.gruppe ? `g:${z.gruppe}` : projektId != null ? `p:${projektId}` : `t:${text.toLowerCase()}`;
     if (!gruppen.has(schluessel)) {
       const titel = z.gruppe ?? (p ? (p.uebergeordnete_pendenz_id ? (p.eltern_titel ?? p.titel) : p.titel) : text);
-      gruppen.set(schluessel, { schluessel, titel: titel || 'Arbeiten', minuten: 0, betrag: 0, ansaetze: new Set(), zeilen: [] });
+      gruppen.set(schluessel, { schluessel, projekt: !schluessel.startsWith('t:'), titel: titel || 'Arbeiten', minuten: 0, betrag: 0, ansaetze: new Set(), zeilen: [] });
     }
     const g = gruppen.get(schluessel);
     g.minuten += z.minuten;

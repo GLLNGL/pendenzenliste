@@ -68,3 +68,9 @@ test('nicht erledigte Teilaufgaben werden erkannt, Einzelpendenzen und Projekte 
   const eintraege = [e(1, '2026-12-01', 10, 1), e(2, '2026-12-01', 10, 2), e(3, '2026-12-01', 10, 3), e(4, '2026-12-01', 10, 4), e(5, '2026-12-01', 10, null)];
   assert.deepEqual(offeneTeilaufgabenEintraege(eintraege, pend), [2]);
 });
+
+test('projekt-Flag: Pendenz und Handgruppe = Projekt, Eintrag ohne Pendenz nicht', () => {
+  const d = rapportDaten([e(1, '2026-12-01', 10, 1), e(2, '2026-12-02', 10, null, { beschreibung: 'Lose Arbeit' }), e(3, '2026-12-03', 10, 3, { rapport_gruppe: 'Sammel' })]);
+  const g = extraGruppen(d.extra, pendenzen);
+  assert.deepEqual(g.map((x) => [x.titel, x.projekt]), [['Inkasso Obrist', true], ['Lose Arbeit', false], ['Sammel', true]]);
+});

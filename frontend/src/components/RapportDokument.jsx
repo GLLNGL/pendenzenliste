@@ -57,11 +57,13 @@ const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, manda
             <tbody>
               {gruppen.map((g) => {
                 const betragZelle = (x) => chf(x).replace('CHF ', '');
-                if (g.zeilen.length === 1) {
+                // Eintraege ohne Projekt/Pendenz und ohne Wiederholung: einzelne Zeile. Sonst immer:
+                // Projekt als Ueberschrift, die Taetigkeiten darunter als Zeilen.
+                if (!g.projekt && g.zeilen.length === 1) {
                   const z = g.zeilen[0];
                   return (
                     <tr key={g.schluessel}>
-                      <td>{formatiereDatum(z.datum)}</td><td>{g.titel === z.text || !z.text ? g.titel : `${g.titel}: ${z.text}`}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
+                      <td>{formatiereDatum(z.datum)}</td><td>{z.text || g.titel}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
                       <td className="od-zahl">{betragZelle(z.ansatz)}</td><td className="od-zahl">{betragZelle(z.betrag)}</td>
                     </tr>
                   );
