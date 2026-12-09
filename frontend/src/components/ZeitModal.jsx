@@ -13,7 +13,7 @@ import {
 import { chf } from '../lib/offerte.js';
 import { hintergrundSchliessen } from '../lib/modal.js';
 import useTimerSitzung from './useTimerSitzung.js';
-import { mitZusatz, uhrzeitKurz } from '../lib/timerSitzung.js';
+import { beschreibungMit, uhrzeitKurz } from '../lib/timerSitzung.js';
 
 const wert = (w) => (w == null ? '' : String(w));
 
@@ -60,7 +60,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
       intern: eintrag.art === 'intern', mandantId: wert(eintrag.mandant_id), leistungId: wert(eintrag.leistung_id),
       art: eintrag.art === 'intern' ? 'pauschal' : eintrag.art,
       stundenansatzChf: wert(eintrag.stundenansatz_chf ?? (eintrag.art === 'extra' ? ansatzFuer(leistungVon(eintrag.leistung_id), ansaetze) : '')),
-      beschreibung: laeuft ? mitZusatz(eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? '', sitzung?.zusatzText) : (eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? ''),
+      beschreibung: laeuft ? beschreibungMit(eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? '', sitzung?.fragmente) : (eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? ''),
       ansatzManuell: eintrag.stundenansatz_chf != null, teilen: true,
     };
   } else {
@@ -175,7 +175,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
                 await api.zeit.speichern(null, {
                   datum: f.datum, minuten: t.minuten, mandantId: t.mandantId, art: t.art, taetigkeitId: t.taetigkeitId,
                   beginn: new Date(t.start).toISOString(), startZeit: new Date(t.start).toISOString(), endeZeit: new Date(t.ende).toISOString(),
-                  beschreibung: t.taetigkeitName, quelle: 'timer', mitarbeiterId: eintrag?.mitarbeiter_id,
+                  beschreibung: t.fragmente?.length ? t.fragmente.join('; ') : t.taetigkeitName, quelle: 'timer', mitarbeiterId: eintrag?.mitarbeiter_id,
                 });
               } catch (err) {
                 fehlgeschlagen.push(`${t.mandantName}: ${err.message}`);

@@ -41,6 +41,47 @@ function kategorieVon(a, telefonMuster) {
   return null;
 }
 
+const ABACUS_MODULE = {
+  fibu: 'Finanzbuchhaltung', debi: 'Debitoren', kredi: 'Kreditoren', lohn: 'Lohn', ebanking: 'E-Banking',
+  mwst: 'MWST', abschluss: 'Jahresabschluss', anlagen: 'Anlagenbuchhaltung', reporting: 'Reporting',
+};
+
+/**
+ * Tätigkeitstext fuer den Detailrapport aus dem, was erkannt wurde: bearbeitete Dateien, Abacus-
+ * Module, E-Mails (Betreff), Telefonate. Nur Vorschlag -- der Text bleibt vor dem Speichern
+ * aenderbar. Bewusst kurz (hoechstens `max` Teile), damit er im Rapport lesbar bleibt.
+ * @param teile [{ a: aktivitaet, ms }] -- ms = Dauer im betrachteten Zeitraum
+ */
+function fragmenteVon(teile, telefonMuster = STANDARD_TELEFON_MUSTER, { max = 5, dateiMinMs = MIN, mailMinMs = 30 * 1000, telefonMinMs = 2 * MIN } = {}) {
+  const dateien = new Map();
+  const mails = new Map();
+  const module = new Map();
+  let telefon = 0;
+  const addiere = (map, k, ms) => map.set(k, (map.get(k) ?? 0) + ms);
+  for (const { a, ms } of teile) {
+    const kategorie = kategorieVon(a, telefonMuster);
+    if (kategorie === 'telefon') { telefon += ms; continue; }
+    if (a.mail_betreff && EMAIL_PROGRAMM.test(String(a.programm ?? ''))) addiere(mails, String(a.mail_betreff).trim(), ms);
+    else if (a.datei) addiere(dateien, String(a.datei).trim(), ms);
+    if (a.abacus_modul && ABACUS_MODULE[a.abacus_modul]) addiere(module, ABACUS_MODULE[a.abacus_modul], ms);
+  }
+  const oben = (map, minMs, n) => [...map.entries()].filter(([, ms]) => ms >= minMs).sort((x, y) => y[1] - x[1]).slice(0, n).map(([k]) => k);
+  const fragmente = [
+    ...oben(dateien, dateiMinMs, 3).map((d) => `${d} bearbeitet`),
+    ...(oben(module, dateiMinMs, 3).length ? [`Abacus: ${oben(module, dateiMinMs, 3).join(', ')}`] : []),
+    ...oben(mails, mailMinMs, 3).map((m) => `E-Mail «${m}»`),
+    ...(telefon >= telefonMinMs ? [`Telefonat (${Math.round(telefon / MIN)} Min.)`] : []),
+  ];
+  return fragmente.slice(0, max);
+}
+
+// "Lead: Teil; Teil; Teil" -- Lead = Titel der Pendenz bzw. bisheriger Text.
+function beschreibungMit(lead, fragmente) {
+  const l = String(lead ?? '').trim();
+  if (!fragmente?.length) return l;
+  return l ? `${l}: ${fragmente.join('; ')}` : fragmente.join('; ');
+}
+
 // Kurzer Text fuer ein abgespaltenes Stueck: aussagekraeftigstes Merkmal der laengsten Aktivitaet.
 function textVon(a) {
   const roh = a.datei || a.mail_betreff || a.seite || a.titel || '';
@@ -65,7 +106,7 @@ function sitzungAuswerten({
 }) {
   const gesamt = [[start, ende]];
   const leer = {
-    teile: [], hauptIntervalle: gesamt, hauptMinuten: minutenVon(gesamt), kategorien: [], zusatzText: '',
+    teile: [], hauptIntervalle: gesamt, hauptMinuten: minutenVon(gesamt), kategorien: [], zusatzText: '', fragmente: [],
   };
   if (!(ende > start)) return leer;
 
@@ -114,6 +155,7 @@ function sitzungAuswerten({
         ende: r.ende,
         minuten: Math.max(1, Math.round((r.ende - r.start) / MIN)),
         text: textVon(haupt.a),
+        fragmente: fragmenteVon(r.acts.map((x) => ({ a: x.a, ms: x.e - x.s })), telefonMuster),
       };
     });
 
@@ -138,7 +180,13 @@ function sitzungAuswerten({
     ? `davon ${kategorien.map((k) => `${k.label} ${k.minuten} Min.`).join(', ')}`
     : '';
 
-  return { teile, hauptIntervalle: rest, hauptMinuten, kategorien, zusatzText };
+  // Tätigkeitstext fuer den verbleibenden Teil (ohne abgespaltene Zeit).
+  const fragmente = fragmenteVon(
+    acts.map((x) => ({ a: x.a, ms: dauerMs(abziehen([[x.s, x.e]], fremdIntervalle)) })).filter((x) => x.ms > 0),
+    telefonMuster,
+  );
+
+  return { teile, hauptIntervalle: rest, hauptMinuten, kategorien, zusatzText, fragmente };
 }
 
 // Text mit Zusatz: "Pendenztitel (davon E-Mail 12 Min., Telefon 8 Min.)".
@@ -148,4 +196,4 @@ function mitZusatz(text, zusatzText) {
   return t ? `${t} (${zusatzText})` : zusatzText;
 }
 
-export { sitzungAuswerten, kategorieVon, mitZusatz, STANDARD_TELEFON_MUSTER };
+export { sitzungAuswerten, kategorieVon, mitZusatz, fragmenteVon, beschreibungMit, STANDARD_TELEFON_MUSTER };
