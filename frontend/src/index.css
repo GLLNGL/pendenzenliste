@@ -2195,6 +2195,9 @@ table.tabelle tr.klickbar { cursor: pointer; }
 .rapport-dokument .rd-uebersicht td { padding: 1px 6px; }
 .rapport-dokument .rd-summe { margin-top: 4px; }
 .rapport-dokument .rd-summe td.rd-betrag { width: 110px; }
+.rapport-dokument .rd-gruppe td { font-weight: 600; padding-top: 6px; border-top: 1px solid #d9dee6; }
+.rapport-dokument .rd-sub td { font-size: 0.9em; padding-top: 1px; padding-bottom: 1px; color: #333; }
+.rapport-dokument .rd-sub td:nth-child(2) { padding-left: 14px; }
 .rapport-dokument .rd-bemerkung { margin-top: 18px; white-space: pre-wrap; }
 .rapport-dokument .od-positionen th:nth-child(3), .rapport-dokument .od-positionen td:nth-child(3),
 .rapport-dokument .od-positionen th:nth-child(4), .rapport-dokument .od-positionen td:nth-child(4),
@@ -3441,3 +3444,6 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .erfassung-gespeichert { color: var(--erfolg, #2f855a); font-weight: 600; }
 .erfassung-beschreibung.ist-vorschlag { font-style: italic; color: var(--text-gedaempft, #6b7280); }
 .erfassung-beschreibung.ist-vorschlag:focus { font-style: normal; color: inherit; }
+
+.ra-zus { margin-right: 6px; vertical-align: middle; }
+.ra-zus-leiste { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--hintergrund-leicht, #f3f6fa); border-bottom: 1px solid var(--rand, #d9dee6); font-size: var(--fs-klein); }

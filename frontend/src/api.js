@@ -1328,6 +1328,13 @@ const api = {
       pruefeFehler(error);
       return data;
     },
+    // Eintraege im Detailrapport unter einem Titel zusammenfassen (titel null = aufloesen).
+    // Nur Zeit, die noch in keinem Rapport steckt.
+    rapportGruppeSetzen: async (ids, titel) => {
+      if (!ids.length) return;
+      const { error } = await supabase.from('zeiteintraege').update({ rapport_gruppe: textOderNull(titel) }).in('id', ids).is('rapport_id', null);
+      pruefeFehler(error);
+    },
     // Verrechnungsart eines Eintrags umstellen (Pauschal <-> Extra); bei Extra wird der Ansatz
     // aus Leistung bzw. Standardansatz neu bestimmt.
     artSetzen: async (e, art) => api.zeit.speichern(e.id, {

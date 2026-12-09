@@ -19,6 +19,7 @@ function rapportDaten(eintraege, { runden = 5, mwstPflichtig = true, mwstSatz = 
     const minuten = rundeMinuten(e.minuten, runden);
     return {
       id: e.id, datum: e.datum, text: e.beschreibung || e.pendenzen?.titel || '',
+      pendenzId: e.pendenz_id ?? null, gruppe: e.rapport_gruppe ?? null,
       leistung: e.leistungen?.name ?? '', person: e.mitarbeitende?.name ?? '', minuten,
       ansatz: e.art === 'extra' ? Number(e.stundenansatz_chf ?? 0) : null,
       betrag: e.art === 'extra' ? runden2((minuten / 60) * Number(e.stundenansatz_chf ?? 0)) : null,
@@ -59,10 +60,12 @@ function nachPendenz(eintraege, pendenzen = [], { runden = 5 } = {}) {
     if (e.minuten == null || e.art === 'intern') continue;
     const p = nach.get(e.pendenz_id);
     const projektId = p ? (p.uebergeordnete_pendenz_id ?? p.id) : null;
-    const schluessel = projektId ?? `ohne-${e.beschreibung || ''}`;
+    // Von Hand zusammengefasst (rapport_gruppe): eigene Gruppe mit diesem Titel, ueber Pendenzen hinweg.
+    const eigene = e.rapport_gruppe || null;
+    const schluessel = eigene ? `g:${eigene}` : (projektId ?? `ohne-${e.beschreibung || ''}`);
     if (!gruppen.has(schluessel)) {
-      const titel = p ? (p.uebergeordnete_pendenz_id ? (p.eltern_titel ?? p.titel) : p.titel) : (e.beschreibung || 'Ohne Pendenz');
-      gruppen.set(schluessel, { schluessel, pendenzId: projektId, titel, minuten: 0, betrag: 0, eintraege: [] });
+      const titel = eigene ?? (p ? (p.uebergeordnete_pendenz_id ? (p.eltern_titel ?? p.titel) : p.titel) : (e.beschreibung || 'Ohne Pendenz'));
+      gruppen.set(schluessel, { schluessel, pendenzId: eigene ? null : projektId, gruppe: eigene, titel, minuten: 0, betrag: 0, eintraege: [] });
     }
     const g = gruppen.get(schluessel);
     const minuten = rundeMinuten(e.minuten, runden);
@@ -85,6 +88,37 @@ function nachPendenz(eintraege, pendenzen = [], { runden = 5 } = {}) {
   }).sort((a, b) => (a.titel ?? '').localeCompare(b.titel ?? '', 'de-CH'));
 }
 
+/**
+ * Zusaetzliche Arbeiten fuer das Dokument gruppieren: eine Position pro Projekt/Pendenz (auch wenn an
+ * mehreren Tagen daran gearbeitet wurde), von Hand zusammengefasste Pendenzen (rapport_gruppe) als
+ * eine Position; Eintraege ohne Pendenz mit gleichem Text ebenfalls.
+ * @param zeilen rapportDaten(...).extra (id, datum, text, minuten, ansatz, betrag, pendenzId, gruppe)
+ * @param pendenzen Liste { id, titel, uebergeordnete_pendenz_id, eltern_titel }
+ * @returns [{ schluessel, titel, minuten, betrag, ansatz (null = verschiedene), zeilen }]
+ */
+function extraGruppen(zeilen, pendenzen = []) {
+  const nach = new Map((Array.isArray(pendenzen) ? pendenzen : [...pendenzen.values()]).map((p) => [p.id, p]));
+  const gruppen = new Map();
+  for (const z of zeilen) {
+    const p = z.pendenzId != null ? nach.get(z.pendenzId) : null;
+    const projektId = p ? (p.uebergeordnete_pendenz_id ?? p.id) : null;
+    const text = String(z.text ?? '').trim();
+    const schluessel = z.gruppe ? `g:${z.gruppe}` : projektId != null ? `p:${projektId}` : `t:${text.toLowerCase()}`;
+    if (!gruppen.has(schluessel)) {
+      const titel = z.gruppe ?? (p ? (p.uebergeordnete_pendenz_id ? (p.eltern_titel ?? p.titel) : p.titel) : text);
+      gruppen.set(schluessel, { schluessel, titel: titel || 'Arbeiten', minuten: 0, betrag: 0, ansaetze: new Set(), zeilen: [] });
+    }
+    const g = gruppen.get(schluessel);
+    g.minuten += z.minuten;
+    g.betrag = runden2(g.betrag + (z.betrag ?? 0));
+    g.ansaetze.add(z.ansatz);
+    g.zeilen.push(z);
+  }
+  return [...gruppen.values()]
+    .map(({ ansaetze, ...g }) => ({ ...g, ansatz: ansaetze.size === 1 ? [...ansaetze][0] : null }))
+    .sort((a, b) => (a.zeilen[0].datum < b.zeilen[0].datum ? -1 : a.zeilen[0].datum > b.zeilen[0].datum ? 1 : 0));
+}
+
 function naechsteRapportNummer(rapporte, jahr) {
   const praefix = `R-${jahr}-`;
   const hoechste = rapporte.reduce((max, r) => {
@@ -100,4 +134,4 @@ function stundenText(minuten) {
   return `${Math.floor(minuten / 60)}:${String(minuten % 60).padStart(2, '0')} h`;
 }
 
-export { rundeMinuten, rapportDaten, nachPendenz, naechsteRapportNummer, stundenText };
+export { rundeMinuten, rapportDaten, nachPendenz, extraGruppen, naechsteRapportNummer, stundenText };

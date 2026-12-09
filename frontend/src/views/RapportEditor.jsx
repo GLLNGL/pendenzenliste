@@ -78,6 +78,7 @@ export default function RapportEditor() {
   const [offenePendenz, setOffenePendenz] = useState(null);
   const [zeitOffen, setZeitOffen] = useState(null);
   const [aufgeklappt, setAufgeklappt] = useState(new Set());
+  const [zusammen, setZusammen] = useState(new Set()); // Positionen, die zusammengefasst werden sollen
   const [ladeZaehler, setLadeZaehler] = useState(0);
   const neuLaden = useCallback(() => setLadeZaehler((z) => z + 1), []);
 
@@ -211,6 +212,23 @@ export default function RapportEditor() {
     meldeZeitAenderung();
     neuLaden();
   });
+  function zusammenUmschalten(schluessel) {
+    setZusammen((alt) => { const n = new Set(alt); if (n.has(schluessel)) n.delete(schluessel); else n.add(schluessel); return n; });
+  }
+  const zusammenfassen = () => aktion('gruppe', async () => {
+    const gewaehlt = gruppen.filter((g) => zusammen.has(g.schluessel));
+    if (gewaehlt.length < 2) return;
+    const titel = window.prompt('Titel der zusammengefassten Position im Rapport:', gewaehlt.find((g) => g.gruppe)?.gruppe ?? gewaehlt[0].titel);
+    if (!titel?.trim()) return;
+    await api.zeit.rapportGruppeSetzen(gewaehlt.flatMap((g) => g.eintraege.map((e) => e.id)), titel.trim());
+    setZusammen(new Set());
+    neuLaden();
+  });
+  const gruppeAufloesen = (g) => aktion('gruppe', async () => {
+    await api.zeit.rapportGruppeSetzen(g.eintraege.map((e) => e.id), null);
+    neuLaden();
+  });
+
   function gruppeUmschalten(g, drin) {
     setAusgeschlossen((alt) => { const n = new Set(alt); for (const e of g.eintraege) { if (drin) n.delete(e.id); else n.add(e.id); } return n; });
   }
@@ -291,6 +309,13 @@ export default function RapportEditor() {
               {neu ? '① ' : ''}Arbeiten ({gruppen.length} {gruppen.length === 1 ? 'Pendenz' : 'Pendenzen'})
               <span className="pauschalen-zusatz"> · Titel öffnet die Pendenz · ▸ zeigt die einzelnen Zeiten{neu ? ' · Häkchen = in diesem Rapport' : ''}</span>
             </div>
+            {neu && zusammen.size > 0 && (
+              <div className="ra-zus-leiste">
+                <span>{zusammen.size} {zusammen.size === 1 ? 'Position' : 'Positionen'} markiert</span>
+                <button type="button" className="btn btn-primary btn-klein" onClick={zusammenfassen} disabled={zusammen.size < 2 || !!beschaeftigt}>Zu einer Position zusammenfassen…</button>
+                <button type="button" className="btn btn-klein" onClick={() => setZusammen(new Set())}>Abbrechen</button>
+              </div>
+            )}
             <table className="tabelle ra-arbeiten">
               <tbody>
                 {gruppen.map((g) => {
@@ -301,11 +326,13 @@ export default function RapportEditor() {
                       <tr className={`ra-gruppe ${drin ? '' : 'ausgeschlossen'}`}>
                         {neu && <td className="ra-check"><input type="checkbox" checked={drin} onChange={(e) => gruppeUmschalten(g, e.target.checked)} aria-label="Im Rapport" /></td>}
                         <td className="ra-titel">
+                          {neu && <input type="checkbox" className="ra-zus" checked={zusammen.has(g.schluessel)} onChange={() => zusammenUmschalten(g.schluessel)} title="Zum Zusammenfassen markieren" aria-label="Zum Zusammenfassen markieren" />}
                           <button type="button" className="ra-pfeil" onClick={() => aufklappen(g.schluessel)} aria-label="Zeiten anzeigen">{offen ? '▾' : '▸'}</button>
                           {g.pendenzId
                             ? <button type="button" className="link-knopf ra-pendenz" onClick={() => pendenzOeffnen(g.pendenzId)} title="Pendenz öffnen">{g.titel}</button>
                             : <span>{g.titel}</span>}
                           <span className="text-gedaempft"> · {g.eintraege.length} {g.eintraege.length === 1 ? 'Eintrag' : 'Einträge'}</span>
+                          {neu && g.gruppe && <> <span className="text-gedaempft">· zusammengefasst</span> <button type="button" className="link-knopf" onClick={() => gruppeAufloesen(g)} disabled={!!beschaeftigt}>auflösen</button></>}
                         </td>
                         <td className="zahl ra-zeit">{stundenText(g.minuten)}</td>
                         <td className="ra-art">
@@ -463,7 +490,7 @@ export default function RapportEditor() {
             </div>
           )}
           <div className={`rapport-vorschau-skala ${vorschau === 'rapport' ? 'druck-ziel' : 're-versteckt'}`}>
-            <RapportDokument ref={dokumentRef} kopf={kopf} daten={daten} mandant={mandant} bearbeiter={bearbeiter} firma={firma} texte={texte} />
+            <RapportDokument ref={dokumentRef} kopf={kopf} daten={daten} mandant={mandant} bearbeiter={bearbeiter} firma={firma} texte={texte} pendenzen={pendenzInfo} />
           </div>
           {!neu && rk && daten.summen.betragExtra > 0 && (
             <div className={`rapport-vorschau-skala ${vorschau === 'rechnung' ? 'druck-ziel' : 're-versteckt'}`}>

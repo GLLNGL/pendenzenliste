@@ -1,18 +1,21 @@
 import { forwardRef } from 'react';
 import { formatiereDatum } from '../format.js';
 import { chf } from '../lib/offerte.js';
-import { stundenText } from '../lib/rapport.js';
+import { stundenText, extraGruppen } from '../lib/rapport.js';
+import { Fragment } from 'react';
 
 const LOGO = `${import.meta.env.BASE_URL}logo-est-controlling.png`;
 
 // Detailrapport als A4-Seite(n), im gleichen Erscheinungsbild wie die Offerte. Vorschau, Druck
 // und PDF verwenden dieses Dokument.
-const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, mandant, bearbeiter, firma, texte }, ref) {
+const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, mandant, bearbeiter, firma, texte, pendenzen = [] }, ref) {
   const absender = [firma.firma, firma.strasse, firma.plzOrt].filter(Boolean).join('  •  ');
   const plzOrt = [mandant?.plz, mandant?.ort].filter(Boolean).join(' ');
   // Nur die zusaetzlichen Arbeiten (Extra) gehen an den Kunden. Pauschal-Zeit dient intern der
   // Plausibilisierung und steht im Editor, nicht im Dokument.
   const { extra, summen } = daten;
+  // Eine Position pro Projekt/Pendenz, darunter die einzelnen Schritte (auch ueber mehrere Tage).
+  const gruppen = extraGruppen(extra, pendenzen);
 
   return (
     <div className="offerte-dokument rapport-dokument" ref={ref}>
@@ -52,12 +55,32 @@ const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, manda
           <table className="od-positionen rd-tabelle">
             <thead><tr><th className="rd-datum">Datum</th><th>Tätigkeit</th><th className="od-zahl rd-zeit">Zeit</th><th className="od-zahl rd-ansatz">Ansatz CHF</th><th className="od-zahl rd-betrag">Betrag CHF</th></tr></thead>
             <tbody>
-              {extra.map((z) => (
-                <tr key={z.id}>
-                  <td>{formatiereDatum(z.datum)}</td><td>{z.text}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
-                  <td className="od-zahl">{chf(z.ansatz).replace('CHF ', '')}</td><td className="od-zahl">{chf(z.betrag).replace('CHF ', '')}</td>
-                </tr>
-              ))}
+              {gruppen.map((g) => {
+                const betragZelle = (x) => chf(x).replace('CHF ', '');
+                if (g.zeilen.length === 1) {
+                  const z = g.zeilen[0];
+                  return (
+                    <tr key={g.schluessel}>
+                      <td>{formatiereDatum(z.datum)}</td><td>{g.titel === z.text || !z.text ? g.titel : `${g.titel}: ${z.text}`}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
+                      <td className="od-zahl">{betragZelle(z.ansatz)}</td><td className="od-zahl">{betragZelle(z.betrag)}</td>
+                    </tr>
+                  );
+                }
+                return (
+                  <Fragment key={g.schluessel}>
+                    <tr className="rd-gruppe">
+                      <td></td><td>{g.titel}</td><td className="od-zahl">{stundenText(g.minuten)}</td>
+                      <td className="od-zahl">{g.ansatz != null ? betragZelle(g.ansatz) : ''}</td><td className="od-zahl">{betragZelle(g.betrag)}</td>
+                    </tr>
+                    {g.zeilen.map((z) => (
+                      <tr key={z.id} className="rd-sub">
+                        <td>{formatiereDatum(z.datum)}</td><td>{z.text}</td><td className="od-zahl">{stundenText(z.minuten)}</td>
+                        <td className="od-zahl">{g.ansatz == null ? betragZelle(z.ansatz) : ''}</td><td className="od-zahl">{g.ansatz == null ? betragZelle(z.betrag) : ''}</td>
+                      </tr>
+                    ))}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
           <table className="od-totale rd-summe">

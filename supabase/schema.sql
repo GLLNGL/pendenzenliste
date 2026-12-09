@@ -1753,3 +1753,6 @@ create policy team_voller_zugriff on public.kostensaetze
 drop policy if exists team_voller_zugriff on public.mandant_kosten;
 create policy team_voller_zugriff on public.mandant_kosten
   for all using (auth.uid() is not null) with check (auth.uid() is not null);
+-- Detailrapport: Zeiteintraege von Hand unter einem Titel zusammenfassen (Position im Rapport).
+-- Mehrfach ausfuehrbar.
+alter table public.zeiteintraege add column if not exists rapport_gruppe text;
