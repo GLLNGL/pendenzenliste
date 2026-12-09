@@ -118,18 +118,41 @@ function csvAuszugLesen(zeilen) {
   const sBetrag = finde(/^betrag|amount|einzelbetrag/i);
   const sTexte = kopf.map((k, i) => (/beschreibung|text|mitteilung|zahlungsgrund|details|auftraggeber|empf/i.test(k) ? i : -1)).filter((i) => i >= 0);
   const sRef = finde(/referenz|reference/i);
-  const buchungen = [];
+  const sTx = finde(/transaktions-?nr/i);
+  const textVon = (z) => sTexte.map((i) => String(z[i] ?? '').trim()).filter(Boolean).join(' · ');
+  // Zeilen gruppieren: E-Banking-Exporte (z.B. Sammelgutschriften, QR-Zahlungen) schreiben die Referenz
+  // und den Einzelbetrag in Folgezeilen OHNE Datum, die dieselbe Transaktions-Nr. wie die Hauptzeile tragen.
+  const gruppen = [];
   for (const z of zeilen.slice(kopfIndex + 1)) {
     const datum = datumErkennen(z[sDatum]) ?? (sValuta >= 0 ? datumErkennen(z[sValuta]) : null);
-    if (!datum) continue;
+    if (datum) { gruppen.push({ kopf: z, datum, subs: [] }); continue; }
+    const letzte = gruppen[gruppen.length - 1];
+    const gleicheTx = sTx < 0 || String(z[sTx] ?? '').trim() === String(letzte?.kopf[sTx] ?? '').trim();
+    if (letzte && sBetrag >= 0 && zahl(z[sBetrag]) != null && gleicheTx) letzte.subs.push(z);
+  }
+  const buchungen = [];
+  for (const { kopf: z, datum, subs } of gruppen) {
     let betrag = null;
     let richtung = null;
     if (sGut >= 0 && zahl(z[sGut])) { betrag = Math.abs(zahl(z[sGut])); richtung = 'gutschrift'; }
     else if (sBel >= 0 && zahl(z[sBel])) { betrag = Math.abs(zahl(z[sBel])); richtung = 'belastung'; }
     else if (sBetrag >= 0 && zahl(z[sBetrag]) != null) { const b = zahl(z[sBetrag]); betrag = Math.abs(b); richtung = b >= 0 ? 'gutschrift' : 'belastung'; }
+    const kopfText = textVon(z);
+    const teile = subs.filter((u) => zahl(u[sBetrag]));
+    if (teile.length) {
+      // Jede Einzelbuchung fuer sich, mit eigenem Betrag und eigener Referenz.
+      for (const u of teile) {
+        const b = zahl(u[sBetrag]);
+        const t = [textVon(u), kopfText].filter(Boolean).join(' · ');
+        buchungen.push({
+          datum, richtung: b >= 0 ? 'gutschrift' : 'belastung', waehrung: 'CHF', betrag: Math.abs(b), gegenpartei: '',
+          referenz: (sRef >= 0 ? String(u[sRef] ?? '').replace(/\s+/g, '') : '') || referenzAusText(textVon(u)) || referenzAusText(t) || '', text: t,
+        });
+      }
+      continue;
+    }
     if (!betrag) continue;
-    const t = sTexte.map((i) => String(z[i] ?? '').trim()).filter(Boolean).join(' · ');
-    buchungen.push({ datum, richtung, waehrung: 'CHF', betrag, gegenpartei: '', referenz: (sRef >= 0 ? String(z[sRef] ?? '').replace(/\s+/g, '') : '') || referenzAusText(t) || '', text: t });
+    buchungen.push({ datum, richtung, waehrung: 'CHF', betrag, gegenpartei: '', referenz: (sRef >= 0 ? String(z[sRef] ?? '').replace(/\s+/g, '') : '') || referenzAusText(kopfText) || '', text: kopfText });
   }
   return { buchungen, schlusssaldo: null };
 }

@@ -122,3 +122,21 @@ test('referenzNorm / referenzAusText', () => {
   assert.equal(referenzAusText('Zahlung Ref 21 00000 00003 13947 14300 09017 danke'), QRR);
   assert.equal(referenzAusText('Rechnung 105'), null);
 });
+
+test('CSV: Referenz und Einzelbetrag stehen in Folgezeilen ohne Datum (gleiche Transaktions-Nr.)', async () => {
+  const { qrReferenz } = await import('../src/lib/qrrechnung.js');
+  const ref = qrReferenz('7', '12');
+  const csv = [
+    'Abschlussdatum;Buchungsdatum;Valutadatum;Währung;Belastung;Gutschrift;Einzelbetrag;Transaktions-Nr.;Beschreibung1;Beschreibung2',
+    '2026-11-27;2026-11-27;2026-11-27;CHF;;534.55;;TX1;Gutschrift QR-Referenz;CH0000000000000000000',
+    `;;;CHF;;;534.55;TX1;QRR: ${ref};Zahlungsgrund: Test`,
+    '2026-11-26;2026-11-26;2026-11-26;CHF;;100.00;;TX2;Gutschrift ohne Details;',
+  ].join('\n');
+  const { buchungen } = csvAuszugLesen(csvZerlegen(csv));
+  assert.equal(buchungen.length, 2);
+  assert.equal(buchungen[0].betrag, 534.55);
+  assert.equal(buchungen[0].referenz, ref);
+  assert.equal(buchungen[1].referenz, '');
+  const treffer = abgleichen(buchungen, [{ id: 1, partner: 'X', rechnungsnummer: '12', betrag: 534.55, zahlungsreferenz: ref }]);
+  assert.equal(treffer.find((t) => t.beleg)?.grund, 'QR-Referenz');
+});
