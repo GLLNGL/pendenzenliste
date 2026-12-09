@@ -63,6 +63,7 @@ export default function RapportEditor() {
   const [buchEinst, setBuchEinst] = useState({});
   const [rechnungKopf, setRechnungKopf] = useState(null); // { nummer, datum, fristTage }
   const [vorschau, setVorschau] = useState('rapport');
+  const [positionsTexte, setPositionsTexte] = useState({});
 
   const [kopf, setKopf] = useState(null);
   const [zeitraumArt, setZeitraumArt] = useState(suchParameter.get('von') ? 'frei' : 'vormonat');
@@ -177,7 +178,8 @@ export default function RapportEditor() {
     iban: rechnungIban, kreditor, debitor: debitorAdr, betrag: daten.summen.total,
     referenz: rechnungBeleg?.zahlungsreferenz || referenzRoh, mitteilung: `Rechnung ${rk.nummer}`,
   }) : null;
-  const positionen = rechnungsPositionen(daten, kopf.nummer, zeitraumText);
+  const positionenBasis = rechnungsPositionen(daten, kopf.nummer, zeitraumText);
+  const positionen = positionenBasis.map((p, i) => (positionsTexte[i] != null ? { ...p, text: positionsTexte[i] } : p));
   const rechnungDatei = rk && mandant ? belegDateiname({ rechnungsdatum: rk.datum, partner: mandant.name, rechnungsnummer: rk.nummer }, 'Rechnung.pdf') : 'Rechnung.pdf';
 
   function aendern(feld, wert) { setKopf((k) => ({ ...k, [feld]: wert })); }
@@ -206,6 +208,16 @@ export default function RapportEditor() {
     setKopf((k) => ({ ...k, rechnung_nr: rk.nummer }));
     setDebitoren((alt) => [...alt, beleg]);
     setMeldung(`Rechnung ${rk.nummer} erstellt${ablagePfad ? ` und abgelegt: ${ablagePfad}` : ' (heruntergeladen)'} – steht unter Debitoren.`);
+  });
+
+  const rechnungZuruecknehmen = () => aktion('rechnung-zurueck', async () => {
+    if (rechnungBeleg.bezahlt_am) throw new Error('Die Rechnung ist bereits bezahlt und kann nicht zurückgenommen werden.');
+    if (!window.confirm(`Rechnung ${rechnungBeleg.rechnungsnummer} zurücknehmen? Sie wird aus den Debitoren gelöscht und kann danach korrigiert und neu erstellt werden.`)) return;
+    await api.belege.loeschen(rechnungBeleg.id);
+    await api.rapporte.aktualisieren(kopf.id, { rechnung_nr: null });
+    setKopf((k) => ({ ...k, rechnung_nr: null }));
+    setDebitoren((alt) => alt.filter((d) => d.id !== rechnungBeleg.id));
+    setMeldung('Rechnung zurückgenommen – du kannst sie unten korrigieren und neu erstellen.');
   });
 
   const ibanSpeichern = (wert) => aktion('iban', async () => {
@@ -302,7 +314,7 @@ export default function RapportEditor() {
           ) : (
             <>
               <button type="button" className="btn btn-primary" onClick={() => setMailOffen(true)} disabled={!!beschaeftigt}>{rechnungBeleg ? 'Rechnung + Rapport senden' : 'Per E-Mail senden'}</button>
-              <button type="button" className="btn btn-gefahr" onClick={stornieren} disabled={!!beschaeftigt}>Stornieren</button>
+              <button type="button" className="btn btn-gefahr" onClick={stornieren} disabled={!!beschaeftigt}>Rapport stornieren (zum Korrigieren)</button>
             </>
           )}
         </span>
@@ -375,6 +387,7 @@ export default function RapportEditor() {
                   <>
                     <div className="hinweis-erfolg">Rechnung {rechnungBeleg.rechnungsnummer} vom {formatiereDatum(rechnungBeleg.rechnungsdatum)} · {chf(rechnungBeleg.betrag)} · fällig {formatiereDatum(rechnungBeleg.faelligkeit)}{rechnungBeleg.bezahlt_am ? ` · bezahlt am ${formatiereDatum(rechnungBeleg.bezahlt_am)}` : ''}{rechnungBeleg.versendet_am ? ` · versendet ${formatiereDatum(rechnungBeleg.versendet_am.slice(0, 10))}` : ''}</div>
                     <p className="feld-hinweis">Steht unter Buchhaltung › Debitoren; der Zahlungseingang wird beim Kontoauszug über die Referenz erkannt.</p>
+                    {!rechnungBeleg.bezahlt_am && <button type="button" className="btn-klein" onClick={rechnungZuruecknehmen} disabled={!!beschaeftigt}>Rechnung zurücknehmen (zum Korrigieren)</button>}
                   </>
                 ) : (
                   <>
@@ -383,6 +396,13 @@ export default function RapportEditor() {
                       <div className="feld"><label htmlFor="re-datum">Datum</label><input id="re-datum" type="date" value={rk.datum} onChange={(e) => setRechnungKopf((r) => ({ ...r, datum: e.target.value }))} /></div>
                       <div className="feld"><label htmlFor="re-frist">Zahlbar innert</label><select id="re-frist" value={rk.fristTage} onChange={(e) => setRechnungKopf((r) => ({ ...r, fristTage: Number(e.target.value) }))}>{[10, 20, 30].map((t) => <option key={t} value={t}>{t} Tagen</option>)}</select></div>
                     </div>
+                    {positionenBasis.map((p, i) => (
+                      <div className="feld" key={i}>
+                        <label htmlFor={`re-pos-${i}`}>Rechnungszeile {i + 1} ({p.stunden.toFixed(2)} h × {p.ansatz}) – Text</label>
+                        <input id={`re-pos-${i}`} value={positionen[i].text} onChange={(e) => setPositionsTexte((t) => ({ ...t, [i]: e.target.value }))} />
+                      </div>
+                    ))}
+                    <p className="feld-hinweis">Falsche Stunden oder Beträge? Rapport über «Stornieren» wieder öffnen, Zeit korrigieren und neu abschliessen.</p>
                     <div className="feld">
                       <label htmlFor="re-iban">QR-IBAN (bzw. IBAN) für Rechnungen</label>
                       <input id="re-iban" defaultValue={rechnungIban} placeholder="CH44 3000 0…" onBlur={(e) => { if (e.target.value.replace(/\s+/g, '').toUpperCase() !== rechnungIban) ibanSpeichern(e.target.value); }} />
