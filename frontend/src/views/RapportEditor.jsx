@@ -536,7 +536,7 @@ export default function RapportEditor() {
           mandanten={mandanten}
           mitarbeitende={mitarbeitende}
           onSchliessen={() => { setOffenePendenz(null); neuLaden(); }}
-          onGespeichert={() => neuLaden()}
+          onGespeichert={() => { setOffenePendenz(null); neuLaden(); }}
           onGeloescht={() => { setOffenePendenz(null); neuLaden(); }}
         />,
         document.body,

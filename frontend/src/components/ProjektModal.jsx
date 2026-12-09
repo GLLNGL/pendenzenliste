@@ -238,6 +238,7 @@ export default function ProjektModal({ pendenz, mandanten, mitarbeitende = [], v
         }
       }
       onGespeichert?.(projekt);
+      setSpeichert(false); // bleibt das Fenster offen, ist der Knopf wieder frei
     } catch (err) {
       setFehler(err.message);
       setSpeichert(false);

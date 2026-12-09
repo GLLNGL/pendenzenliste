@@ -33,12 +33,22 @@ import ControllingDashboard from './views/erfassung/ControllingDashboard.jsx';
 import SchnellErfassung from './views/erfassung/SchnellErfassung.jsx';
 import { RueckkehrDialog, MandantDialog } from './views/erfassung/ErfassungDialoge.jsx';
 import { useIstHandy } from './hooks.js';
+import ToastHost from './components/ToastHost.jsx';
 
 // Kleine Fenster der Hintergrund-Erfassung (vom lokalen Dienst geoeffnet): ohne Navigation und
 // auch bei schmaler Fensterbreite nicht als Handy-Ansicht.
 const DIALOG_PFADE = ['/erfassung/rueckkehr', '/erfassung/schnell', '/erfassung/mandant'];
 
 export default function App() {
+  return (
+    <>
+      <AppInhalt />
+      <ToastHost />
+    </>
+  );
+}
+
+function AppInhalt() {
   const istHandy = useIstHandy();
   const { pathname } = useLocation();
   if (DIALOG_PFADE.includes(pathname)) {

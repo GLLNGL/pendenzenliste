@@ -410,6 +410,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
         : await api.pendenzen.erstellen(payload);
       meldeAenderung();
       onGespeichert(ergebnis);
+      setSpeichertGerade(false); // bleibt das Fenster offen, ist der Knopf wieder frei
     } catch (err) {
       setFehler(err.message);
       setSpeichertGerade(false);

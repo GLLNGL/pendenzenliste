@@ -3451,3 +3451,10 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .pendenz-zeit-zeile .pendenz-zeit-text { grid-column: 1 / -1; text-align: left; font-size: var(--fs-klein); white-space: normal; }
 .pendenz-zeit-text-label { color: var(--text-muted); }
 .pendenz-zeit-text-intern { color: var(--text-muted); }
+
+/* Kurze Bestaetigung nach Speichern/Loeschen/Versand (components/ToastHost.jsx) */
+.toast-host { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; background: var(--success, #1a7f4b); color: #fff; font-size: var(--fs-text, 14px); font-weight: var(--fw-mittel, 500); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); animation: toast-ein 0.18s ease-out; }
+.toast-fehler { background: var(--danger, #b42318); }
+.toast-icon { font-weight: 700; }
+@keyframes toast-ein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
