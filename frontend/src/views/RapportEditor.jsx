@@ -317,95 +317,6 @@ export default function RapportEditor() {
       {meldung && <div className="hinweis-erfolg">{meldung}</div>}
       {kopf.versendet_am && <div className="offert-hinweis">Versendet am {formatiereDatum(kopf.versendet_am.slice(0, 10))} an {kopf.versendet_an}.</div>}
 
-          <div className="karte offert-karte ra-arbeiten-karte">
-            <div className="karte-kopf">
-              {neu ? '① ' : ''}Arbeiten ({gruppen.length} {gruppen.length === 1 ? 'Pendenz' : 'Pendenzen'})
-              <span className="pauschalen-zusatz"> · Titel öffnet die Pendenz · ▸ zeigt die einzelnen Zeiten{neu ? ' · Häkchen = in diesem Rapport' : ''}</span>
-            </div>
-            {neu && offeneTeilaufgaben > 0 && (
-              <div className="ra-zus-leiste">
-                <span>{offeneTeilaufgaben} {offeneTeilaufgaben === 1 ? 'Eintrag' : 'Einträge'} von noch nicht erledigten Teilaufgaben {offeneTeilaufgaben === 1 ? 'ist' : 'sind'} nicht im Rapport – Häkchen setzen, um {offeneTeilaufgaben === 1 ? 'ihn' : 'sie'} doch aufzunehmen.</span>
-              </div>
-            )}
-            {neu && zusammen.size > 0 && (
-              <div className="ra-zus-leiste">
-                <span>{zusammen.size} {zusammen.size === 1 ? 'Position' : 'Positionen'} markiert</span>
-                <button type="button" className="btn btn-primary btn-klein" onClick={zusammenfassen} disabled={zusammen.size < 2 || !!beschaeftigt}>Zu einer Position zusammenfassen…</button>
-                <button type="button" className="btn btn-klein" onClick={() => setZusammen(new Set())}>Abbrechen</button>
-              </div>
-            )}
-            <table className="tabelle ra-arbeiten">
-              <tbody>
-                {gruppen.map((g) => {
-                  const drin = g.eintraege.some((e) => !ausgeschlossen.has(e.id));
-                  const offen = aufgeklappt.has(g.schluessel);
-                  return (
-                    <FragmentGruppe key={g.schluessel}>
-                      <tr className={`ra-gruppe ${drin ? '' : 'ausgeschlossen'}`}>
-                        {neu && <td className="ra-check"><input type="checkbox" checked={drin} onChange={(e) => gruppeUmschalten(g, e.target.checked)} aria-label="Im Rapport" /></td>}
-                        <td className="ra-titel">
-                          {neu && <input type="checkbox" className="ra-zus" checked={zusammen.has(g.schluessel)} onChange={() => zusammenUmschalten(g.schluessel)} title="Zum Zusammenfassen markieren" aria-label="Zum Zusammenfassen markieren" />}
-                          <button type="button" className="ra-pfeil" onClick={() => aufklappen(g.schluessel)} aria-label="Zeiten anzeigen">{offen ? '▾' : '▸'}</button>
-                          {g.pendenzId
-                            ? <button type="button" className="link-knopf ra-pendenz" onClick={() => pendenzOeffnen(g.pendenzId)} title="Pendenz öffnen">{g.titel}</button>
-                            : <span>{g.titel}</span>}
-                          <span className="text-gedaempft"> · {g.eintraege.length} {g.eintraege.length === 1 ? 'Eintrag' : 'Einträge'}</span>
-                          {neu && g.gruppe && <> <span className="text-gedaempft">· zusammengefasst</span> <button type="button" className="link-knopf" onClick={() => gruppeAufloesen(g)} disabled={!!beschaeftigt}>auflösen</button></>}
-                        </td>
-                        <td className="zahl ra-zeit">{stundenText(g.minuten)}</td>
-                        <td className="ra-art">
-                          {neu ? (
-                            <span className="ra-umschalter" role="group" aria-label="Verrechnung">
-                              {['pauschal', 'extra'].map((a) => (
-                                <button key={a} type="button" className={g.art === a ? 'aktiv' : ''} disabled={!!beschaeftigt} onClick={() => g.art !== a && gruppeArtSetzen(g, a)}>
-                                  {a === 'pauschal' ? 'Pauschal' : 'Extra'}
-                                </button>
-                              ))}
-                            </span>
-                          ) : <span className={`zeit-art zeit-art-${g.art === 'gemischt' ? 'pauschal' : g.art}`}>{g.art === 'gemischt' ? 'gemischt' : artLabel(g.art)}</span>}
-                          {neu && g.art === 'gemischt' && <div className="text-gedaempft ra-gemischt">gemischt – Klick vereinheitlicht</div>}
-                        </td>
-                        <td className="zahl ra-betrag">{g.betrag ? chf(g.betrag).replace('CHF ', '') : ''}</td>
-                      </tr>
-                      {!offen && g.schritte.map((s) => (
-                        <tr key={`s${s.id}`} className={`ra-schritt ${drin ? '' : 'ausgeschlossen'}`}>
-                          {neu && <td className="ra-check" />}
-                          <td className="ra-titel">
-                            <span className={`ra-schritt-haken ${s.status === 'Erledigt' ? 'erledigt' : ''}`} aria-hidden="true">{s.status === 'Erledigt' ? '✓' : '○'}</span>
-                            <button type="button" className="link-knopf ra-eintrag-knopf" onClick={() => pendenzOeffnen(s.id)} title="Teilaufgabe öffnen">{s.titel}</button>
-                            <span className="text-gedaempft"> · {s.status === 'Erledigt' ? 'erledigt' : (s.status ?? 'offen').toLowerCase()}</span>
-                          </td>
-                          <td className="zahl">{stundenText(s.minuten)}</td>
-                          <td /><td />
-                        </tr>
-                      ))}
-                      {offen && g.eintraege.map((e) => (
-                        <tr key={e.id} className={`ra-eintrag ${ausgeschlossen.has(e.id) ? 'ausgeschlossen' : ''}`}>
-                          {neu && <td className="ra-check"><input type="checkbox" checked={!ausgeschlossen.has(e.id)} onChange={() => umschalten(e.id)} aria-label="Eintrag im Rapport" /></td>}
-                          <td className="ra-titel">
-                            <button type="button" className="link-knopf ra-eintrag-knopf" onClick={() => setZeitOffen(e)} disabled={!neu && !!e.rapport_id} title={neu ? 'Zeit korrigieren' : undefined}>
-                              {formatiereDatum(e.datum)} · {e.schrittTitel || e.beschreibung || e.pendenzen?.titel || '–'}{e.mitarbeitende?.name ? ` · ${e.mitarbeitende.name}` : ''}
-                            </button>
-                          </td>
-                          <td className="zahl">{formatiereDauer(e.minuten)}</td>
-                          <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>
-                          <td className="zahl">{e.art === 'extra' ? chf((e.minuten / 60) * Number(e.stundenansatz_chf ?? 0)).replace('CHF ', '') : ''}</td>
-                        </tr>
-                      ))}
-                    </FragmentGruppe>
-                  );
-                })}
-                {gruppen.length === 0 && <tr><td className="leer-hinweis">{mandant ? 'Keine offene Zeit in diesem Zeitraum.' : 'Zuerst einen Mandanten wählen.'}</td></tr>}
-              </tbody>
-            </table>
-            {neu && gruppen.length > 0 && (
-              <div className="ra-weiter">
-                <span>{stundenText(daten.summen.minutenPauschal)} Pauschal · {stundenText(daten.summen.minutenExtra)} Extra = <strong>{chf(daten.summen.total)}</strong> zu verrechnen</span>
-                <button type="button" className="btn btn-primary" onClick={abschliessen} disabled={!mandant || daten.ids.length === 0 || !!beschaeftigt}>② Rapport abschliessen →</button>
-              </div>
-            )}
-          </div>
-
       <div className="offert-arbeitsbereich">
         <div className="offert-formular">
           <div className="karte offert-karte">
@@ -529,6 +440,95 @@ export default function RapportEditor() {
           )}
         </div>
       </div>
+
+          <div className="karte offert-karte ra-arbeiten-karte">
+            <div className="karte-kopf">
+              {neu ? '① ' : ''}Arbeiten ({gruppen.length} {gruppen.length === 1 ? 'Pendenz' : 'Pendenzen'})
+              <span className="pauschalen-zusatz"> · Titel öffnet die Pendenz · ▸ zeigt die einzelnen Zeiten{neu ? ' · Häkchen = in diesem Rapport' : ''}</span>
+            </div>
+            {neu && offeneTeilaufgaben > 0 && (
+              <div className="ra-zus-leiste">
+                <span>{offeneTeilaufgaben} {offeneTeilaufgaben === 1 ? 'Eintrag' : 'Einträge'} von noch nicht erledigten Teilaufgaben {offeneTeilaufgaben === 1 ? 'ist' : 'sind'} nicht im Rapport – Häkchen setzen, um {offeneTeilaufgaben === 1 ? 'ihn' : 'sie'} doch aufzunehmen.</span>
+              </div>
+            )}
+            {neu && zusammen.size > 0 && (
+              <div className="ra-zus-leiste">
+                <span>{zusammen.size} {zusammen.size === 1 ? 'Position' : 'Positionen'} markiert</span>
+                <button type="button" className="btn btn-primary btn-klein" onClick={zusammenfassen} disabled={zusammen.size < 2 || !!beschaeftigt}>Zu einer Position zusammenfassen…</button>
+                <button type="button" className="btn btn-klein" onClick={() => setZusammen(new Set())}>Abbrechen</button>
+              </div>
+            )}
+            <table className="tabelle ra-arbeiten">
+              <tbody>
+                {gruppen.map((g) => {
+                  const drin = g.eintraege.some((e) => !ausgeschlossen.has(e.id));
+                  const offen = aufgeklappt.has(g.schluessel);
+                  return (
+                    <FragmentGruppe key={g.schluessel}>
+                      <tr className={`ra-gruppe ${drin ? '' : 'ausgeschlossen'}`}>
+                        {neu && <td className="ra-check"><input type="checkbox" checked={drin} onChange={(e) => gruppeUmschalten(g, e.target.checked)} aria-label="Im Rapport" /></td>}
+                        <td className="ra-titel">
+                          {neu && <input type="checkbox" className="ra-zus" checked={zusammen.has(g.schluessel)} onChange={() => zusammenUmschalten(g.schluessel)} title="Zum Zusammenfassen markieren" aria-label="Zum Zusammenfassen markieren" />}
+                          <button type="button" className="ra-pfeil" onClick={() => aufklappen(g.schluessel)} aria-label="Zeiten anzeigen">{offen ? '▾' : '▸'}</button>
+                          {g.pendenzId
+                            ? <button type="button" className="link-knopf ra-pendenz" onClick={() => pendenzOeffnen(g.pendenzId)} title="Pendenz öffnen">{g.titel}</button>
+                            : <span>{g.titel}</span>}
+                          <span className="text-gedaempft"> · {g.eintraege.length} {g.eintraege.length === 1 ? 'Eintrag' : 'Einträge'}</span>
+                          {neu && g.gruppe && <> <span className="text-gedaempft">· zusammengefasst</span> <button type="button" className="link-knopf" onClick={() => gruppeAufloesen(g)} disabled={!!beschaeftigt}>auflösen</button></>}
+                        </td>
+                        <td className="zahl ra-zeit">{stundenText(g.minuten)}</td>
+                        <td className="ra-art">
+                          {neu ? (
+                            <span className="ra-umschalter" role="group" aria-label="Verrechnung">
+                              {['pauschal', 'extra'].map((a) => (
+                                <button key={a} type="button" className={g.art === a ? 'aktiv' : ''} disabled={!!beschaeftigt} onClick={() => g.art !== a && gruppeArtSetzen(g, a)}>
+                                  {a === 'pauschal' ? 'Pauschal' : 'Extra'}
+                                </button>
+                              ))}
+                            </span>
+                          ) : <span className={`zeit-art zeit-art-${g.art === 'gemischt' ? 'pauschal' : g.art}`}>{g.art === 'gemischt' ? 'gemischt' : artLabel(g.art)}</span>}
+                          {neu && g.art === 'gemischt' && <div className="text-gedaempft ra-gemischt">gemischt – Klick vereinheitlicht</div>}
+                        </td>
+                        <td className="zahl ra-betrag">{g.betrag ? chf(g.betrag).replace('CHF ', '') : ''}</td>
+                      </tr>
+                      {!offen && g.schritte.map((s) => (
+                        <tr key={`s${s.id}`} className={`ra-schritt ${drin ? '' : 'ausgeschlossen'}`}>
+                          {neu && <td className="ra-check" />}
+                          <td className="ra-titel">
+                            <span className={`ra-schritt-haken ${s.status === 'Erledigt' ? 'erledigt' : ''}`} aria-hidden="true">{s.status === 'Erledigt' ? '✓' : '○'}</span>
+                            <button type="button" className="link-knopf ra-eintrag-knopf" onClick={() => pendenzOeffnen(s.id)} title="Teilaufgabe öffnen">{s.titel}</button>
+                            <span className="text-gedaempft"> · {s.status === 'Erledigt' ? 'erledigt' : (s.status ?? 'offen').toLowerCase()}</span>
+                          </td>
+                          <td className="zahl">{stundenText(s.minuten)}</td>
+                          <td /><td />
+                        </tr>
+                      ))}
+                      {offen && g.eintraege.map((e) => (
+                        <tr key={e.id} className={`ra-eintrag ${ausgeschlossen.has(e.id) ? 'ausgeschlossen' : ''}`}>
+                          {neu && <td className="ra-check"><input type="checkbox" checked={!ausgeschlossen.has(e.id)} onChange={() => umschalten(e.id)} aria-label="Eintrag im Rapport" /></td>}
+                          <td className="ra-titel">
+                            <button type="button" className="link-knopf ra-eintrag-knopf" onClick={() => setZeitOffen(e)} disabled={!neu && !!e.rapport_id} title={neu ? 'Zeit korrigieren' : undefined}>
+                              {formatiereDatum(e.datum)} · {e.schrittTitel || e.beschreibung || e.pendenzen?.titel || '–'}{e.mitarbeitende?.name ? ` · ${e.mitarbeitende.name}` : ''}
+                            </button>
+                          </td>
+                          <td className="zahl">{formatiereDauer(e.minuten)}</td>
+                          <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>
+                          <td className="zahl">{e.art === 'extra' ? chf((e.minuten / 60) * Number(e.stundenansatz_chf ?? 0)).replace('CHF ', '') : ''}</td>
+                        </tr>
+                      ))}
+                    </FragmentGruppe>
+                  );
+                })}
+                {gruppen.length === 0 && <tr><td className="leer-hinweis">{mandant ? 'Keine offene Zeit in diesem Zeitraum.' : 'Zuerst einen Mandanten wählen.'}</td></tr>}
+              </tbody>
+            </table>
+            {neu && gruppen.length > 0 && (
+              <div className="ra-weiter">
+                <span>{stundenText(daten.summen.minutenPauschal)} Pauschal · {stundenText(daten.summen.minutenExtra)} Extra = <strong>{chf(daten.summen.total)}</strong> zu verrechnen</span>
+                <button type="button" className="btn btn-primary" onClick={abschliessen} disabled={!mandant || daten.ids.length === 0 || !!beschaeftigt}>② Rapport abschliessen →</button>
+              </div>
+            )}
+          </div>
 
       {offenePendenz && createPortal(
         <PendenzModal

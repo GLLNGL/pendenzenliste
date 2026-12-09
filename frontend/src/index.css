@@ -2917,7 +2917,7 @@ table.tabelle.zv-eintraege td, table.tabelle.zv-eintraege th { padding: 4px 8px;
 
 .aw-rapportieren { display: block; margin-top: 6px; }
 
-.ra-arbeiten-karte { margin-bottom: 14px; }
+.ra-arbeiten-karte { margin: 14px 0; }
 .ra-arbeiten-karte .karte-kopf { padding: 10px 14px; }
 
 /* Arbeitsfenster v2: Groesse per Regler, Projekt oben, aktueller Schritt, Verlauf als Zeitachse */
