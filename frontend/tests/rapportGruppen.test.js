@@ -55,3 +55,16 @@ test('Summen bleiben unveraendert durch die Gruppierung', () => {
   const g = extraGruppen(d.extra, pendenzen);
   assert.equal(g.reduce((s, x) => s + x.minuten, 0), d.summen.minutenExtra);
 });
+
+import { offeneTeilaufgabenEintraege } from '../src/lib/rapport.js';
+
+test('nicht erledigte Teilaufgaben werden erkannt, Einzelpendenzen und Projekte nicht', () => {
+  const pend = [
+    { id: 1, titel: 'Projekt', uebergeordnete_pendenz_id: null, status: 'In Arbeit' },
+    { id: 2, titel: 'Schritt offen', uebergeordnete_pendenz_id: 1, status: 'In Arbeit' },
+    { id: 3, titel: 'Schritt erledigt', uebergeordnete_pendenz_id: 1, status: 'Erledigt' },
+    { id: 4, titel: 'Einzel', uebergeordnete_pendenz_id: null, status: 'Offen' },
+  ];
+  const eintraege = [e(1, '2026-12-01', 10, 1), e(2, '2026-12-01', 10, 2), e(3, '2026-12-01', 10, 3), e(4, '2026-12-01', 10, 4), e(5, '2026-12-01', 10, null)];
+  assert.deepEqual(offeneTeilaufgabenEintraege(eintraege, pend), [2]);
+});

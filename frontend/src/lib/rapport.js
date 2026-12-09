@@ -119,6 +119,22 @@ function extraGruppen(zeilen, pendenzen = []) {
     .sort((a, b) => (a.zeilen[0].datum < b.zeilen[0].datum ? -1 : a.zeilen[0].datum > b.zeilen[0].datum ? 1 : 0));
 }
 
+/**
+ * Eintraege von Teilaufgaben, die noch nicht erledigt sind -- sie kommen erst in den Rapport, wenn
+ * die Teilaufgabe erledigt ist (im Editor standardmaessig abgewaehlt, von Hand anhakbar).
+ * Einzelpendenzen und Projekte ohne Teilaufgaben sind nicht betroffen.
+ * @returns Liste der Eintrags-IDs
+ */
+function offeneTeilaufgabenEintraege(eintraege, pendenzen = []) {
+  const nach = new Map((Array.isArray(pendenzen) ? pendenzen : [...pendenzen.values()]).map((p) => [p.id, p]));
+  return eintraege
+    .filter((e) => {
+      const p = e.pendenz_id != null ? nach.get(e.pendenz_id) : null;
+      return p && p.uebergeordnete_pendenz_id && p.status !== 'Erledigt';
+    })
+    .map((e) => e.id);
+}
+
 function naechsteRapportNummer(rapporte, jahr) {
   const praefix = `R-${jahr}-`;
   const hoechste = rapporte.reduce((max, r) => {
@@ -134,4 +150,4 @@ function stundenText(minuten) {
   return `${Math.floor(minuten / 60)}:${String(minuten % 60).padStart(2, '0')} h`;
 }
 
-export { rundeMinuten, rapportDaten, nachPendenz, extraGruppen, naechsteRapportNummer, stundenText };
+export { rundeMinuten, rapportDaten, nachPendenz, extraGruppen, offeneTeilaufgabenEintraege, naechsteRapportNummer, stundenText };

@@ -13,7 +13,7 @@ import { useAuth } from '../AuthContext.jsx';
 import { meldeZeitAenderung } from '../events.js';
 import { heutigesDatumISO, formatiereDatum } from '../format.js';
 import { zeitraum, artLabel, formatiereDauer } from '../lib/zeit.js';
-import { rapportDaten, nachPendenz, naechsteRapportNummer, stundenText } from '../lib/rapport.js';
+import { rapportDaten, nachPendenz, naechsteRapportNummer, offeneTeilaufgabenEintraege, stundenText } from '../lib/rapport.js';
 import { textErsetzen, chf } from '../lib/offerte.js';
 import { elementZuPdf, herunterladen } from '../lib/pdf.js';
 import { qrReferenz, scorReferenz, naechsteRechnungsNr, plusTage, adresseVon, zahlteil, rechnungsPositionen } from '../lib/qrrechnung.js';
@@ -54,6 +54,7 @@ export default function RapportEditor() {
   const { benutzer } = useAuth();
   const mandanten = useMandanten();
   const mitarbeitende = useMitarbeitende();
+  const standardOffen = useRef(false); // nach frischem Laden: nicht erledigte Teilaufgaben abwaehlen
   const dokumentRef = useRef(null);
   const rechnungRef = useRef(null);
   const grund = useAblageGrund();
@@ -124,7 +125,7 @@ export default function RapportEditor() {
     }
     if (!kopf?.mandant_id || !kopf.von || !kopf.bis) { setEintraege([]); return; }
     api.rapporte.eintraege({ mandantId: kopf.mandant_id, von: kopf.von, bis: kopf.bis })
-      .then((d) => { setEintraege(d); if (!ladeZaehler) setAusgeschlossen(new Set()); })
+      .then((d) => { setEintraege(d); if (!ladeZaehler) { setAusgeschlossen(new Set()); standardOffen.current = true; } })
       .catch((e) => setFehler(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [neu, kopf?.mandant_id, kopf?.von, kopf?.bis, ladeZaehler]);
@@ -134,6 +135,17 @@ export default function RapportEditor() {
     const ids = [...new Set(eintraege.map((e) => e.pendenz_id).filter(Boolean))];
     api.pendenzen.mehrere(ids).then(setPendenzInfo).catch(() => setPendenzInfo([]));
   }, [eintraege]);
+
+  // Neuer Rapport: Eintraege nicht erledigter Teilaufgaben standardmaessig abwaehlen -- sie bleiben
+  // offen und kommen in den Rapport, wenn die Teilaufgabe erledigt ist (von Hand anhakbar).
+  useEffect(() => {
+    if (!neu || !standardOffen.current) return;
+    const bekannt = new Set(pendenzInfo.map((p) => p.id));
+    if (!eintraege.every((e) => !e.pendenz_id || bekannt.has(e.pendenz_id))) return; // Pendenzen noch nicht geladen
+    standardOffen.current = false;
+    const offen = offeneTeilaufgabenEintraege(eintraege, pendenzInfo);
+    if (offen.length) setAusgeschlossen(new Set(offen));
+  }, [neu, eintraege, pendenzInfo]);
 
   if (fehler && !kopf) {
     return (
@@ -150,6 +162,7 @@ export default function RapportEditor() {
   const enthalten = eintraege.filter((e) => !ausgeschlossen.has(e.id));
   const daten = rapportDaten(enthalten, { runden: Number(kopf.runden_minuten), mwstPflichtig: kopf.mwst_pflichtig, mwstSatz: kopf.mwst_satz });
   const gruppen = nachPendenz(eintraege, pendenzInfo, { runden: Number(kopf.runden_minuten) });
+  const offeneTeilaufgaben = offeneTeilaufgabenEintraege(eintraege, pendenzInfo).filter((id) => ausgeschlossen.has(id)).length;
   const schritt = neu ? 1 : rechnungBelegVorab(kopf, debitoren) ? 3 : 2;
   const dateiname = `Detailrapport ${kopf.nummer}${mandant ? ` ${mandant.name}` : ''}.pdf`.replace(/[\\/:*?"<>|]/g, '');
   const zeitraumText = `${formatiereDatum(kopf.von)} – ${formatiereDatum(kopf.bis)}`;
@@ -309,6 +322,11 @@ export default function RapportEditor() {
               {neu ? '① ' : ''}Arbeiten ({gruppen.length} {gruppen.length === 1 ? 'Pendenz' : 'Pendenzen'})
               <span className="pauschalen-zusatz"> · Titel öffnet die Pendenz · ▸ zeigt die einzelnen Zeiten{neu ? ' · Häkchen = in diesem Rapport' : ''}</span>
             </div>
+            {neu && offeneTeilaufgaben > 0 && (
+              <div className="ra-zus-leiste">
+                <span>{offeneTeilaufgaben} {offeneTeilaufgaben === 1 ? 'Eintrag' : 'Einträge'} von noch nicht erledigten Teilaufgaben {offeneTeilaufgaben === 1 ? 'ist' : 'sind'} nicht im Rapport – Häkchen setzen, um {offeneTeilaufgaben === 1 ? 'ihn' : 'sie'} doch aufzunehmen.</span>
+              </div>
+            )}
             {neu && zusammen.size > 0 && (
               <div className="ra-zus-leiste">
                 <span>{zusammen.size} {zusammen.size === 1 ? 'Position' : 'Positionen'} markiert</span>
