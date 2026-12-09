@@ -6,7 +6,7 @@ import { heutigesDatumISO } from '../../format.js';
 
 // Stammdaten der Zeiterfassung (Supabase): Mandanten, Taetigkeiten, Regeln, Pauschalen,
 // Leistungen, Ansaetze -- plus eine fertige Zuordnungsfunktion fuer Aktivitaeten.
-export default function useStammdaten(stichtag = heutigesDatumISO()) {
+export default function useStammdaten(stichtag = heutigesDatumISO(), aktiv = true) {
   const [daten, setDaten] = useState(null);
   const [fehler, setFehler] = useState(null);
 
@@ -25,7 +25,7 @@ export default function useStammdaten(stichtag = heutigesDatumISO()) {
     }).catch((e) => setFehler(e.message));
   }, []);
 
-  useEffect(() => { laden(); }, [laden]);
+  useEffect(() => { if (aktiv) laden(); }, [laden, aktiv]);
 
   const ctx = useMemo(() => {
     if (!daten) return null;

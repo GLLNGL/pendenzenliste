@@ -14,6 +14,7 @@ function uhr(ms) {
 export default function ErfassungEinstellungen() {
   const [e, setE] = useState(null);
   const [ausgeschlossen, setAusgeschlossen] = useState('');
+  const [telefon, setTelefon] = useState('');
   const [diagnose, setDiagnose] = useState([]);
   const [fehler, setFehler] = useState(null);
   const [meldung, setMeldung] = useState(null);
@@ -21,7 +22,7 @@ export default function ErfassungEinstellungen() {
 
   useEffect(() => {
     api.erfassung.einstellungen()
-      .then((w) => { setE(w); setAusgeschlossen((w.ausgeschlossen ?? []).join('\n')); })
+      .then((w) => { setE(w); setAusgeschlossen((w.ausgeschlossen ?? []).join('\n')); setTelefon((w.telefonMuster ?? []).join('\n')); })
       .catch((err) => setFehler(dienstFehlerText(err.message)));
   }, []);
 
@@ -37,9 +38,10 @@ export default function ErfassungEinstellungen() {
   async function speichern(ev) {
     ev.preventDefault();
     try {
-      const neu = await api.erfassung.einstellungenSpeichern({ ...e, ausgeschlossen: ausgeschlossen.split('\n') });
+      const neu = await api.erfassung.einstellungenSpeichern({ ...e, ausgeschlossen: ausgeschlossen.split('\n'), telefonMuster: telefon.split('\n') });
       setE(neu);
       setAusgeschlossen(neu.ausgeschlossen.join('\n'));
+      setTelefon((neu.telefonMuster ?? []).join('\n'));
       setMeldung('Gespeichert.');
     } catch (err) {
       setFehler(err.message);
@@ -82,6 +84,9 @@ export default function ErfassungEinstellungen() {
           </label>
           <label className="feld erfassung-breit">Ausgeschlossene Programme und Fenster (eine Zeile pro Eintrag, Text oder /Regex/) – werden ohne Titel erfasst
             <textarea rows={5} value={ausgeschlossen} onChange={(ev) => setAusgeschlossen(ev.target.value)} placeholder={'WhatsApp\n/e-?banking/i\nPrivat'} />
+          </label>
+          <label className="feld erfassung-breit">Telefon / Besprechung erkennen (eine Zeile pro Eintrag, Text oder /Regex/) – wird bei laufendem Timer als «davon Telefon x Min.» vorgeschlagen
+            <textarea rows={4} value={telefon} onChange={(ev) => setTelefon(ev.target.value)} placeholder={'Swisscom\nTelephony\n/anruf|call/i'} />
           </label>
           <div className="modal-fuss erfassung-breit"><button type="submit" className="btn btn-primary">Speichern</button></div>
         </form>

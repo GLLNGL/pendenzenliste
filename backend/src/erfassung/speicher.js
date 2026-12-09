@@ -62,6 +62,8 @@ const STANDARD_EINSTELLUNGEN = {
   inaktivMinuten: 5,
   abfrageSekunden: 2,
   ausgeschlossen: [],
+  // Fenster, die als Telefon/Besprechung gelten (Programmname oder Titelteil, '/regex/' moeglich).
+  telefonMuster: ['Swisscom', 'Telephony', 'Softphone', 'Teams', 'Anruf', 'Telefon'],
   tastenSchnell: 'Ctrl+Alt+Z',
   tastenMandant: 'Ctrl+Alt+M',
   erinnerungZeit: '17:30',
@@ -122,6 +124,7 @@ class ErfassungsSpeicher {
     if (neu.abfrageSekunden !== undefined) e.abfrageSekunden = zahl(neu.abfrageSekunden, 1, 30) ?? e.abfrageSekunden;
     if (neu.aufbewahrungTage !== undefined) e.aufbewahrungTage = zahl(neu.aufbewahrungTage, 7, 3650) ?? e.aufbewahrungTage;
     if (Array.isArray(neu.ausgeschlossen)) e.ausgeschlossen = neu.ausgeschlossen.map((s) => String(s).trim()).filter(Boolean).slice(0, 200);
+    if (Array.isArray(neu.telefonMuster)) e.telefonMuster = neu.telefonMuster.map((s) => String(s).trim()).filter(Boolean).slice(0, 50);
     for (const k of ['tastenSchnell', 'tastenMandant']) if (typeof neu[k] === 'string') e[k] = neu[k].trim();
     if (typeof neu.erinnerungZeit === 'string' && /^(\d{1,2}:\d{2})?$/.test(neu.erinnerungZeit)) e.erinnerungZeit = neu.erinnerungZeit;
     if (neu.dialogBeiRueckkehr !== undefined) e.dialogBeiRueckkehr = !!neu.dialogBeiRueckkehr;

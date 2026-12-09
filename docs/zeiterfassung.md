@@ -89,6 +89,25 @@ Taskleistenmenü «Erfassung beenden» (bis zum nächsten Start) bzw. «pausiere
 | Tageskontrolle | **Tagesübersicht**: Vorschläge prüfen, Mandant/Tätigkeit/Verrechnung korrigieren, ✂ teilen, ⤓ mit nächstem zusammenführen, ✕ verwerfen, ✓ bestätigen oder «Alle zugeordneten bestätigen». «Regel merken» legt aus einer Korrektur eine Regel an. Tab «Nicht zugeordnet» zeigt nur, was noch fehlt. |
 | Erinnerung | Hinweis am Tagesende (Standard 17:30), wenn noch ≥ 5 Min. unbestätigt sind. |
 
+### Timer mit automatischer Auswertung (Stopp)
+
+Startest du in einer Pendenz den Timer, erfasst der lokale Dienst im Hintergrund weiter. Beim **Stoppen**
+wertet die App den Zeitraum Start–Stopp aus (`lib/timerSitzung.js`):
+
+- **Anderer Mandant:** Arbeit für einen anderen Mandanten (Zuordnung wie in der Tagesübersicht) ab
+  **3 Minuten** am Stück wird automatisch abgespalten: eigener Eintrag beim anderen Mandanten, die Zeit
+  wird vom Timer abgezogen. Kurze Unterbrechungen (≤ 2 Min.) gehören zum Stück. Das Häkchen
+  «Automatisch abspalten» im Stopp-Fenster lässt sich abwählen. Kein Timer-Mandant (intern) = keine Abspaltung.
+- **Wesentliche Wechsel:** E-Mail (Outlook), Telefon/Besprechung und Abacus ab 2 Minuten werden als
+  Vorschlag im Text ergänzt: «Pendenztitel (davon E-Mail 12 Min., Telefon 8 Min.)». Der Text ist änderbar.
+- **Telefon erkennen:** über «Telefon / Besprechung erkennen» in *Einstellungen & Diagnose* (Programmname
+  oder Titelteil, `/Regex/` möglich). Standard: Swisscom, Telephony, Softphone, Teams, Anruf, Telefon.
+  Wie das Telefonfenster wirklich heisst, steht in der Diagnose («zuletzt erkannte Fenster»), während ein
+  Gespräch läuft. Ein Handy oder Tischtelefon sieht der PC nicht.
+- Ist der lokale Dienst nicht erreichbar, läuft das Stoppen wie bisher.
+- Der ganze Zeitraum bleibt belegt (Beginn/Ende am Eintrag) – die automatische Erfassung schlägt diese Zeit
+  nicht nochmals vor.
+
 ## 5. Konfiguration (Einstellungen & Diagnose, pro PC)
 
 | Einstellung | Standard | Bereich |
