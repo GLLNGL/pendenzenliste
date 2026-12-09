@@ -3447,3 +3447,7 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 
 .ra-zus { margin-right: 6px; vertical-align: middle; }
 .ra-zus-leiste { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--hintergrund-leicht, #f3f6fa); border-bottom: 1px solid var(--rand, #d9dee6); font-size: var(--fs-klein); }
+
+.pendenz-zeit-zeile .pendenz-zeit-text { grid-column: 1 / -1; text-align: left; font-size: var(--fs-klein); white-space: normal; }
+.pendenz-zeit-text-label { color: var(--text-muted); }
+.pendenz-zeit-text-intern { color: var(--text-muted); }

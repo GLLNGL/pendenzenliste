@@ -7,6 +7,21 @@ import { aufZeitAenderungHoeren } from '../events.js';
 import { formatiereDatum } from '../format.js';
 import { formatiereDauer, formatiereStundenSumme, artLabel, laufendeMinuten, zusammenfassung, uhrzeitAus, uhrzeitPlus } from '../lib/zeit.js';
 
+// Der Text, der fuer diesen Zeiteintrag im Detailrapport an den Kunden steht. Nur Extra-Arbeit
+// kommt in den Rapport; ohne eigenen Text wird der Pendenztitel verwendet.
+function RapportText({ e }) {
+  if (e.art !== 'extra') {
+    return <span className="pendenz-zeit-text pendenz-zeit-text-intern">{e.art === 'intern' ? 'Interne Zeit – nicht im Rapport' : 'Pauschal – nicht im Rapport'}</span>;
+  }
+  const eigener = (e.beschreibung ?? '').trim();
+  return (
+    <span className="pendenz-zeit-text" title="Dieser Text steht im Detailrapport an den Kunden">
+      <span className="pendenz-zeit-text-label">Im Rapport: </span>
+      {eigener || <em>{e.pendenzen?.titel ?? '–'} (kein eigener Text – Pendenztitel)</em>}
+    </span>
+  );
+}
+
 // Abschnitt "Zeit" in der Detailansicht einer Pendenz: erfasste Zeit, Timer Start/Stopp,
 // Zeit von Hand erfassen; Klick auf einen Eintrag korrigiert ihn.
 export default function PendenzZeit({ pendenz, kompakt = false }) {
@@ -69,6 +84,7 @@ export default function PendenzZeit({ pendenz, kompakt = false }) {
               <span className="pendenz-zeit-person">{e.mitarbeitende?.name ?? ''}</span>
               <span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span>
               <span className="pendenz-zeit-dauer">{formatiereDauer(e.minuten)}</span>
+              <RapportText e={e} />
             </button>
           ))}
         </div>
