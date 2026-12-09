@@ -1030,7 +1030,7 @@ create index if not exists idx_zeiteintraege_rapport on public.zeiteintraege (ra
 -- Texte des Rapports (Einleitung/Schluss) bei den Buero-Einstellungen.
 insert into public.buero_einstellungen (schluessel, wert) values
   ('rapport', jsonb_build_object(
-    'einleitung', 'Gerne stellen wir Ihnen die Übersicht über die ausgeführten Arbeiten im genannten Zeitraum zu.',
+    'einleitung', 'Gerne stellen wir Ihnen die zusätzlichen Arbeiten ausserhalb der Pauschale im genannten Zeitraum zu.',
     'hinweisPauschale', 'Diese Arbeiten sind in der vereinbarten Monatspauschale enthalten und werden nicht separat verrechnet.',
     'hinweisExtra', 'Zusätzliche Arbeiten ausserhalb der Pauschale, verrechnet nach Aufwand.',
     'schlusssatz', 'Für Fragen zu diesem Rapport stehen wir Ihnen gerne zur Verfügung.',
