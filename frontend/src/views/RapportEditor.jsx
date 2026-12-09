@@ -17,7 +17,7 @@ import { rapportDaten, nachPendenz, naechsteRapportNummer, offeneTeilaufgabenEin
 import { textErsetzen, chf } from '../lib/offerte.js';
 import { elementZuPdf, herunterladen } from '../lib/pdf.js';
 import { qrReferenz, scorReferenz, naechsteRechnungsNr, plusTage, adresseVon, zahlteil, rechnungsPositionen } from '../lib/qrrechnung.js';
-import { qrBildUrl } from '../lib/qrbild.js';
+import { qrBildUrlSync } from '../lib/qrbild.js';
 import { istQrIban } from '../lib/pain001.js';
 import { buchhaltungsMandant, belegOrdner, belegDateiname, RECHNUNG_VORLAGE, rechnungPlatzhalter } from '../lib/belege.js';
 import { unterstuetzt, dateiAblegen, dateiLesen } from '../lib/ablageOrdner.js';
@@ -63,7 +63,6 @@ export default function RapportEditor() {
   const [buchEinst, setBuchEinst] = useState({});
   const [rechnungKopf, setRechnungKopf] = useState(null); // { nummer, datum, fristTage }
   const [vorschau, setVorschau] = useState('rapport');
-  const [qrSrc, setQrSrc] = useState(null);
 
   const [kopf, setKopf] = useState(null);
   const [zeitraumArt, setZeitraumArt] = useState(suchParameter.get('von') ? 'frei' : 'vormonat');
@@ -183,9 +182,9 @@ export default function RapportEditor() {
 
   function aendern(feld, wert) { setKopf((k) => ({ ...k, [feld]: wert })); }
   const qrText = zt && !zt.fehler.length ? zt.text : null;
-  if (qrText && qrSrc?.text !== qrText) {
-    setQrSrc({ text: qrText, url: null });
-    qrBildUrl(qrText).then((url) => setQrSrc({ text: qrText, url })).catch(() => setQrSrc({ text: qrText, url: null, fehler: true }));
+  let qrSrc = null;
+  if (qrText) {
+    try { qrSrc = { text: qrText, url: qrBildUrlSync(qrText) }; } catch (e) { console.error('QR-Code', e); qrSrc = { text: qrText, url: null, fehler: true }; }
   }
 
   const rechnungErstellen = () => aktion('rechnung-neu', async () => {
