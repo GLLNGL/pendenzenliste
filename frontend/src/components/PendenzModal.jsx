@@ -161,6 +161,16 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
   const istHauptaufgabe = !!pendenz && !pendenz.uebergeordnete_pendenz_id;
   // Teilaufgabe: Mandant kommt vom Projekt; selten Benoetigtes steht eingeklappt unter «Weitere Angaben».
   const istTeil = !!pendenz?.uebergeordnete_pendenz_id;
+  // In ein (anderes) Projekt verschieben: Teilaufgabe -> anderes Projekt, einzelne Pendenz -> Teilaufgabe
+  // eines Projekts. Erfasste Zeit und Notizen gehen mit. Nicht fuer Projekte mit eigenen Teilaufgaben.
+  const kannEinordnen = !!pendenz?.id && !(pendenz.teilaufgaben_gesamt > 0);
+  const [verschiebenNach, setVerschiebenNach] = useState('');
+  const [zielProjekte, setZielProjekte] = useState([]);
+  useEffect(() => {
+    if (!kannEinordnen) return;
+    api.pendenzen.offeneProjekte(pendenz.mandant_id ?? null)
+      .then((l) => setZielProjekte(l.filter((p) => p.id !== pendenz.id && p.id !== pendenz.uebergeordnete_pendenz_id))).catch(() => setZielProjekte([]));
+  }, [kannEinordnen, pendenz?.id, pendenz?.mandant_id, pendenz?.uebergeordnete_pendenz_id]);
 
   // Fuer die Empfaenger-Schnellauswahl beim E-Mail-Versand: die *aktuell im Formular gewaehlten*
   // Mandant/Bearbeiter nachschlagen (nicht die beim Oeffnen geladenen pendenz.mandant_email
@@ -408,6 +418,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
       const ergebnis = pendenz
         ? await api.pendenzen.aktualisieren(pendenz.id, payload)
         : await api.pendenzen.erstellen(payload);
+      if (pendenz && kannEinordnen && verschiebenNach) await api.pendenzen.schritteVerschieben([pendenz.id], Number(verschiebenNach));
       meldeAenderung();
       onGespeichert(ergebnis);
       setSpeichertGerade(false); // bleibt das Fenster offen, ist der Knopf wieder frei
@@ -475,6 +486,16 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
                 <AblageKnoepfe mandant={mandanten.find((m) => String(m.id) === String(formular.mandantId))} />
               </div>
 
+            )}
+            {kannEinordnen && zielProjekte.length > 0 && (
+              <div className="feld">
+                <label htmlFor="in-projekt">{istTeil ? 'In ein anderes Projekt verschieben' : 'Als Teilaufgabe in ein Projekt einordnen'}</label>
+                <select id="in-projekt" value={verschiebenNach} onChange={(e) => setVerschiebenNach(e.target.value)}>
+                  <option value="">{istTeil ? `– bleibt in «${pendenz.eltern_titel ?? 'diesem Projekt'}» –` : '– bleibt eigenständig –'}</option>
+                  {zielProjekte.map((p) => <option key={p.id} value={String(p.id)}>#{p.id} {p.titel}</option>)}
+                </select>
+                {verschiebenNach && <p className="feld-hinweis">Wird beim Speichern verschoben – erfasste Zeit und Notizen gehen mit.</p>}
+              </div>
             )}
             <div className="feld">
               <span className="feld-label">Status</span>

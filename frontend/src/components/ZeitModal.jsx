@@ -30,8 +30,12 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
   const { bereit, sitzung } = useTimerSitzung(eintrag);
 
   function laden() {
-    return Promise.all([api.mandanten.liste(), api.preise.leistungen.liste(), api.preise.ansaetze.liste(), api.pauschalen.liste()])
-      .then(([mandanten, leistungen, ansaetze, pauschalen]) => setDaten({ mandanten, leistungen, ansaetze, pauschalen }))
+    const mandantFuerListe = eintrag?.mandant_id ?? pendenz?.mandant_id ?? null;
+    return Promise.all([
+      api.mandanten.liste(), api.preise.leistungen.liste(), api.preise.ansaetze.liste(), api.pauschalen.liste(),
+      api.pendenzen.fuerZeit(mandantFuerListe, eintrag?.pendenz_id ?? pendenz?.id ?? null).catch(() => []),
+    ])
+      .then(([mandanten, leistungen, ansaetze, pauschalen, pendenzenListe]) => setDaten({ mandanten, leistungen, ansaetze, pauschalen, pendenzenListe }))
       .catch((e) => setFehler(e.message));
   }
   useEffect(() => { laden(); }, []);
@@ -45,7 +49,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
   }
   if (!daten || !bereit) return null;
 
-  const { mandanten, leistungen, ansaetze, pauschalen } = daten;
+  const { mandanten, leistungen, ansaetze, pauschalen, pendenzenListe } = daten;
   const heute = heutigesDatumISO();
   const laeuft = eintrag && eintrag.minuten == null;
   const pauschalenVon = (mandantId) => (mandantId ? aktivePauschalen(pauschalen.filter((p) => String(p.mandant_id) === String(mandantId)), heute) : []);
@@ -61,7 +65,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
       art: eintrag.art === 'intern' ? 'pauschal' : eintrag.art,
       stundenansatzChf: wert(eintrag.stundenansatz_chf ?? (eintrag.art === 'extra' ? ansatzFuer(leistungVon(eintrag.leistung_id), ansaetze) : '')),
       beschreibung: laeuft ? beschreibungMit(eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? '', sitzung?.fragmente) : (eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? ''),
-      ansatzManuell: eintrag.stundenansatz_chf != null, teilen: true,
+      ansatzManuell: eintrag.stundenansatz_chf != null, teilen: true, pendenzId: wert(eintrag.pendenz_id),
     };
   } else {
     const mandantId = pendenz?.mandant_id ?? '';
@@ -71,10 +75,9 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
     start = {
       datum: heute, von: '', bis: '', dauer: '', intern: !!pendenz && !pendenz.mandant_id,
       mandantId: wert(mandantId), leistungId: wert(leistungId), art: art === 'intern' ? 'pauschal' : art,
-      stundenansatzChf: wert(ansatzFuer(leistungVon(leistungId), ansaetze)), beschreibung: pendenz?.titel ?? '', ansatzManuell: false,
+      stundenansatzChf: wert(ansatzFuer(leistungVon(leistungId), ansaetze)), beschreibung: pendenz?.titel ?? '', ansatzManuell: false, pendenzId: wert(pendenz?.id),
     };
   }
-  const pendenzId = eintrag ? eintrag.pendenz_id : pendenz?.id ?? null;
 
   // Art und Ansatz neu vorschlagen, wenn Mandant oder Leistung wechselt.
   function vorschlag(f, patch = {}) {
@@ -123,6 +126,9 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
           { name: 'teilen', typ: 'checkbox', sichtbar: () => !!sitzung?.teile.length,
             label: `Automatisch abspalten (anderer Mandant): ${(sitzung?.teile ?? []).map((t) => `${t.mandantName} ${t.minuten} Min. (${uhrzeitKurz(t.start)}–${uhrzeitKurz(t.ende)})`).join(', ')}`,
             hinweis: 'Diese Zeit wird von der Dauer oben abgezogen und als eigener Eintrag beim anderen Mandanten gespeichert.' },
+          { name: 'pendenzId', label: 'Pendenz / Teilaufgabe', typ: 'select', leer: '– keine Pendenz –', sichtbar: (f) => !f.intern && pendenzenListe.length > 0 && String(f.mandantId) === String(start.mandantId),
+            optionen: pendenzenListe.map((p) => ({ wert: String(p.id), label: `${p.eltern_titel && p.uebergeordnete_pendenz_id ? `${p.eltern_titel} › ` : ''}${p.titel}` })),
+            hinweis: 'Ordnet die Zeit einer Pendenz zu – im Rapport erscheint sie dann unter dem zugehörigen Projekt.' },
           { name: 'beschreibung', label: 'Text im Rapport', typ: 'textarea', hinweis: 'So erscheint die Arbeit im Detailrapport an den Kunden.' },
         ]}
         onAendern={(name, neuerWert, f) => {
@@ -163,7 +169,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
           const fremdMinuten = teilen ? sitzung.teile.reduce((summe, t) => summe + t.minuten, 0) : 0;
           await api.zeit.speichern(eintrag?.id ?? null, {
             datum: f.datum, minuten: teilen ? Math.max(1, minuten - fremdMinuten) : minuten, beginn, mandantId: f.intern ? null : f.mandantId, leistungId: f.intern ? null : (f.leistungId || null),
-            art: f.art, stundenansatzChf: f.art === 'extra' ? f.stundenansatzChf : null, beschreibung: f.beschreibung, pendenzId,
+            art: f.art, stundenansatzChf: f.art === 'extra' ? f.stundenansatzChf : null, beschreibung: f.beschreibung, pendenzId: f.intern ? null : (f.pendenzId || null),
             mitarbeiterId: eintrag?.mitarbeiter_id,
             // Der ganze Zeitraum bleibt belegt (auch die abgespaltenen Stuecke): keine Doppelerfassung.
             ...(teilen ? { startZeit: eintrag.timer_start, endeZeit: new Date().toISOString() } : {}),
@@ -184,7 +190,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
             if (fehlgeschlagen.length) window.alert(`Der Timer ist gespeichert, aber nicht alles konnte abgespalten werden – bitte im Zeitjournal nachtragen:\n${fehlgeschlagen.join('\n')}`);
           }
           meldeZeitAenderung();
-          if (pendenzId) meldeAenderung();
+          if (f.pendenzId || eintrag?.pendenz_id) meldeAenderung();
           onGespeichert?.();
         }}
         onLoeschen={eintrag ? async () => {

@@ -1511,6 +1511,15 @@ const api = {
       pruefeFehler(error);
       return data;
     },
+    // Pendenzen/Teilaufgaben eines Mandanten zum Zuordnen einer Zeit (offene + die aktuelle).
+    fuerZeit: async (mandantId, aktuelleId = null) => {
+      if (mandantId == null) return [];
+      const { data, error } = await supabase.from('pendenzen_angereichert')
+        .select('id, titel, status, uebergeordnete_pendenz_id, eltern_titel')
+        .eq('mandant_id', Number(mandantId)).order('id', { ascending: false }).limit(300);
+      pruefeFehler(error);
+      return (data ?? []).filter((p) => p.status !== 'Erledigt' || p.id === aktuelleId);
+    },
     // Teilschritte in ein anderes Projekt haengen (hinten anfuegen, Reihenfolge bleibt). Die
     // Projekt-Logik der Datenbank fuehrt danach beide Projekte nach (aktiver Schritt, Status).
     schritteVerschieben: async (ids, zielProjektId) => {
