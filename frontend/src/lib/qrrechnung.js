@@ -68,7 +68,7 @@ function ibanGueltig(iban) {
 function zahlteil({ iban, kreditor, debitor, betrag, waehrung = 'CHF', referenz, mitteilung = '' }) {
   const fehler = [];
   const i = kompakt(iban);
-  if (!ibanGueltig(i)) fehler.push('IBAN/QR-IBAN fehlt oder ist ungültig (Einstellungen › Rechnung)');
+  if (!ibanGueltig(i)) fehler.push('IBAN/QR-IBAN fehlt oder ist ungültig – bitte im Feld «QR-IBAN (bzw. IBAN)» oben prüfen');
   if (!kreditor) fehler.push('Adresse des Rechnungsstellers unvollständig (Firma, Strasse, PLZ/Ort)');
   const qr = istQrIban(i);
   let referenzTyp = 'NON';
