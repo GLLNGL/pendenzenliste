@@ -10,7 +10,9 @@ const LOGO = `${import.meta.env.BASE_URL}logo-est-controlling.png`;
 const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, mandant, bearbeiter, firma, texte }, ref) {
   const absender = [firma.firma, firma.strasse, firma.plzOrt].filter(Boolean).join('  •  ');
   const plzOrt = [mandant?.plz, mandant?.ort].filter(Boolean).join(' ');
-  const { pauschal, extra, pauschalProLeistung, summen } = daten;
+  // Nur die zusaetzlichen Arbeiten (Extra) gehen an den Kunden. Pauschal-Zeit dient intern der
+  // Plausibilisierung und steht im Editor, nicht im Dokument.
+  const { extra, summen } = daten;
 
   return (
     <div className="offerte-dokument rapport-dokument" ref={ref}>
@@ -42,31 +44,10 @@ const RapportDokument = forwardRef(function RapportDokument({ kopf, daten, manda
       {firma.untertitel && <div className="od-untertitel">{firma.untertitel}</div>}
       {texte.einleitung && <p className="rd-text">{texte.einleitung}</p>}
 
-      <div className="od-zwischentitel rd-abschnitt">Arbeiten in der Pauschale</div>
-      {texte.hinweisPauschale && <p className="rd-hinweis">{texte.hinweisPauschale}</p>}
-      <table className="od-positionen rd-tabelle">
-        <thead><tr><th className="rd-datum">Datum</th><th>Tätigkeit</th><th className="rd-leistung">Leistung</th><th className="od-zahl rd-zeit">Zeit</th></tr></thead>
-        <tbody>
-          {pauschal.map((z) => (
-            <tr key={z.id}><td>{formatiereDatum(z.datum)}</td><td>{z.text}</td><td>{z.leistung}</td><td className="od-zahl">{stundenText(z.minuten)}</td></tr>
-          ))}
-          {pauschal.length === 0 && <tr><td colSpan={4} className="od-leer">Keine Arbeiten in diesem Zeitraum.</td></tr>}
-        </tbody>
-      </table>
-      {pauschalProLeistung.length > 1 && (
-        <table className="od-totale rd-uebersicht">
-          <tbody>
-            {pauschalProLeistung.map((p) => <tr key={p.leistung}><td>{p.leistung}</td><td className="od-zahl">{stundenText(p.minuten)}</td></tr>)}
-          </tbody>
-        </table>
-      )}
-      <table className="od-totale rd-summe">
-        <tbody><tr className="od-fett od-linie-dick"><td>Total Arbeiten in der Pauschale</td><td className="od-zahl">{stundenText(summen.minutenPauschal)}</td></tr></tbody>
-      </table>
-
+      <div className="od-zwischentitel rd-abschnitt">Zusätzliche Arbeiten</div>
+      {extra.length === 0 && <p className="rd-text">Keine zusätzlichen Arbeiten in diesem Zeitraum.</p>}
       {extra.length > 0 && (
         <>
-          <div className="od-zwischentitel rd-abschnitt">Zusätzliche Arbeiten</div>
           {texte.hinweisExtra && <p className="rd-hinweis">{texte.hinweisExtra}</p>}
           <table className="od-positionen rd-tabelle">
             <thead><tr><th className="rd-datum">Datum</th><th>Tätigkeit</th><th className="od-zahl rd-zeit">Zeit</th><th className="od-zahl rd-ansatz">Ansatz CHF</th><th className="od-zahl rd-betrag">Betrag CHF</th></tr></thead>
