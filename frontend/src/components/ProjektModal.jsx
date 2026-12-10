@@ -29,7 +29,7 @@ const neueZeile = (verrechnung = 'pauschal', bearbeitungstag = '') => ({
 // Prioritaet, Frist (abschliessen bis) und Verrechnung; die Arbeit steckt in den Teilschritten --
 // je eine Zeile mit eigenem Bearbeitungsdatum, Aufwand und Verrechnung. Der Aufwand des Projekts
 // ist die Summe der Teilschritte.
-export default function ProjektModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, onSchliessen, onGespeichert, onGeloescht, onArbeitsfenster, onZurueck, zurueckText }) {
+export default function ProjektModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, onSchliessen, onGespeichert, onGeloescht, onArbeitsfenster, onTeilOeffnen, onZurueck, zurueckText }) {
   const { benutzer } = useAuth();
   const leistungen = useLeistungen();
   const [kopf, setKopf] = useState(() => ({
@@ -91,13 +91,19 @@ export default function ProjektModal({ pendenz, mandanten, mitarbeitende = [], v
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onSchliessen, details]);
 
-  const feld = (name, wert) => setKopf((k) => ({ ...k, [name]: wert }));
-  const schrittAendern = (k, patch) => setSchritte((liste) => liste.map((s) => (s._k === k ? { ...s, ...patch } : s)));
+  const veraendert = useRef(false);
+  const teilOeffnen = async (s) => {
+    if (veraendert.current && !window.confirm('Änderungen am Projekt sind noch nicht gespeichert und gehen verloren. Teilaufgabe trotzdem öffnen?')) return;
+    try { onTeilOeffnen(await api.pendenzen.holen(s.id)); } catch (err) { setFehler(err.message); }
+  };
+  const feld = (name, wert) => { veraendert.current = true; setKopf((k) => ({ ...k, [name]: wert })); };
+  const schrittAendern = (k, patch) => { veraendert.current = true; setSchritte((liste) => liste.map((s) => (s._k === k ? { ...s, ...patch } : s))); };
   function schrittEntfernen(s) {
+    veraendert.current = true;
     if (s.id) setGeloescht((g) => [...g, s.id]);
     setSchritte((liste) => liste.filter((x) => x._k !== s._k));
   }
-  const schrittHinzufuegen = () => setSchritte((liste) => [...liste, neueZeile(kopf.verrechnung)]);
+  const schrittHinzufuegen = () => { veraendert.current = true; setSchritte((liste) => [...liste, neueZeile(kopf.verrechnung)]); };
 
   const auswahlAktiv = auswahl.size > 0;
   useEffect(() => {
@@ -400,7 +406,12 @@ export default function ProjektModal({ pendenz, mandanten, mitarbeitende = [], v
                       <td>
                         {s.ziel
                           ? <button type="button" className="btn-symbol" onClick={() => schrittAendern(s._k, { ziel: null })} title="Hier behalten">↶</button>
-                          : <button type="button" className="btn-symbol" onClick={() => schrittEntfernen(s)} title="Teilschritt entfernen">×</button>}
+                          : (
+                            <>
+                              {s.id && onTeilOeffnen && <button type="button" className="btn-symbol" onClick={() => teilOeffnen(s)} title="Teilaufgabe öffnen (alle Felder, Zeit, Verlauf)">›</button>}
+                              <button type="button" className="btn-symbol" onClick={() => schrittEntfernen(s)} title="Teilschritt entfernen">×</button>
+                            </>
+                          )}
                       </td>
                     </tr>
                   ))}

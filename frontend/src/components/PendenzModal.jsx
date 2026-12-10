@@ -95,17 +95,26 @@ export default function PendenzModal(props) {
   // Teilaufgabe, aus der das Projekt (oder die Teilaufgabe selbst) zum Bearbeiten geoeffnet wurde --
   // dorthin fuehren Zurueck, Abbrechen und Speichern wieder.
   const [schrittZurueck, setSchrittZurueck] = useState(null);
+  // Projekt, aus dem eine Teilaufgabe geoeffnet wurde -- dorthin fuehren Zurueck, Abbrechen und Speichern.
+  const [vonProjekt, setVonProjekt] = useState(null);
   const arbeitsfenster = !!pendenz && !detail && pendenz.geplant !== false;
   // Teilaufgaben oeffnen direkt das Bearbeiten-Formular (kein Umweg ueber das Arbeitsfenster);
   // das Arbeitsfenster (Projekt, Verlauf, Dateien) bleibt ueber einen Knopf erreichbar.
-  const [teilDirekt, setTeilDirekt] = useState(!!pendenz?.uebergeordnete_pendenz_id && !detail);
+  const [teilDirekt] = useState(!!pendenz?.uebergeordnete_pendenz_id && !detail);
   if (teilDirekt && !formularFuer) {
-    return <PendenzDetailModal {...props} onArbeitsfenster={arbeitsfenster ? () => setTeilDirekt(false) : null} />;
+    // «Projekt öffnen»: das Projekt mit allen Teilaufgaben; von dort führt «Zurück» in diese Teilaufgabe.
+    const projektOeffnen = async () => {
+      const projekt = await api.pendenzen.holen(pendenz.uebergeordnete_pendenz_id);
+      setSchrittZurueck(pendenz);
+      setFormularFuer(projekt);
+    };
+    return <PendenzDetailModal {...props} onProjekt={arbeitsfenster ? projektOeffnen : null} />;
   }
   if (projektFormular && !formularFuer) {
     return (
       <ProjektModal
         {...props}
+        onTeilOeffnen={teilOeffnen}
         onArbeitsfenster={() => setProjektFormular(false)}
       />
     );
@@ -125,6 +134,10 @@ export default function PendenzModal(props) {
   }
   const ziel = formularFuer ?? pendenz;
   const zurueck = () => setFormularFuer(null);
+  // Teilaufgabe aus der Projektansicht geoeffnet: Zurueck, Abbrechen und Speichern fuehren ins Projekt.
+  const teilVomProjekt = !!(formularFuer && vonProjekt && formularFuer.uebergeordnete_pendenz_id);
+  const zurueckInsProjekt = () => { setFormularFuer(vonProjekt.id === pendenz.id ? null : vonProjekt); setVonProjekt(null); };
+  const teilOeffnen = (teil) => { setVonProjekt(formularFuer ?? pendenz); setFormularFuer(teil); };
   // Projekt aus einer Teilaufgabe geoeffnet: deutlicher Weg zurueck in diese Teilaufgabe.
   const zurueckZurTeilaufgabe = formularFuer && schrittZurueck && formularFuer.id !== schrittZurueck.id
     ? { onZurueck: zurueck, zurueckText: `← Zurück zur Teilaufgabe «${schrittZurueck.titel}»` }
@@ -132,6 +145,8 @@ export default function PendenzModal(props) {
   const formularProps = formularFuer
     ? {
       ...props, ...zurueckZurTeilaufgabe, pendenz: formularFuer, onSchliessen: zurueck, onGespeichert: zurueck,
+      onTeilOeffnen: teilOeffnen,
+      ...(teilVomProjekt ? { onSchliessen: zurueckInsProjekt, onGespeichert: zurueckInsProjekt, onZurueck: zurueckInsProjekt, zurueckText: '← Zurück zum Projekt' } : {}),
       onGeloescht: () => {
         // Geloeschte Teilaufgabe: zurueck ins Projekt statt in die nicht mehr vorhandene Teilaufgabe.
         if (schrittZurueck?.id === formularFuer.id) setSchrittZurueck(null);
@@ -146,7 +161,7 @@ export default function PendenzModal(props) {
   return alsProjekt ? <ProjektModal {...formularProps} /> : <PendenzDetailModal {...formularProps} />;
 }
 
-export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, projektModus = false, onSchliessen, onGespeichert, onGeloescht, onArbeitsfenster = null }) {
+export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, projektModus = false, onSchliessen, onGespeichert, onGeloescht, onArbeitsfenster = null, onProjekt = null, onZurueck = null, zurueckText = '' }) {
   const leistungen = useLeistungen();
   const { benutzer } = useAuth();
   const [formular, setFormular] = useState(() => (pendenz ? ausPendenz(pendenz) : leeresFormular(vorgabe)));
@@ -445,12 +460,14 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
   return (
     <div className="modal-hintergrund" {...hintergrundSchliessen(onSchliessen)}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
+        {onZurueck && <button type="button" className="projekt-zurueck" onClick={onZurueck} title="Ohne zu speichern zurück">{zurueckText || '← Zurück'}</button>}
         <div className="modal-kopf">
           <span className="modal-kopf-titel">
             {pendenz ? (istTeil ? 'Teilaufgabe' : `Pendenz ${pendenz.id} bearbeiten`) : 'Neue Pendenz'}
             {istTeil && <span className="modal-kopf-unter">{[pendenz.eltern_titel, ausgewaehlterMandant?.name].filter(Boolean).join(' · ')}</span>}
           </span>
           {onArbeitsfenster && <button type="button" className="btn-klein modal-kopf-aktion" onClick={onArbeitsfenster} title="Projekt mit allen Schritten, Verlauf und Dateien">Projekt öffnen →</button>}
+          {onProjekt && <button type="button" className="btn-klein modal-kopf-aktion" onClick={onProjekt} title="Das Projekt mit allen Teilaufgaben">Projekt öffnen →</button>}
           <button type="button" className="modal-schliessen" onClick={onSchliessen} aria-label="Schliessen">×</button>
         </div>
 
