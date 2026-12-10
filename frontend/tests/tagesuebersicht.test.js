@@ -193,3 +193,37 @@ test('Bestaetigte Eintraege derselben Arbeit werden zusammengefasst', () => {
   assert.equal(g[2].text, 'Anderes Thema');
   assert.equal(g[3].laeuft, true);
 });
+
+import { pendenzenZuordnen, bloeckeBilden as bloeckeBilden2, umordnen as umordnen2 } from '../src/lib/tagesuebersicht.js';
+
+test('pendenzenZuordnen: einzige Pendenz des Mandanten wird vorgeschlagen, Verrechnung von der Pendenz', () => {
+  const block = { typ: 'aktiv', mandantId: 5, pendenzId: null, art: 'pauschal', details: [{ programm: 'Abacus', text: 'Fakturen', ms: 1 }] };
+  const [r] = pendenzenZuordnen([block], [{ id: 9, titel: 'Kreditorenbelege bearbeiten', mandant_id: 5, verrechnung: 'extra' }, { id: 10, titel: 'Anderes', mandant_id: 6, verrechnung: 'pauschal' }]);
+  assert.equal(r.pendenzId, 9);
+  assert.equal(r.art, 'extra');
+  assert.equal(r.pendenzVorschlag, true);
+});
+
+test('pendenzenZuordnen: mehrere Kandidaten nach Woertern der erkannten Fenster, sonst keine', () => {
+  const pendenzen = [
+    { id: 1, titel: 'Lohnabrechnung erstellen', mandant_id: 5, verrechnung: 'pauschal' },
+    { id: 2, titel: 'Kreditorenbelege bearbeiten', mandant_id: 5, verrechnung: 'extra' },
+  ];
+  const mit = { typ: 'aktiv', mandantId: 5, art: null, details: [{ text: 'Kreditorenbelege erfassen/korrigieren', ms: 1 }] };
+  const ohne = { typ: 'aktiv', mandantId: 5, art: null, details: [{ text: 'Posteingang', ms: 1 }] };
+  assert.equal(pendenzenZuordnen([mit], pendenzen)[0].pendenzId, 2);
+  assert.equal(pendenzenZuordnen([ohne], pendenzen)[0].pendenzId ?? null, null);
+});
+
+test('bloeckeBilden: minBlockMin blendet sehr kurze Bloecke aus', () => {
+  const MINUTE = 60000;
+  const akt = (id, s, e) => ({ id, start: s * MINUTE, ende: e * MINUTE, programm: 'x', status: 'offen' });
+  const zuordnen = () => ({ mandantId: 1, taetigkeitId: 1, art: 'extra' });
+  const b = bloeckeBilden2({ aktivitaeten: [akt(1, 0, 1), akt(2, 100, 110)], zuordnen, kurzMs: 0, lueckeMs: 0, minBlockMin: 2 });
+  assert.equal(b.length, 1);
+  assert.equal(b[0].minuten, 10);
+});
+
+test('umordnen: pendenzId null entfernt die Zuordnung', () => {
+  assert.equal(umordnen2({ mandantId: 1, pendenzId: 7 }, { pendenzId: null }).pendenzId, null);
+});

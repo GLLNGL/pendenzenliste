@@ -1308,13 +1308,16 @@ const api = {
         ...(d.details !== undefined ? { details: textOderNull(d.details) } : {}),
         ...(d.geraet !== undefined ? { geraet: textOderNull(d.geraet) } : {}),
       };
-      let q;
-      if (id) {
-        q = supabase.from('zeiteintraege').update(zeile).eq('id', id);
-      } else {
-        q = supabase.from('zeiteintraege').insert({ ...zeile, mitarbeiter_id: zahlOderNull(d.mitarbeiterId) ?? await aktuelleMitarbeiterId() });
+      const mitarbeiterId = id ? null : (zahlOderNull(d.mitarbeiterId) ?? await aktuelleMitarbeiterId());
+      const absenden = (z) => (id
+        ? supabase.from('zeiteintraege').update(z).eq('id', id)
+        : supabase.from('zeiteintraege').insert({ ...z, mitarbeiter_id: mitarbeiterId })).select().single();
+      let { data, error } = await absenden(zeile);
+      // Spalte «details» noch nicht angelegt (supabase/zeit-details-v8.sql): ohne Details speichern statt scheitern.
+      if (error && 'details' in zeile && /details/i.test(error.message ?? '')) {
+        const { details: _ohne, ...ohneDetails } = zeile;
+        ({ data, error } = await absenden(ohneDetails));
       }
-      const { data, error } = await q.select().single();
       pruefeFehler(error);
       // Die Pendenz merkt sich die Leistung als Vorschlag fuer das naechste Mal.
       if (zeile.pendenz_id && leistungId) {
@@ -1526,6 +1529,20 @@ const api = {
       return data;
     },
     // Pendenzen/Teilaufgaben eines Mandanten zum Zuordnen einer Zeit (offene + die aktuelle).
+    // Fuer die Tagesuebersicht: Pendenzen/Teilaufgaben, an denen heute gearbeitet werden soll
+    // (Bearbeiten am = Tag oder Status In Arbeit); Projekte mit Teilaufgaben ausgenommen.
+    fuerTag: async (datum) => {
+      const felder = 'id, titel, status, mandant_id, verrechnung, uebergeordnete_pendenz_id, eltern_titel, teilaufgaben_gesamt';
+      const [a, b] = await Promise.all([
+        supabase.from('pendenzen_angereichert').select(felder).eq('geplant', true).eq('bearbeitungstag', datum).neq('status', 'Erledigt'),
+        supabase.from('pendenzen_angereichert').select(felder).eq('geplant', true).eq('status', 'In Arbeit'),
+      ]);
+      pruefeFehler(a.error);
+      pruefeFehler(b.error);
+      const alle = new Map();
+      for (const p of [...(a.data ?? []), ...(b.data ?? [])]) if (!(Number(p.teilaufgaben_gesamt) > 0)) alle.set(p.id, p);
+      return [...alle.values()];
+    },
     fuerZeit: async (mandantId, aktuelleId = null) => {
       if (mandantId == null) return [];
       const { data, error } = await supabase.from('pendenzen_angereichert')

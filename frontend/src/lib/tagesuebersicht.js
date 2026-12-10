@@ -3,6 +3,8 @@
 // Zuordnungen zusammengefasst, Ueberschneidungen mit bereits erfassten Zeiten abgezogen.
 // Ein Block kennt seine Zeitintervalle [[start, ende], ...] in ms -- Dauer = Summe der Intervalle.
 
+import { fragmenteVon, STANDARD_TELEFON_MUSTER } from './timerSitzung.js';
+
 const MIN = 60000;
 
 // Entscheide aus dem Rueckkehr-Dialog (Spez. 6). arbeit = als Arbeitszeit vorschlagen.
@@ -106,10 +108,11 @@ function vereinige(a, b, zuordnungVon = a) {
  *   vorherigen Block zugeschlagen -- kurz in der App nachsehen unterbricht die Arbeit nicht
  * @param lueckeMs gleiche Zuordnung mit kleinerer Luecke wird zusammengefasst
  * @param minInaktivMs unentschiedene Inaktivitaeten ab dieser Dauer anzeigen
+ * @param minBlockMin automatisch erkannte Bloecke unter dieser Dauer (Minuten) werden nicht vorgeschlagen
  */
 function bloeckeBilden({
   aktivitaeten = [], inaktivitaeten = [], zuordnen, taetigkeitFuerCode = () => null, tag = null,
-  kurzMs = 60 * 1000, appKurzMs = 5 * MIN, lueckeMs = 3 * MIN, minInaktivMs = 5 * MIN,
+  kurzMs = 60 * 1000, appKurzMs = 5 * MIN, lueckeMs = 3 * MIN, minInaktivMs = 5 * MIN, minBlockMin = 0,
 }) {
   const klemme = (s, e) => (tag ? [Math.max(s, tag.von), Math.min(e, tag.bis)] : [s, e]);
   const teile = [];
@@ -176,7 +179,7 @@ function bloeckeBilden({
       roh: [],
     }));
   }
-  return zusammen.sort((x, y) => x.start - y.start);
+  return zusammen.filter((b) => b.typ !== 'aktiv' || b.minuten >= minBlockMin).sort((x, y) => x.start - y.start);
 }
 
 /** Bereits erfasste Zeiten (Supabase) als belegte Intervalle -- fuer Ueberschneidungen. */
@@ -231,7 +234,7 @@ function umordnen(block, aenderung) {
   const andererMandant = 'mandantId' in aenderung && aenderung.mandantId !== block.mandantId;
   return {
     ...block, ...aenderung, manuell: true, ignorieren: aenderung.ignorieren ?? false, ausgeschlossen: false,
-    pendenzId: andererMandant || aenderung.art === 'intern' ? null : (aenderung.pendenzId ?? block.pendenzId ?? null),
+    pendenzId: andererMandant || aenderung.art === 'intern' ? null : ('pendenzId' in aenderung ? aenderung.pendenzId : (block.pendenzId ?? null)),
   };
 }
 
@@ -276,6 +279,42 @@ function beschreibungenVorschlagen(bloecke, bestaetigt = [], taetigkeiten = []) 
     if (k) letzte.set(k, vorschlag);
     return { ...b, beschreibung: vorschlag, beschreibungVorschlag: true };
   });
+}
+
+function woerter(text) {
+  return new Set(String(text ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
+}
+
+/**
+ * Bloecke mit Mandant, aber ohne erkannte Pendenz der am Tag geplanten Pendenz/Teilaufgabe dieses Mandanten
+ * zuordnen: genau eine Kandidatin = diese; mehrere = die mit den meisten gemeinsamen Woertern zu den
+ * erkannten Fenstern. Verrechnung (Pauschal/Extra) kommt von der Pendenz.
+ * @param pendenzen [{ id, titel, mandant_id, verrechnung, eltern_titel }]
+ */
+function pendenzenZuordnen(bloecke, pendenzen = []) {
+  return bloecke.map((b) => {
+    if (b.typ !== 'aktiv' || !b.mandantId || b.pendenzId || b.manuell || b.ignorieren || b.ausgeschlossen || b.art === 'intern') return b;
+    const kandidaten = pendenzen.filter((p) => Number(p.mandant_id) === Number(b.mandantId));
+    if (!kandidaten.length) return b;
+    let gewaehlt = kandidaten.length === 1 ? kandidaten[0] : null;
+    if (!gewaehlt) {
+      const fenster = woerter((b.details ?? []).map((d) => d.text).join(' '));
+      let beste = 0;
+      for (const p of kandidaten) {
+        const treffer = [...woerter(`${p.titel} ${p.eltern_titel ?? ''}`)].filter((w) => fenster.has(w)).length;
+        if (treffer > beste) { beste = treffer; gewaehlt = p; }
+      }
+    }
+    if (!gewaehlt) return b;
+    const art = gewaehlt.verrechnung === 'extra' || gewaehlt.verrechnung === 'pauschal' ? gewaehlt.verrechnung : b.art;
+    return { ...b, pendenzId: gewaehlt.id, pendenzTitel: gewaehlt.titel, pendenzVorschlag: true, art };
+  });
+}
+
+/** Interne Details eines Blocks: was die erkannten Fenster zeigen (Dateien, Mails, Abacus-Module, Telefon). */
+function detailsAusBlock(block, telefonMuster = STANDARD_TELEFON_MUSTER) {
+  const teile = (block.roh ?? []).map((a) => ({ a, ms: Math.max(0, Number(a.ende) - Number(a.start)) }));
+  return fragmenteVon(teile, telefonMuster, { max: 6 }).join('\n');
 }
 
 /**
@@ -333,6 +372,7 @@ function eintragAusBlock(block, { taetigkeiten = [], geraet = null, beschreibung
     datum: isoDatum(block.start),
     minuten: Math.max(1, block.minuten),
     beschreibung: text,
+    ...(block.detailsText ? { details: block.detailsText } : {}),
     startZeit: new Date(block.start).toISOString(),
     endeZeit: new Date(block.ende).toISOString(),
     beginn: new Date(block.start).toISOString(),
@@ -370,5 +410,5 @@ export {
   INAKTIV_ENTSCHEIDE, entscheidInfo, normalisiereIntervalle, dauerMs, minutenVon, abziehen, schnitt,
   bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, umordnen,
   eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit, isoDatum,
-  eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren,
+  eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren, pendenzenZuordnen, detailsAusBlock,
 };

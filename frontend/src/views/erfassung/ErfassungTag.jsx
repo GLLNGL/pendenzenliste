@@ -9,6 +9,7 @@ import { regelVorschlag } from '../../lib/zuordnung.js';
 import {
   INAKTIV_ENTSCHEIDE, bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, umordnen,
   eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit, eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren,
+  pendenzenZuordnen, detailsAusBlock,
 } from '../../lib/tagesuebersicht.js';
 import { meldeZeitAenderung, aufZeitAenderungHoeren } from '../../events.js';
 import useStammdaten, { dienstFehlerText } from './useStammdaten.js';
@@ -50,11 +51,12 @@ export default function ErfassungTag() {
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [schnell, setSchnell] = useState(false);
   const [details, setDetails] = useState(null);
+  const [tagesPendenzen, setTagesPendenzen] = useState([]);
 
   const laden = useCallback(() => {
     setFehler(null);
-    Promise.all([api.erfassung.tag(datum), api.zeitTag(datum)])
-      .then(([tag, eintraege]) => { setRoh(tag); setBestaetigt(eintraege ?? []); })
+    Promise.all([api.erfassung.tag(datum), api.zeitTag(datum), api.pendenzen.fuerTag(datum).catch(() => [])])
+      .then(([tag, eintraege, pendenzen]) => { setRoh(tag); setBestaetigt(eintraege ?? []); setTagesPendenzen(pendenzen); })
       .catch((e) => { setFehler(dienstFehlerText(e.message)); setRoh(null); });
   }, [datum]);
 
@@ -70,8 +72,13 @@ export default function ErfassungTag() {
       aktivitaeten: roh.aktivitaeten, inaktivitaeten: roh.inaktivitaeten, zuordnen: ctx.zuordnen,
       taetigkeitFuerCode: ctx.taetigkeitFuerCode, tag: tagesGrenzen(datum),
       minInaktivMs: (roh.einstellungen?.inaktivMinuten ?? 5) * 60000,
+      minBlockMin: 2, // Wechsel unter 2 Minuten sind Rauschen und werden nicht vorgeschlagen
     });
-    const neu = ueberschneidungenAbziehen(b, belegteIntervalle(bestaetigt));
+    // Mandant erkannt, Pendenz nicht: die heute geplante Pendenz/Teilaufgabe des Mandanten vorschlagen;
+    // die erkannten Fenster werden zu internen Details (nicht im Rapport).
+    const telefon = roh.einstellungen?.telefonMuster;
+    const neu = pendenzenZuordnen(ueberschneidungenAbziehen(b, belegteIntervalle(bestaetigt)), tagesPendenzen)
+      .map((x) => ({ ...x, detailsText: x.typ === 'aktiv' ? detailsAusBlock(x, telefon?.length ? telefon : undefined) : '' }));
     // Bereits eingetippte Beschreibungen ueberleben das Neuladen (z. B. nach dem Bestaetigen eines anderen Blocks).
     // Danach fehlende Beschreibungen vorschlagen (Pendenz, Rueckkehr-Notiz, gleiche Arbeit heute).
     setBloecke((alt) => {
@@ -79,7 +86,7 @@ export default function ErfassungTag() {
       const mitText = neu.map((x) => (texte.has(x.key) ? { ...x, beschreibung: texte.get(x.key) } : x));
       return beschreibungenVorschlagen(mitText, bestaetigt, ctx.taetigkeiten);
     });
-  }, [roh, bestaetigt, ctx, datum]);
+  }, [roh, bestaetigt, ctx, datum, tagesPendenzen]);
 
   function datumWechseln(neu) {
     const p = new URLSearchParams(suche);
@@ -309,10 +316,17 @@ export default function ErfassungTag() {
                         </select>
                         <input
                           type="text" className={`erfassung-beschreibung${b.beschreibungVorschlag ? ' ist-vorschlag' : ''}`} value={b.beschreibung ?? ''} maxLength={500}
-                          placeholder="Was genau gemacht? (Text im Rapport)" aria-label="Tätigkeitsbeschreibung"
+                          placeholder="Kurztext für den Rapport" aria-label="Tätigkeitsbeschreibung"
                           title={b.beschreibungVorschlag ? 'Vorschlag (offene Pendenz bzw. gleiche Arbeit heute) – wird so übernommen, kann überschrieben werden.' : 'Erscheint im Detailrapport an den Kunden. Leer = Name der Tätigkeit.'}
                           onChange={(e) => beschreibungTippen(b, e.target.value)}
                         />
+                        {b.pendenzId && (
+                          <div className="zeit-pendenz" title="Die Zeit wird dieser Pendenz zugeordnet – im Rapport erscheint sie unter dem Projekt.">
+                            → {b.pendenzTitel}{b.pendenzVorschlag ? ' (vorgeschlagen)' : ''}
+                            {' '}<button type="button" className="link-knopf" onClick={() => blockAendern(b.key, { pendenzId: null })} title="Pendenz nicht zuordnen">×</button>
+                          </div>
+                        )}
+                        {b.detailsText && <div className="zeit-pendenz erfassung-details-intern" title="Interne Details – nicht im Rapport">Details: {b.detailsText.replace(/\n+/g, ' · ')}</div>}
                       </td>
                       <td>
                         <select value={b.art ?? ''} onChange={(e) => blockAendern(b.key, e.target.value === 'intern' ? { art: 'intern', mandantId: null } : { art: e.target.value || null })} aria-label="Verrechnung">
