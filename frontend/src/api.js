@@ -1305,6 +1305,7 @@ const api = {
         ...(d.startZeit !== undefined ? { start_zeit: d.startZeit || null } : {}),
         ...(d.endeZeit !== undefined ? { ende_zeit: d.endeZeit || null } : {}),
         ...(d.quelle ? { quelle: d.quelle } : {}),
+        ...(d.details !== undefined ? { details: textOderNull(d.details) } : {}),
         ...(d.geraet !== undefined ? { geraet: textOderNull(d.geraet) } : {}),
       };
       let q;
@@ -1320,6 +1321,19 @@ const api = {
         await supabase.from('pendenzen').update({ leistung_id: leistungId }).eq('id', zeile.pendenz_id).is('leistung_id', null);
       }
       return data;
+    },
+    // KI formuliert aus den internen Details den kurzen Text fuer den Detailrapport (Edge Function, Modus rapporttext).
+    rapportText: async ({ details, titel }) => {
+      const { data, error } = await supabase.functions.invoke('rapid-handler', { body: { modus: 'rapporttext', details, titel } });
+      if (error) {
+        if (error instanceof FunctionsHttpError) {
+          const koerper = await fehlerKoerperLesen(error);
+          throw new Error(koerper?.fehler || error.message);
+        }
+        throw new Error('KI-Funktion nicht erreichbar.');
+      }
+      if (!data?.text) throw new Error('Keine Antwort erhalten.');
+      return data.text;
     },
     // Nur den Text (Taetigkeitsbeschreibung) eines Eintrags aendern -- alles andere bleibt.
     beschreibungSetzen: async (id, text) => {

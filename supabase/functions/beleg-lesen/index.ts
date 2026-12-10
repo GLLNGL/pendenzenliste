@@ -10,6 +10,8 @@
 // modus: 'sozialversicherung' (art = ahv|bvg|uvg|ktg) Lohnmeldung, Schlussrechnung, Erfolgsrechnung
 // oder Kumulativjournal fuer die Abstimmung im Jahresabschluss.
 //
+// Mit modus: 'rapporttext' (details, titel) formuliert sie den kurzen Rapporttext aus internen Details.
+//
 // Secret: ANTHROPIC_API_KEY (dasselbe wie fuer "mail-eingang").
 
 import Anthropic from 'npm:@anthropic-ai/sdk@1.3.0';
@@ -146,11 +148,27 @@ function antwort(body: unknown, status = 200) {
 
 const BILDTYPEN = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
+const SYSTEM_RAPPORTTEXT = 'Du schreibst für ein Schweizer Treuhandbüro die Tätigkeitszeile im Detailrapport an den Kunden. Aus den internen Details der geleisteten Arbeit formulierst du einen kurzen, sachlichen Text (maximal 12 Wörter, Hochdeutsch, Schweizer Rechtschreibung ohne ß), der dem Kunden verständlich zeigt, was gemacht wurde. Keine Zeitangaben, keine Datumsangaben, keine Personennamen von Dritten, keine internen Bemerkungen (z.B. Probleme, Wartezeiten, Meinungen). Gib nur den Text zurück, ohne Anführungszeichen.';
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS_HEADERS });
   if (!anthropic) return antwort({ fehler: 'ANTHROPIC_API_KEY fehlt in den Secrets der Edge Functions.' }, 500);
   try {
-    const { art, dateiname, typ, base64, firma, modus } = await req.json();
+    const { art, dateiname, typ, base64, firma, modus, details, titel } = await req.json();
+    // Modus "rapporttext": kurzer Kundentext aus den internen Details einer Zeiterfassung.
+    if (modus === 'rapporttext') {
+      if (!String(details ?? '').trim()) return antwort({ fehler: 'Keine Details erhalten.' }, 400);
+      const ki = await anthropic.messages.create({
+        model: 'claude-haiku-5-5',
+        max_tokens: 200,
+        system: SYSTEM_RAPPORTTEXT,
+        messages: [{ role: 'user', content: `Pendenz/Projekt: ${String(titel ?? '').slice(0, 200)}\nInterne Details:\n${String(details).slice(0, 4000)}` }],
+      // deno-lint-ignore no-explicit-any
+      } as any, { timeout: 30000, maxRetries: 1 });
+      const block = ki.content.find((b: { type: string }) => b.type === 'text') as { text: string } | undefined;
+      if (!block) return antwort({ fehler: 'Keine Antwort der KI erhalten.' }, 502);
+      return antwort({ ok: true, text: block.text.trim().replace(/^["«»]+|["«»]+$/g, '') });
+    }
     if (!base64) return antwort({ fehler: 'Keine Datei erhalten.' }, 400);
     const istPdf = typ === 'application/pdf' || /\.pdf$/i.test(dateiname ?? '');
     if (!istPdf && !BILDTYPEN.includes(typ)) return antwort({ fehler: 'Nur PDF oder Bilder (PNG/JPG) können ausgelesen werden.' }, 400);

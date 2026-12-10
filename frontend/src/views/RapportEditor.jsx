@@ -522,6 +522,7 @@ export default function RapportEditor() {
                             <button type="button" className="link-knopf ra-eintrag-knopf" onClick={() => setZeitOffen(e)} disabled={!neu && !!e.rapport_id} title={neu ? 'Zeit korrigieren' : undefined}>
                               {formatiereDatum(e.datum)} · {e.schrittTitel || e.beschreibung || e.pendenzen?.titel || '–'}{e.mitarbeitende?.name ? ` · ${e.mitarbeitende.name}` : ''}
                             </button>
+                            {e.details && <div className="ra-details" title="Interne Details – nicht im Rapport">Details: {e.details.replace(/\n+/g, ' · ')}</div>}
                           </td>
                           <td className="zahl">{formatiereDauer(e.minuten)}</td>
                           <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>

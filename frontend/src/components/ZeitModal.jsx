@@ -13,7 +13,8 @@ import {
 import { chf } from '../lib/offerte.js';
 import { hintergrundSchliessen } from '../lib/modal.js';
 import useTimerSitzung from './useTimerSitzung.js';
-import { beschreibungMit, uhrzeitKurz } from '../lib/timerSitzung.js';
+import { uhrzeitKurz } from '../lib/timerSitzung.js';
+import { kurztextLokal } from '../lib/rapportKurztext.js';
 
 const wert = (w) => (w == null ? '' : String(w));
 
@@ -26,6 +27,11 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
   const [fehler, setFehler] = useState(null);
   const [neuerMandant, setNeuerMandant] = useState(null); // { name }
   const mandantSetzen = useRef(null);
+  const rapportTextSetzen = useRef(null);
+  const rapportTextManuell = useRef(!!eintrag?.beschreibung && !laeuft);
+  const detailsAktuell = useRef(null);
+  const [kiLaeuft, setKiLaeuft] = useState(false);
+  const [kiHinweis, setKiHinweis] = useState('');
   // Laufender Timer: was hat der Erfassungsdienst waehrenddessen gesehen (andere Mandanten, E-Mail, Telefon)?
   const { bereit, sitzung } = useTimerSitzung(eintrag);
 
@@ -55,6 +61,23 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
   const pauschalenVon = (mandantId) => (mandantId ? aktivePauschalen(pauschalen.filter((p) => String(p.mandant_id) === String(mandantId)), heute) : []);
   const leistungVon = (id) => leistungen.find((l) => String(l.id) === String(id));
 
+  async function rapportTextErstellen() {
+    const details = detailsAktuell.current ?? start.details ?? '';
+    const titel = pendenz?.titel ?? eintrag?.pendenzen?.titel ?? '';
+    if (!details.trim()) { setKiHinweis('Bitte zuerst Details eintragen.'); return; }
+    setKiLaeuft(true);
+    setKiHinweis('');
+    try {
+      rapportTextSetzen.current?.(await api.zeit.rapportText({ details, titel }));
+      rapportTextManuell.current = true;
+    } catch (e) {
+      rapportTextSetzen.current?.(kurztextLokal(details, titel));
+      setKiHinweis(`KI nicht verfügbar (${e.message}) – einfacher Vorschlag eingesetzt.`);
+    } finally {
+      setKiLaeuft(false);
+    }
+  }
+
   let start;
   if (eintrag) {
     const minuten = laeuft ? laufendeMinuten(eintrag.timer_start) : eintrag.minuten;
@@ -64,7 +87,9 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
       intern: eintrag.art === 'intern', mandantId: wert(eintrag.mandant_id), leistungId: wert(eintrag.leistung_id),
       art: eintrag.art === 'intern' ? 'pauschal' : eintrag.art,
       stundenansatzChf: wert(eintrag.stundenansatz_chf ?? (eintrag.art === 'extra' ? ansatzFuer(leistungVon(eintrag.leistung_id), ansaetze) : '')),
-      beschreibung: laeuft ? beschreibungMit(eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? '', sitzung?.fragmente) : (eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? ''),
+      // Laufender Timer: erkannte Tätigkeiten kommen in die internen Details, der Rapporttext bleibt kurz.
+      beschreibung: eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? '',
+      details: laeuft ? [eintrag.details, ...(sitzung?.fragmente ?? [])].filter(Boolean).join('\n') : (eintrag.details ?? ''),
       ansatzManuell: eintrag.stundenansatz_chf != null, teilen: true, pendenzId: wert(eintrag.pendenz_id),
     };
   } else {
@@ -75,7 +100,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
     start = {
       datum: heute, von: '', bis: '', dauer: '', intern: !!pendenz && !pendenz.mandant_id,
       mandantId: wert(mandantId), leistungId: wert(leistungId), art: art === 'intern' ? 'pauschal' : art,
-      stundenansatzChf: wert(ansatzFuer(leistungVon(leistungId), ansaetze)), beschreibung: pendenz?.titel ?? '', ansatzManuell: false, pendenzId: wert(pendenz?.id),
+      stundenansatzChf: wert(ansatzFuer(leistungVon(leistungId), ansaetze)), beschreibung: pendenz?.titel ?? '', details: '', ansatzManuell: false, pendenzId: wert(pendenz?.id),
     };
   }
 
@@ -129,7 +154,22 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
           { name: 'pendenzId', label: 'Pendenz / Teilaufgabe', typ: 'select', leer: '– keine Pendenz –', sichtbar: (f) => !f.intern && pendenzenListe.length > 0 && String(f.mandantId) === String(start.mandantId),
             optionen: pendenzenListe.map((p) => ({ wert: String(p.id), label: `${p.eltern_titel && p.uebergeordnete_pendenz_id ? `${p.eltern_titel} › ` : ''}${p.titel}` })),
             hinweis: 'Ordnet die Zeit einer Pendenz zu – im Rapport erscheint sie dann unter dem zugehörigen Projekt.' },
-          { name: 'beschreibung', label: 'Text im Rapport', typ: 'textarea', hinweis: 'So erscheint die Arbeit im Detailrapport an den Kunden.' },
+          { name: 'details', label: 'Details (intern – kommt nicht in den Rapport)', typ: 'textarea',
+            hinweis: 'Hier hältst du ausführlich fest, was du gemacht hast. Daraus entsteht der kurze Rapporttext – und bei einer Rückfrage des Kunden findest du hier die Einzelheiten.' },
+          { name: 'beschreibung', label: 'Text im Rapport (kurz, für den Kunden)', typ: 'eigen',
+            render: ({ id, wert: w, setzen }) => {
+              rapportTextSetzen.current = setzen;
+              return (
+                <>
+                  <textarea id={id} rows={2} value={w} onChange={(e) => { rapportTextManuell.current = true; setzen(e.target.value); }} />
+                  <div className="rapport-text-aktion">
+                    <button type="button" className="btn-klein" disabled={kiLaeuft} onClick={() => rapportTextErstellen()}>{kiLaeuft ? 'Erstelle …' : '✨ Aus Details vorschlagen'}</button>
+                    {kiHinweis && <span className="feld-hinweis">{kiHinweis}</span>}
+                  </div>
+                  <p className="feld-hinweis">So erscheint die Arbeit im Detailrapport an den Kunden – kurz, ein Titel genügt.</p>
+                </>
+              );
+            } },
         ]}
         onAendern={(name, neuerWert, f) => {
           if (name === 'stundenansatzChf') return { ansatzManuell: neuerWert !== '' };
@@ -140,6 +180,11 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
           if (name === 'dauer') {
             const m = parseDauer(neuerWert);
             return f.von && m != null ? { bis: uhrzeitPlus(f.von, m) } : null;
+          }
+          if (name === 'details') {
+            detailsAktuell.current = neuerWert;
+            // Solange der Rapporttext nicht von Hand angepasst wurde, folgt er den Details (lokaler Kurzvorschlag).
+            return rapportTextManuell.current ? null : { beschreibung: kurztextLokal(neuerWert, pendenz?.titel ?? eintrag?.pendenzen?.titel ?? '') };
           }
           if (name === 'intern') return neuerWert ? { mandantId: '' } : null;
           if (name === 'mandantId') return vorschlag(f, { mandantId: neuerWert });
@@ -168,6 +213,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
           const teilen = !!(laeuft && f.teilen && sitzung?.teile.length);
           const fremdMinuten = teilen ? sitzung.teile.reduce((summe, t) => summe + t.minuten, 0) : 0;
           await api.zeit.speichern(eintrag?.id ?? null, {
+            ...((f.details || eintrag?.details) ? { details: f.details } : {}),
             datum: f.datum, minuten: teilen ? Math.max(1, minuten - fremdMinuten) : minuten, beginn, mandantId: f.intern ? null : f.mandantId, leistungId: f.intern ? null : (f.leistungId || null),
             art: f.art, stundenansatzChf: f.art === 'extra' ? f.stundenansatzChf : null, beschreibung: f.beschreibung, pendenzId: f.intern ? null : (f.pendenzId || null),
             mitarbeiterId: eintrag?.mitarbeiter_id,
@@ -181,7 +227,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
                 await api.zeit.speichern(null, {
                   datum: f.datum, minuten: t.minuten, mandantId: t.mandantId, art: t.art, taetigkeitId: t.taetigkeitId,
                   beginn: new Date(t.start).toISOString(), startZeit: new Date(t.start).toISOString(), endeZeit: new Date(t.ende).toISOString(),
-                  beschreibung: t.fragmente?.length ? t.fragmente.join('; ') : t.taetigkeitName, quelle: 'timer', mitarbeiterId: eintrag?.mitarbeiter_id,
+                  beschreibung: t.taetigkeitName, ...(t.fragmente?.length ? { details: t.fragmente.join('\n') } : {}), quelle: 'timer', mitarbeiterId: eintrag?.mitarbeiter_id,
                 });
               } catch (err) {
                 fehlgeschlagen.push(`${t.mandantName}: ${err.message}`);

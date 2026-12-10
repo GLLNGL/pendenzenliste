@@ -121,6 +121,7 @@ export default function PendenzZeit({ pendenz, kompakt = false }) {
               <span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span>
               <span className="pendenz-zeit-dauer">{formatiereDauer(e.minuten)}</span>
               <RapportText e={e} />
+              {e.details && <span className="pendenz-zeit-details" title="Interne Details (nicht im Rapport)">Details: {e.details.replace(/\n+/g, ' · ')}</span>}
             </button>
           ))}
         </div>
