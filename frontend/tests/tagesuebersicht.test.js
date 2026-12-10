@@ -196,12 +196,24 @@ test('Bestaetigte Eintraege derselben Arbeit werden zusammengefasst', () => {
 
 import { pendenzenZuordnen, bloeckeBilden as bloeckeBilden2, umordnen as umordnen2 } from '../src/lib/tagesuebersicht.js';
 
-test('pendenzenZuordnen: einzige Pendenz des Mandanten wird vorgeschlagen, Verrechnung von der Pendenz', () => {
-  const block = { typ: 'aktiv', mandantId: 5, pendenzId: null, art: 'pauschal', details: [{ programm: 'Abacus', text: 'Fakturen', ms: 1 }] };
-  const [r] = pendenzenZuordnen([block], [{ id: 9, titel: 'Kreditorenbelege bearbeiten', mandant_id: 5, verrechnung: 'extra' }, { id: 10, titel: 'Anderes', mandant_id: 6, verrechnung: 'pauschal' }]);
+test('pendenzenZuordnen: zeitnah erfasste Zeit mit Pendenz desselben Mandanten gibt Pendenz und Verrechnung vor', () => {
+  const M = 60000;
+  const block = { typ: 'aktiv', mandantId: 5, pendenzId: null, art: 'extra', start: 100 * M, ende: 104 * M, details: [] };
+  const zeitnah = [
+    { mandant_id: 5, pendenz_id: 9, titel: 'Zahlungslauf erstellen', art: 'pauschal', start: 90 * M, ende: 100 * M },
+    { mandant_id: 6, pendenz_id: 3, titel: 'Fremd', art: 'extra', start: 100 * M, ende: 104 * M },
+  ];
+  const [r] = pendenzenZuordnen([block], [{ id: 1, titel: 'Etwas anderes', mandant_id: 5, verrechnung: 'extra' }], zeitnah);
   assert.equal(r.pendenzId, 9);
-  assert.equal(r.art, 'extra');
-  assert.equal(r.pendenzVorschlag, true);
+  assert.equal(r.art, 'pauschal');
+  const [weit] = pendenzenZuordnen([{ ...block, start: 300 * M, ende: 304 * M }], [], zeitnah);
+  assert.equal(weit.pendenzId ?? null, null);
+});
+
+test('pendenzenZuordnen: eine einzelne geplante Pendenz ohne Wortbezug wird nicht geraten', () => {
+  const block = { typ: 'aktiv', mandantId: 5, pendenzId: null, art: 'pauschal', start: 0, ende: 1, details: [{ text: 'Fakturen erfassen', ms: 1 }] };
+  const [r] = pendenzenZuordnen([block], [{ id: 9, titel: 'Löhne auswerten', mandant_id: 5, verrechnung: 'extra' }]);
+  assert.equal(r.pendenzId ?? null, null);
 });
 
 test('pendenzenZuordnen: mehrere Kandidaten nach Woertern der erkannten Fenster, sonst keine', () => {

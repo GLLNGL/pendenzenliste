@@ -286,29 +286,50 @@ function woerter(text) {
 }
 
 /**
- * Bloecke mit Mandant, aber ohne erkannte Pendenz der am Tag geplanten Pendenz/Teilaufgabe dieses Mandanten
- * zuordnen: genau eine Kandidatin = diese; mehrere = die mit den meisten gemeinsamen Woertern zu den
- * erkannten Fenstern. Verrechnung (Pauschal/Extra) kommt von der Pendenz.
+ * Bloecke mit Mandant, aber ohne erkannte Pendenz einer Pendenz/Teilaufgabe zuordnen:
+ * 1. Zeitnah erfasste Zeit desselben Mandanten mit Pendenz (bestaetigt, z. B. von Hand oder per Timer):
+ *    der Block gehoert zur selben Arbeit -- Pendenz und Verrechnung werden uebernommen.
+ * 2. Sonst eine heute geplante Pendenz des Mandanten, deren Titel Woerter mit den erkannten Fenstern teilt.
+ * Eine einzelne geplante Pendenz allein genuegt NICHT (sie kann zu etwas ganz anderem gehoeren).
  * @param pendenzen [{ id, titel, mandant_id, verrechnung, eltern_titel }]
+ * @param zeitnah   [{ mandant_id, pendenz_id, titel, art, start, ende }] (ms)
  */
-function pendenzenZuordnen(bloecke, pendenzen = []) {
+function pendenzenZuordnen(bloecke, pendenzen = [], zeitnah = [], nahMs = 15 * MIN) {
   return bloecke.map((b) => {
     if (b.typ !== 'aktiv' || !b.mandantId || b.pendenzId || b.manuell || b.ignorieren || b.ausgeschlossen || b.art === 'intern') return b;
+    const abstand = (z) => Math.max(0, Math.max(b.start, z.start) - Math.min(b.ende, z.ende));
+    const nah = zeitnah
+      .filter((z) => Number(z.mandant_id) === Number(b.mandantId) && z.pendenz_id)
+      .map((z) => ({ z, d: abstand(z) }))
+      .filter((x) => x.d <= nahMs)
+      .sort((x, y) => x.d - y.d || y.z.ende - x.z.ende)[0];
+    if (nah) {
+      const art = nah.z.art === 'extra' || nah.z.art === 'pauschal' ? nah.z.art : b.art;
+      return { ...b, pendenzId: nah.z.pendenz_id, pendenzTitel: nah.z.titel ?? null, pendenzVorschlag: true, art };
+    }
     const kandidaten = pendenzen.filter((p) => Number(p.mandant_id) === Number(b.mandantId));
-    if (!kandidaten.length) return b;
-    let gewaehlt = kandidaten.length === 1 ? kandidaten[0] : null;
-    if (!gewaehlt) {
-      const fenster = woerter((b.details ?? []).map((d) => d.text).join(' '));
-      let beste = 0;
-      for (const p of kandidaten) {
-        const treffer = [...woerter(`${p.titel} ${p.eltern_titel ?? ''}`)].filter((w) => fenster.has(w)).length;
-        if (treffer > beste) { beste = treffer; gewaehlt = p; }
-      }
+    const fenster = woerter((b.details ?? []).map((d) => d.text).join(' '));
+    let gewaehlt = null;
+    let beste = 0;
+    for (const p of kandidaten) {
+      const treffer = [...woerter(`${p.titel} ${p.eltern_titel ?? ''}`)].filter((w) => fenster.has(w)).length;
+      if (treffer > beste) { beste = treffer; gewaehlt = p; }
     }
     if (!gewaehlt) return b;
     const art = gewaehlt.verrechnung === 'extra' || gewaehlt.verrechnung === 'pauschal' ? gewaehlt.verrechnung : b.art;
     return { ...b, pendenzId: gewaehlt.id, pendenzTitel: gewaehlt.titel, pendenzVorschlag: true, art };
   });
+}
+
+/** Details fuer ein Zeitfenster [von, bis] (ms): was die automatische Erfassung in dieser Zeit erkannt hat. */
+function detailsFuerIntervall(aktivitaeten = [], von, bis, telefonMuster = STANDARD_TELEFON_MUSTER) {
+  const teile = [];
+  for (const a of aktivitaeten) {
+    if (a.status && a.status !== 'offen' && a.status !== 'uebernommen') continue;
+    const ms = Math.min(Number(a.ende), bis) - Math.max(Number(a.start), von);
+    if (ms > 0) teile.push({ a, ms });
+  }
+  return fragmenteVon(teile, telefonMuster, { max: 6 }).join('\n');
 }
 
 /** Interne Details eines Blocks: was die erkannten Fenster zeigen (Dateien, Mails, Abacus-Module, Telefon). */
@@ -410,5 +431,5 @@ export {
   INAKTIV_ENTSCHEIDE, entscheidInfo, normalisiereIntervalle, dauerMs, minutenVon, abziehen, schnitt,
   bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, umordnen,
   eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit, isoDatum,
-  eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren, pendenzenZuordnen, detailsAusBlock,
+  eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren, pendenzenZuordnen, detailsAusBlock, detailsFuerIntervall,
 };

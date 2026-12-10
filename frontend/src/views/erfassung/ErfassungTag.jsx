@@ -9,7 +9,7 @@ import { regelVorschlag } from '../../lib/zuordnung.js';
 import {
   INAKTIV_ENTSCHEIDE, bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, umordnen,
   eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit, eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren,
-  pendenzenZuordnen, detailsAusBlock,
+  pendenzenZuordnen, detailsAusBlock, detailsFuerIntervall,
 } from '../../lib/tagesuebersicht.js';
 import { meldeZeitAenderung, aufZeitAenderungHoeren } from '../../events.js';
 import useStammdaten, { dienstFehlerText } from './useStammdaten.js';
@@ -77,7 +77,11 @@ export default function ErfassungTag() {
     // Mandant erkannt, Pendenz nicht: die heute geplante Pendenz/Teilaufgabe des Mandanten vorschlagen;
     // die erkannten Fenster werden zu internen Details (nicht im Rapport).
     const telefon = roh.einstellungen?.telefonMuster;
-    const neu = pendenzenZuordnen(ueberschneidungenAbziehen(b, belegteIntervalle(bestaetigt)), tagesPendenzen)
+    const zeitnah = bestaetigt.filter((e) => e.pendenz_id && e.mandant_id && e.minuten != null && (e.start_zeit ?? e.timer_start)).map((e) => {
+      const start = new Date(e.start_zeit ?? e.timer_start).getTime();
+      return { mandant_id: e.mandant_id, pendenz_id: e.pendenz_id, titel: e.pendenzen?.titel ?? null, art: e.art, start, ende: e.ende_zeit ? new Date(e.ende_zeit).getTime() : start + Number(e.minuten) * 60000 };
+    });
+    const neu = pendenzenZuordnen(ueberschneidungenAbziehen(b, belegteIntervalle(bestaetigt)), tagesPendenzen, zeitnah)
       .map((x) => ({ ...x, detailsText: x.typ === 'aktiv' ? detailsAusBlock(x, telefon?.length ? telefon : undefined) : '' }));
     // Bereits eingetippte Beschreibungen ueberleben das Neuladen (z. B. nach dem Bestaetigen eines anderen Blocks).
     // Danach fehlende Beschreibungen vorschlagen (Pendenz, Rueckkehr-Notiz, gleiche Arbeit heute).
@@ -391,6 +395,7 @@ export default function ErfassungTag() {
                   <td>
                     {e.taetigkeiten ? `${e.taetigkeiten.code} ${e.taetigkeiten.name}` : (e.leistungen?.name || '–')}
                     <BeschreibungNachtragen gruppe={g} />
+                    <ErkanntDetails gruppe={g} aktivitaeten={roh?.aktivitaeten ?? []} telefonMuster={roh?.einstellungen?.telefonMuster} onGespeichert={laden} />
                   </td>
                   <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>
                   <td className="zahl">
@@ -407,6 +412,47 @@ export default function ErfassungTag() {
       </div>
 
       {schnell && <SchnellErfassung eingebettet onFertig={() => { setSchnell(false); laden(); }} />}
+    </div>
+  );
+}
+
+// Was die automatische Erfassung in der Zeit eines bestaetigten Eintrags erkannt hat (Mails, Dateien, Abacus-Module,
+// Telefon): als interne Details am Eintrag und damit an der Pendenz festhalten -- nicht im Rapport.
+function ErkanntDetails({ gruppe, aktivitaeten, telefonMuster, onGespeichert }) {
+  const [fehler, setFehler] = useState(null);
+  const [laeuft, setLaeuft] = useState(false);
+  const vorschlaege = gruppe.eintraege
+    .filter((x) => x.minuten != null && !x.details && (x.start_zeit ?? x.timer_start))
+    .map((x) => {
+      const von = new Date(x.start_zeit ?? x.timer_start).getTime();
+      const bis = x.ende_zeit ? new Date(x.ende_zeit).getTime() : von + Number(x.minuten) * 60000;
+      return { id: x.id, text: detailsFuerIntervall(aktivitaeten, von, bis, telefonMuster?.length ? telefonMuster : undefined) };
+    })
+    .filter((v) => v.text);
+  const vorhanden = gruppe.eintraege.map((x) => x.details).filter(Boolean);
+  async function uebernehmen() {
+    setLaeuft(true);
+    setFehler(null);
+    try {
+      for (const v of vorschlaege) await api.zeit.detailsSetzen(v.id, v.text);
+      onGespeichert?.();
+    } catch (e) {
+      setFehler(e.message);
+    } finally {
+      setLaeuft(false);
+    }
+  }
+  if (!vorschlaege.length && !vorhanden.length) return null;
+  return (
+    <div className="zeit-pendenz erfassung-details-intern">
+      {vorhanden.length > 0 && <div title="Interne Details – nicht im Rapport">Details: {vorhanden.join(' · ').replace(/\n+/g, ' · ')}</div>}
+      {vorschlaege.length > 0 && (
+        <div>
+          Erkannt in dieser Zeit: {vorschlaege.map((v) => v.text.replace(/\n+/g, ' · ')).join(' · ')}{' '}
+          <button type="button" className="link-knopf" disabled={laeuft} onClick={uebernehmen}>{laeuft ? '…' : 'Als Details übernehmen'}</button>
+        </div>
+      )}
+      {fehler && <div className="hinweis-fehler">{fehler}</div>}
     </div>
   );
 }

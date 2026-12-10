@@ -1191,7 +1191,7 @@ const api = {
   zeitTag: async (datum, mitarbeiterId = null) => {
     const ich = mitarbeiterId ?? await aktuelleMitarbeiterId();
     let q = supabase.from('zeiteintraege')
-      .select('*, mandanten(name, kunden_nr), leistungen(name), taetigkeiten(code, name), mitarbeitende(name)')
+      .select('*, mandanten(name, kunden_nr), leistungen(name), taetigkeiten(code, name), mitarbeitende(name), pendenzen(titel)')
       .eq('datum', datum).order('start_zeit', { nullsFirst: false }).order('timer_start', { nullsFirst: false }).order('id');
     if (ich) q = q.eq('mitarbeiter_id', ich);
     const { data, error } = await q;
@@ -1337,6 +1337,12 @@ const api = {
       }
       if (!data?.text) throw new Error('Keine Antwort erhalten.');
       return data.text;
+    },
+    // Interne Details eines Eintrags setzen (Spalte aus supabase/zeit-details-v8.sql).
+    detailsSetzen: async (id, text) => {
+      const { error } = await supabase.from('zeiteintraege').update({ details: textOderNull(text) }).eq('id', id);
+      if (error && /details/i.test(error.message ?? '')) throw new Error('Spalte «details» fehlt – bitte supabase/zeit-details-v8.sql im SQL Editor ausführen.');
+      pruefeFehler(error);
     },
     // Nur den Text (Taetigkeitsbeschreibung) eines Eintrags aendern -- alles andere bleibt.
     beschreibungSetzen: async (id, text) => {
