@@ -273,7 +273,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
 
   const [mailKonfiguriert, setMailKonfiguriert] = useState(null);
   const [emailOffen, setEmailOffen] = useState(false);
-  const [weitereOffen, setWeitereOffen] = useState(false);
+  const Huelle = istTeil ? 'div' : 'details';
   const [emailFormular, setEmailFormular] = useState(() => ({
     // Bewusst nie automatisch vorausgefuellt, auch wenn ein Mandant (mit hinterlegter E-Mail)
     // zugeordnet ist: eine Pendenz-Mail geht nur an eine Adresse, die unten explizit per Klick
@@ -491,10 +491,18 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
               {istTeil && pendenz?.id && (
                 <div className="teil-aktionen">
                   <button type="button" className="btn-klein" onClick={() => ladeICSHerunter(pendenz)}>📅 In Kalender speichern</button>
-                  {mailKonfiguriert && <button type="button" className="btn-klein" onClick={() => { setEmailOffen(true); setEmailGesendet(false); setWeitereOffen(true); }}>✉ E-Mail senden</button>}
+                  {mailKonfiguriert && <button type="button" className="btn-klein" onClick={() => { setEmailOffen(true); setEmailGesendet(false); }}>✉ E-Mail senden</button>}
                 </div>
               )}
               {istTeil && pendenz?.id && <RapportVorschau pendenz={pendenz} />}
+              {istTeil && pendenz?.id && (
+                <DateienListe
+                  titel="Belege & Dateien"
+                  pendenzIds={[pendenz.id]}
+                  mandant={ausgewaehlterMandant}
+                  hochladenFuer={{ pendenzId: pendenz.id, mandantId: pendenz.mandant_id ?? null }}
+                />
+              )}
               {pendenz?.id && <BelegKnoepfe pendenzIds={[pendenz.id]} />}
             </div>
 
@@ -586,6 +594,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
                 <DiktatKnopf titel="Beschreibung diktieren" onText={(t) => setFormular((f) => ({ ...f, beschreibung: textAnhaengen(f.beschreibung, t) }))} />
               </label>
               <textarea id="beschreibung" rows={3} value={formular.beschreibung} onChange={(e) => feldAendern('beschreibung', e.target.value)} />
+              {istTeil && <p className="feld-hinweis">Interne Beschreibung – erscheint <strong>nicht</strong> im Detailrapport. Der Rapporttext wird bei jeder Zeiterfassung unter «Text im Rapport» eingetragen (siehe blauer Kasten oben).</p>}
             </div>
 
             {pendenz && (
@@ -619,8 +628,8 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
             )}
 
             {pendenz && !istProjekt && <PendenzZeit pendenz={pendenz} kompakt />}
-            <details className="mehr-angaben" open={istTeil ? weitereOffen : (!pendenz || undefined)} onToggle={istTeil ? (e) => setWeitereOffen(e.currentTarget.open) : undefined}>
-              <summary>{istTeil ? 'Dateien & E-Mail' : 'Weitere Angaben'}</summary>
+            <Huelle className={istTeil ? undefined : 'mehr-angaben'} {...(istTeil ? {} : { open: !pendenz || undefined })}>
+              {!istTeil && <summary>Weitere Angaben</summary>}
               {!istTeil && <>
               <div className="feld-reihe">
                 <div className="feld">
@@ -665,7 +674,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
             </>}
 
             {/* Belege (z.B. Mahnung des Steueramts als PDF) direkt an die Pendenz haengen. */}
-            {pendenz?.id && (
+            {pendenz?.id && !istTeil && (
               <DateienListe
                 titel="Belege & Dateien"
                 pendenzIds={[pendenz.id]}
@@ -690,7 +699,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
               </div>
             )}
 
-            {pendenz && mailKonfiguriert !== null && (
+            {pendenz && mailKonfiguriert !== null && (!istTeil || emailOffen || emailVerlauf.length > 0 || emailGesendet) && (
               <div className="feld">
                 <label>E-Mail</label>
                 {emailVerlauf.length > 0 && (
@@ -708,7 +717,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
                     E-Mail-Versand ist noch nicht eingerichtet – unter „Einstellungen" hinterlegen.
                   </p>
                 )}
-                {mailKonfiguriert && !emailOffen && (
+                {mailKonfiguriert && !emailOffen && !istTeil && (
                   <button type="button" className="btn-klein" onClick={() => { setEmailOffen(true); setEmailGesendet(false); }}>
                     ✉ E-Mail senden
                   </button>
@@ -781,7 +790,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
               </div>
             )}
 
-            </details>
+            </Huelle>
             {istHauptaufgabe && (
               <div className="feld">
                 <label>
