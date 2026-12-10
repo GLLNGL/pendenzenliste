@@ -28,7 +28,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
   const [neuerMandant, setNeuerMandant] = useState(null); // { name }
   const mandantSetzen = useRef(null);
   const rapportTextSetzen = useRef(null);
-  const rapportTextManuell = useRef(!!eintrag?.beschreibung && !laeuft);
+  const rapportTextManuell = useRef(!!eintrag?.beschreibung && eintrag.minuten != null);
   const detailsAktuell = useRef(null);
   const [kiLaeuft, setKiLaeuft] = useState(false);
   const [kiHinweis, setKiHinweis] = useState('');
