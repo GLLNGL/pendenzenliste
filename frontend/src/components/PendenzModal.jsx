@@ -1,5 +1,5 @@
 import { useLeistungen } from '../hooks.js';
-import PendenzZeit from './PendenzZeit.jsx';
+import PendenzZeit, { RapportVorschau } from './PendenzZeit.jsx';
 import AblageKnoepfe from './AblageKnoepfe.jsx';
 import DateienListe from './DateienListe.jsx';
 import BelegKnoepfe from './BelegKnoepfe.jsx';
@@ -273,6 +273,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
 
   const [mailKonfiguriert, setMailKonfiguriert] = useState(null);
   const [emailOffen, setEmailOffen] = useState(false);
+  const [weitereOffen, setWeitereOffen] = useState(false);
   const [emailFormular, setEmailFormular] = useState(() => ({
     // Bewusst nie automatisch vorausgefuellt, auch wenn ein Mandant (mit hinterlegter E-Mail)
     // zugeordnet ist: eine Pendenz-Mail geht nur an eine Adresse, die unten explizit per Klick
@@ -487,6 +488,13 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
                 placeholder="Verb + Objekt, z.B. «MWST-Abrechnung Q3 in Abacus abstimmen»"
               />
               {!pendenz && <p className="feld-hinweis">Ein konkreter Schritt, kein Thema – was tust du als Nächstes?</p>}
+              {istTeil && pendenz?.id && (
+                <div className="teil-aktionen">
+                  <button type="button" className="btn-klein" onClick={() => ladeICSHerunter(pendenz)}>📅 In Kalender speichern</button>
+                  {mailKonfiguriert && <button type="button" className="btn-klein" onClick={() => { setEmailOffen(true); setEmailGesendet(false); setWeitereOffen(true); }}>✉ E-Mail senden</button>}
+                </div>
+              )}
+              {istTeil && pendenz?.id && <RapportVorschau pendenz={pendenz} />}
               {pendenz?.id && <BelegKnoepfe pendenzIds={[pendenz.id]} />}
             </div>
 
@@ -611,8 +619,9 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
             )}
 
             {pendenz && !istProjekt && <PendenzZeit pendenz={pendenz} kompakt />}
-            <details className="mehr-angaben" open={!istTeil && !pendenz}>
-              <summary>{istTeil ? 'Weitere Angaben (Priorität, Bearbeiter, Leistung, Dateien, E-Mail)' : 'Weitere Angaben'}</summary>
+            <details className="mehr-angaben" open={istTeil ? weitereOffen : (!pendenz || undefined)} onToggle={istTeil ? (e) => setWeitereOffen(e.currentTarget.open) : undefined}>
+              <summary>{istTeil ? 'Dateien & E-Mail' : 'Weitere Angaben'}</summary>
+              {!istTeil && <>
               <div className="feld-reihe">
                 <div className="feld">
                   <label htmlFor="prioritaet">Priorität *</label>
@@ -653,6 +662,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
                 {leistungen.filter((l) => l.aktiv || String(l.id) === String(formular.leistungId)).map((l) => <option key={l.id} value={String(l.id)}>{l.name}</option>)}
               </select>
             </div>
+            </>}
 
             {/* Belege (z.B. Mahnung des Steueramts als PDF) direkt an die Pendenz haengen. */}
             {pendenz?.id && (
@@ -671,7 +681,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
               </p>
             )}
 
-            {pendenz && (
+            {pendenz && !istTeil && (
               <div className="feld">
                 <label>Kalender</label>
                 <button type="button" className="btn-klein" style={{ width: 'fit-content' }} onClick={() => ladeICSHerunter(pendenz)}>

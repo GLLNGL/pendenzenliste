@@ -23,6 +23,41 @@ function RapportText({ e }) {
   );
 }
 
+// Kopfbereich einer Teilaufgabe: welcher Text kommt in den Detailrapport an den Kunden?
+export function RapportVorschau({ pendenz }) {
+  const [eintraege, setEintraege] = useState([]);
+  const laden = useCallback(() => {
+    api.zeit.liste({ pendenzId: pendenz.id }).then(setEintraege).catch(() => setEintraege([]));
+  }, [pendenz.id]);
+  useEffect(() => {
+    laden();
+    return aufZeitAenderungHoeren(laden);
+  }, [laden]);
+  const extra = eintraege.filter((e) => e.minuten != null && e.art === 'extra');
+  const istExtra = pendenz.verrechnung === 'extra' || extra.length > 0;
+  if (!istExtra) {
+    return <div className="rapport-vorschau rapport-vorschau-aus">Pauschal – diese Teilaufgabe erscheint <strong>nicht</strong> im Detailrapport.</div>;
+  }
+  return (
+    <div className="rapport-vorschau">
+      <div className="rapport-vorschau-titel">Im Detailrapport (Extra-Arbeit) – das liest der Kunde:</div>
+      {extra.length === 0 ? (
+        <p className="rapport-vorschau-leer">Noch keine Zeit erfasst. Beim Erfassen der Zeit schreibst du hin, was du gemacht hast – dieser Text kommt in den Rapport.</p>
+      ) : (
+        <ul>
+          {extra.map((e) => (
+            <li key={e.id}>
+              {(e.beschreibung ?? '').trim()
+                ? textMitDatum(formatiereDatum(e.datum), e.beschreibung)
+                : <em>{formatiereDatum(e.datum)} – kein Text erfasst (es erscheint der Titel «{pendenz.titel}») – in der Zeit ergänzen</em>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // Abschnitt "Zeit" in der Detailansicht einer Pendenz: erfasste Zeit, Timer Start/Stopp,
 // Zeit von Hand erfassen; Klick auf einen Eintrag korrigiert ihn.
 export default function PendenzZeit({ pendenz, kompakt = false }) {

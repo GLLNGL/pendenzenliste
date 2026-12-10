@@ -3458,3 +3458,10 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .toast-fehler { background: var(--danger, #b42318); }
 .toast-icon { font-weight: 700; }
 @keyframes toast-ein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.rapport-vorschau { margin-top: 8px; padding: 8px 12px; border: 1px solid #bcd2f0; background: #f2f7fd; border-radius: 6px; font-size: 13px; }
+.rapport-vorschau-aus { border-color: var(--border, #ddd); background: #f6f6f6; color: #555; }
+.rapport-vorschau-titel { font-weight: 600; margin-bottom: 4px; }
+.rapport-vorschau ul { margin: 0; padding-left: 18px; }
+.rapport-vorschau-leer { margin: 0; color: #555; }
+.teil-aktionen { display: flex; gap: 8px; margin-top: 8px; }
