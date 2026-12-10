@@ -551,6 +551,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
                 <select id="aufwand" value={formular.aufwandMinuten} onChange={(e) => feldAendern('aufwandMinuten', e.target.value)}>
                   <option value="">{istProjekt ? '– steckt in den Schritten –' : '– bitte wählen –'}</option>
                   {AUFWAND_MINUTEN.map((m) => <option key={m} value={m}>{formatiereAufwand(m)}</option>)}
+                  {formular.aufwandMinuten !== '' && !AUFWAND_MINUTEN.includes(Number(formular.aufwandMinuten)) && <option value={formular.aufwandMinuten}>{formatiereAufwand(Number(formular.aufwandMinuten))}</option>}
                 </select>
               </div>
             </div>
