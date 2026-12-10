@@ -1344,6 +1344,13 @@ const api = {
       if (error && /details/i.test(error.message ?? '')) throw new Error('Spalte «details» fehlt – bitte supabase/zeit-details-v8.sql im SQL Editor ausführen.');
       pruefeFehler(error);
     },
+    // Alten langen Text in die internen Details verschieben und einen kurzen Rapporttext setzen.
+    textTeilen: async (id, details, kurz) => {
+      await verrechnetPruefen(id);
+      const { error } = await supabase.from('zeiteintraege').update({ details: textOderNull(details), beschreibung: textOderNull(kurz) }).eq('id', id);
+      if (error && /details/i.test(error.message ?? '')) throw new Error('Spalte «details» fehlt – bitte supabase/zeit-details-v8.sql im SQL Editor ausführen.');
+      pruefeFehler(error);
+    },
     // Nur den Text (Taetigkeitsbeschreibung) eines Eintrags aendern -- alles andere bleibt.
     beschreibungSetzen: async (id, text) => {
       await verrechnetPruefen(id);

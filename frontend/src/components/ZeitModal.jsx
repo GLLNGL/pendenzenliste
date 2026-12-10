@@ -78,6 +78,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
     }
   }
 
+  const langerAlterText = !!eintrag && !laeuft && !eintrag.details && String(eintrag.beschreibung ?? '').trim().length > 90;
   let start;
   if (eintrag) {
     const minuten = laeuft ? laufendeMinuten(eintrag.timer_start) : eintrag.minuten;
@@ -88,8 +89,9 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
       art: eintrag.art === 'intern' ? 'pauschal' : eintrag.art,
       stundenansatzChf: wert(eintrag.stundenansatz_chf ?? (eintrag.art === 'extra' ? ansatzFuer(leistungVon(eintrag.leistung_id), ansaetze) : '')),
       // Laufender Timer: erkannte Tätigkeiten kommen in die internen Details, der Rapporttext bleibt kurz.
-      beschreibung: eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? '',
-      details: laeuft ? [eintrag.details, ...(sitzung?.fragmente ?? [])].filter(Boolean).join('\n') : (eintrag.details ?? ''),
+      // Alter langer Rapporttext ohne Details: das Original wird zu den Details, im Rapport steht ein Kurztext.
+      beschreibung: langerAlterText ? kurztextLokal(eintrag.beschreibung, eintrag.pendenzen?.titel ?? '') : (eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? ''),
+      details: laeuft ? [eintrag.details, ...(sitzung?.fragmente ?? [])].filter(Boolean).join('\n') : (langerAlterText ? eintrag.beschreibung : (eintrag.details ?? '')),
       ansatzManuell: eintrag.stundenansatz_chf != null, teilen: true, pendenzId: wert(eintrag.pendenz_id),
     };
   } else {

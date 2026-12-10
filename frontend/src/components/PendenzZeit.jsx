@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import api from '../api.js';
 import ZeitModal from './ZeitModal.jsx';
 import { useLaufenderTimer, timerStarten } from '../lib/timer.js';
-import { aufZeitAenderungHoeren } from '../events.js';
+import { aufZeitAenderungHoeren, meldeZeitAenderung } from '../events.js';
 import { formatiereDatum } from '../format.js';
 import { textMitDatum } from '../lib/rapport.js';
+import { kurztextLokal } from '../lib/rapportKurztext.js';
 import { formatiereDauer, formatiereStundenSumme, artLabel, laufendeMinuten, zusammenfassung, uhrzeitAus, uhrzeitPlus } from '../lib/zeit.js';
 
 // Der Text, der fuer diesen Zeiteintrag im Detailrapport an den Kunden steht. Nur Extra-Arbeit
@@ -26,6 +27,24 @@ function RapportText({ e }) {
 // Kopfbereich einer Teilaufgabe: welcher Text kommt in den Detailrapport an den Kunden?
 export function RapportVorschau({ pendenz }) {
   const [eintraege, setEintraege] = useState([]);
+  const [teilt, setTeilt] = useState(null);
+  const [fehler, setFehler] = useState(null);
+  // Alter langer Rapporttext (vor der Trennung in Details und Kurztext): Original in die Details, Kurztext neu.
+  async function teilen(e) {
+    setTeilt(e.id);
+    setFehler(null);
+    try {
+      let kurz;
+      try { kurz = await api.zeit.rapportText({ details: e.beschreibung, titel: pendenz.titel }); } catch { kurz = kurztextLokal(e.beschreibung, pendenz.titel); }
+      await api.zeit.textTeilen(e.id, e.beschreibung, kurz);
+      meldeZeitAenderung();
+      laden();
+    } catch (err) {
+      setFehler(err.message);
+    } finally {
+      setTeilt(null);
+    }
+  }
   const laden = useCallback(() => {
     api.zeit.liste({ pendenzId: pendenz.id }).then(setEintraege).catch(() => setEintraege([]));
   }, [pendenz.id]);
@@ -50,10 +69,14 @@ export function RapportVorschau({ pendenz }) {
               {(e.beschreibung ?? '').trim()
                 ? textMitDatum(formatiereDatum(e.datum), e.beschreibung)
                 : <em>{formatiereDatum(e.datum)} – kein Text erfasst (es erscheint der Titel «{pendenz.titel}») – in der Zeit ergänzen</em>}
+ {!e.rapport_id && !e.details && (e.beschreibung ?? '').trim().length > 90 && (
+                <>{' '}<button type="button" className="link-knopf" disabled={teilt === e.id} onClick={() => teilen(e)} title="Der lange Text wird als interne Details gespeichert, im Rapport steht ein Kurztext">{teilt === e.id ? '…' : 'Zu lang: Kurztext erstellen, Text in Details'}</button></>
+              )}
             </li>
           ))}
         </ul>
       )}
+      {fehler && <div className="hinweis-fehler">{fehler}</div>}
     </div>
   );
 }
