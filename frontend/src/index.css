@@ -3465,3 +3465,5 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .rapport-vorschau ul { margin: 0; padding-left: 18px; }
 .rapport-vorschau-leer { margin: 0; color: #555; }
 .teil-aktionen { display: flex; gap: 8px; margin-top: 8px; }
+
+.diktat-sprache { margin-left: 4px; padding: 0 5px; font-size: 10px; line-height: 16px; border: 1px solid var(--border, #ccc); border-radius: 4px; background: transparent; color: #666; cursor: pointer; }
