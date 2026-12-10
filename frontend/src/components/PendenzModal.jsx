@@ -554,7 +554,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
                 </div>
                 <div className="feld">
                   <label htmlFor="wiedervorlage">Nachfassdatum *</label>
-                  <input id="wiedervorlage" type="date" value={formular.wiedervorlage} onChange={(e) => feldAendern('wiedervorlage', e.target.value)} />
+                  <input id="wiedervorlage" type="date" value={formular.wiedervorlage} onChange={(e) => { feldAendern('wiedervorlage', e.target.value); if (e.target.value) feldAendern('bearbeitungstag', e.target.value); }} />
                 </div>
               </div>
             )}

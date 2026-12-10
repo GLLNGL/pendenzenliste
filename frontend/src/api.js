@@ -289,6 +289,31 @@ function sortiereListe(liste, sort) {
   });
 }
 
+// Nachfassdatum gesetzt/verschoben: «Bearbeiten am» zieht mit, und die offenen Folgepunkte der Pendenz
+// (spaetere Teilaufgaben desselben Projekts bzw. die Teilaufgaben dieser Pendenz) werden nicht vor
+// dieses Datum gelegt -- vorher kann ohnehin nichts weitergehen.
+async function nachNachfassdatumPlanen(id, datum) {
+  if (!datum) return;
+  const { data: p } = await supabase.from('pendenzen').select('id, uebergeordnete_pendenz_id, reihenfolge').eq('id', id).single();
+  if (!p) return;
+  const { error: e1 } = await supabase.from('pendenzen').update({ bearbeitungstag: datum }).eq('id', id);
+  pruefeFehler(e1);
+  const spaeter = [];
+  if (p.uebergeordnete_pendenz_id != null) {
+    const { data: geschwister } = await supabase.from('pendenzen').select('id, reihenfolge, bearbeitungstag')
+      .eq('uebergeordnete_pendenz_id', p.uebergeordnete_pendenz_id).neq('id', id).neq('status', 'Erledigt');
+    const eigene = p.reihenfolge ?? id;
+    for (const g of geschwister ?? []) if ((g.reihenfolge ?? g.id) > eigene) spaeter.push(g);
+  }
+  const { data: kinder } = await supabase.from('pendenzen').select('id, bearbeitungstag').eq('uebergeordnete_pendenz_id', id).neq('status', 'Erledigt');
+  spaeter.push(...(kinder ?? []));
+  const ids = spaeter.filter((x) => x.bearbeitungstag && x.bearbeitungstag < datum).map((x) => x.id);
+  if (ids.length) {
+    const { error } = await supabase.from('pendenzen').update({ bearbeitungstag: datum }).in('id', ids);
+    pruefeFehler(error);
+  }
+}
+
 async function pendenzenListe(query = {}) {
   let q = supabase.from('pendenzen_angereichert').select('*');
   // Eingang-Notizen (siehe api.pendenzen.eingang) sind hier immer ausgeblendet -- sie tauchen
@@ -1609,10 +1634,12 @@ const api = {
     nachfassenAm: async (id, datum) => {
       const { error } = await supabase.from('pendenzen').update({ wiedervorlage: datum }).eq('id', id);
       pruefeFehler(error);
+      await nachNachfassdatumPlanen(id, datum);
     },
     nachgefasst: async (id, neuesNachfassdatum, wie) => {
       const { error } = await supabase.from('pendenzen').update({ wiedervorlage: neuesNachfassdatum }).eq('id', id);
       pruefeFehler(error);
+      await nachNachfassdatumPlanen(id, neuesNachfassdatum);
       await api.pendenzen.notizErstellen(id, `Nachgefasst (${wie}). Nächstes Nachfassen am ${neuesNachfassdatum.split('-').reverse().join('.')}.`);
     },
     // Wochenziel markieren (Montag der Zielwoche) bzw. aufheben (null).
@@ -1677,7 +1704,7 @@ const api = {
         warten_auf_person: wartet ? daten.wartenAufPerson.trim() : null,
         warte_seit: wartet ? (daten.warteSeit || heutigesDatumISO()) : null,
         wiedervorlage: wartet ? daten.wiedervorlage : null,
-        bearbeitungstag: datumPruefen(daten.bearbeitungstag, 'Bearbeiten am'),
+        bearbeitungstag: datumPruefen(wartet && daten.wiedervorlage ? daten.wiedervorlage : daten.bearbeitungstag, 'Bearbeiten am'),
         ...(daten.leistungId ? { leistung_id: Number(daten.leistungId) } : {}),
         ...(daten.verrechnung ? { verrechnung: daten.verrechnung === 'extra' ? 'extra' : 'pauschal' } : {}),
         uebergeordnete_pendenz_id: daten.uebergeordnetePendenzId ?? null,
@@ -1740,6 +1767,12 @@ const api = {
         if (vorher?.faelligkeit && vorher.uebergeordnete_pendenz_id == null && vorher.faelligkeit !== patch.faelligkeit) alteFrist = vorher.faelligkeit;
       }
 
+      // Nachfassdatum neu oder verschoben: «Bearbeiten am» und Folgepunkte ziehen mit (nach dem Speichern).
+      let nachfassNeu = null;
+      if (patch.status === 'Warten auf' && patch.wiedervorlage) {
+        const { data: vor } = await supabase.from('pendenzen').select('status, wiedervorlage').eq('id', id).single();
+        if (vor?.status !== 'Warten auf' || vor?.wiedervorlage !== patch.wiedervorlage) nachfassNeu = patch.wiedervorlage;
+      }
       let { data, error } = await supabase.from('pendenzen').update(patch).eq('id', id).select().single();
       // Spalte zu_planen_seit fehlt noch (SQL nicht ausgefuehrt): ohne sie speichern.
       if (error && 'zu_planen_seit' in patch && String(error.message).includes('zu_planen_seit')) {
@@ -1747,6 +1780,7 @@ const api = {
         ({ data, error } = await supabase.from('pendenzen').update(patch).eq('id', id).select().single());
       }
       pruefeFehler(error);
+      if (nachfassNeu) await nachNachfassdatumPlanen(id, nachfassNeu);
       // Schritte, die schon waehrend des Einplanens aus dem Eingang angelegt wurden, werden
       // zusammen mit ihrem Projekt sichtbar.
       const { error: fehlerSchritte } = await supabase.from('pendenzen').update({ geplant: true })
