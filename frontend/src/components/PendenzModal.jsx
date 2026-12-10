@@ -97,6 +97,8 @@ export default function PendenzModal(props) {
   const [schrittZurueck, setSchrittZurueck] = useState(null);
   // Projekt, aus dem eine Teilaufgabe geoeffnet wurde -- dorthin fuehren Zurueck, Abbrechen und Speichern.
   const [vonProjekt, setVonProjekt] = useState(null);
+  // Teilaufgabe aus der Projektansicht oeffnen (muss vor den fruehen Rueckgaben stehen).
+  const teilOeffnen = (teil) => { setVonProjekt(formularFuer ?? pendenz); setFormularFuer(teil); };
   const arbeitsfenster = !!pendenz && !detail && pendenz.geplant !== false;
   // Teilaufgaben oeffnen direkt das Bearbeiten-Formular (kein Umweg ueber das Arbeitsfenster);
   // das Arbeitsfenster (Projekt, Verlauf, Dateien) bleibt ueber einen Knopf erreichbar.
@@ -137,7 +139,6 @@ export default function PendenzModal(props) {
   // Teilaufgabe aus der Projektansicht geoeffnet: Zurueck, Abbrechen und Speichern fuehren ins Projekt.
   const teilVomProjekt = !!(formularFuer && vonProjekt && formularFuer.uebergeordnete_pendenz_id);
   const zurueckInsProjekt = () => { setFormularFuer(vonProjekt.id === pendenz.id ? null : vonProjekt); setVonProjekt(null); };
-  const teilOeffnen = (teil) => { setVonProjekt(formularFuer ?? pendenz); setFormularFuer(teil); };
   // Projekt aus einer Teilaufgabe geoeffnet: deutlicher Weg zurueck in diese Teilaufgabe.
   const zurueckZurTeilaufgabe = formularFuer && schrittZurueck && formularFuer.id !== schrittZurueck.id
     ? { onZurueck: zurueck, zurueckText: `← Zurück zur Teilaufgabe «${schrittZurueck.titel}»` }
