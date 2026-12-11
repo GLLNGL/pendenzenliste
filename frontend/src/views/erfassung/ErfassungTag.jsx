@@ -9,7 +9,7 @@ import { regelVorschlag } from '../../lib/zuordnung.js';
 import {
   INAKTIV_ENTSCHEIDE, bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, umordnen,
   eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit, eigenerText, beschreibungenVorschlagen, bestaetigteGruppieren,
-  pendenzenZuordnen, detailsAusBlock, detailsFuerIntervall,
+  pendenzenZuordnen, detailsAusBlock, detailsFuerIntervall, pausenSumme,
 } from '../../lib/tagesuebersicht.js';
 import { meldeZeitAenderung, aufZeitAenderungHoeren } from '../../events.js';
 import useStammdaten, { dienstFehlerText } from './useStammdaten.js';
@@ -232,6 +232,7 @@ export default function ErfassungTag() {
   }
 
   const summen = useMemo(() => tagesSummen(bloecke, bestaetigt), [bloecke, bestaetigt]);
+  const pausen = useMemo(() => pausenSumme(roh?.inaktivitaeten ?? [], tagesGrenzen(datum)), [roh, datum]);
   const gruppen = useMemo(() => bestaetigteGruppieren(bestaetigt), [bestaetigt]);
   const sichtbar = nurOffen ? bloecke.filter((b) => !bestaetigbar(b) && !b.ignorieren && !b.ausgeschlossen) : bloecke;
   const bereit = bloecke.filter((b) => bestaetigbar(b));
@@ -262,6 +263,7 @@ export default function ErfassungTag() {
         <span><strong>{formatiereStundenSumme(summen.bestaetigt)}</strong> bestätigt</span>
         <span><span className="zeit-art zeit-art-pauschal">Mandate</span> {formatiereStundenSumme(summen.mandat)}</span>
         <span><span className="zeit-art">Intern</span> {formatiereStundenSumme(summen.intern)}</span>
+        <span title={pausen.liste.map((p) => `${uhrzeit(p.start)}–${uhrzeit(p.ende)} (${p.minuten} Min.)`).join('\n') || 'Keine Pause erfasst'}>Pausen {formatiereStundenSumme(pausen.minuten)}{pausen.anzahl > 0 ? ` (${pausen.anzahl}×)` : ''}</span>
         <span>Vorschläge zugeordnet {formatiereStundenSumme(summen.zugeordnet)}</span>
         <span className={summen.offen ? 'erfassung-offen-text' : ''}>nicht zugeordnet {formatiereStundenSumme(summen.offen)}</span>
         {summen.inaktivOffen > 0 && <span className="erfassung-offen-text">Inaktiv offen {formatiereStundenSumme(summen.inaktivOffen)}</span>}

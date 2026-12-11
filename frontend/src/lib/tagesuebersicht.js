@@ -427,7 +427,21 @@ function tagesSummen(bloecke, bestaetigt = []) {
   return s;
 }
 
+/** Pausen des Tages: Inaktivitaeten mit Entscheid «Pause», auf den Tag begrenzt. -> { minuten, anzahl, liste: [{ start, ende, minuten }] } */
+function pausenSumme(inaktivitaeten = [], tag = null) {
+  const liste = [];
+  for (const i of inaktivitaeten) {
+    if (i.entscheid !== 'pause') continue;
+    const s = tag ? Math.max(Number(i.start), tag.von) : Number(i.start);
+    const e = tag ? Math.min(Number(i.ende), tag.bis) : Number(i.ende);
+    if (e <= s) continue;
+    liste.push({ start: s, ende: e, minuten: Math.round((e - s) / MIN) });
+  }
+  return { minuten: liste.reduce((t, p) => t + p.minuten, 0), anzahl: liste.length, liste };
+}
+
 export {
+  pausenSumme,
   INAKTIV_ENTSCHEIDE, entscheidInfo, normalisiereIntervalle, dauerMs, minutenVon, abziehen, schnitt,
   bloeckeBilden, belegteIntervalle, ueberschneidungenAbziehen, aufteilen, zusammenfuehren, umordnen,
   eintragAusBlock, bestaetigbar, tagesSummen, uhrzeit, isoDatum,

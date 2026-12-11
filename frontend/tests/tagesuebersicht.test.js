@@ -239,3 +239,18 @@ test('bloeckeBilden: minBlockMin blendet sehr kurze Bloecke aus', () => {
 test('umordnen: pendenzId null entfernt die Zuordnung', () => {
   assert.equal(umordnen2({ mandantId: 1, pendenzId: 7 }, { pendenzId: null }).pendenzId, null);
 });
+
+import { pausenSumme } from '../src/lib/tagesuebersicht.js';
+
+test('pausenSumme: nur Entscheid «Pause», auf den Tag begrenzt', () => {
+  const M = 60000;
+  const tag = { von: 0, bis: 1000 * M };
+  const r = pausenSumme([
+    { entscheid: 'pause', start: 10 * M, ende: 25 * M },
+    { entscheid: 'pause', start: 990 * M, ende: 1010 * M },
+    { entscheid: 'telefonat', start: 30 * M, ende: 60 * M },
+    { entscheid: null, start: 70 * M, ende: 80 * M },
+  ], tag);
+  assert.equal(r.minuten, 25);
+  assert.equal(r.anzahl, 2);
+});
