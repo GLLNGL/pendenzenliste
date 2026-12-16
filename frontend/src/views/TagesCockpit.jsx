@@ -204,6 +204,9 @@ export default function TagesCockpit() {
   const [aktivePendenz, setAktivePendenz] = useState(null);
   // Fenster "Abgelaufen" oder "Zu planen" (Knoepfe oben) -- nicht mehr als Spalten im Cockpit.
   const [ordner, setOrdner] = useState(null);
+  // Standard: eigene und noch nicht zugeteilte Pendenzen; der Schalter zeigt wirklich alle.
+  const [alleZeigen, setAlleZeigen] = useState(() => { try { return localStorage.getItem('heuteAlle') === '1'; } catch { return false; } });
+  const alleUmschalten = (v) => { setAlleZeigen(v); try { localStorage.setItem('heuteAlle', v ? '1' : '0'); } catch { /* egal */ } };
   const mandanten = useMandanten();
   const mitarbeitende = useMitarbeitende();
   const navigate = useNavigate();
@@ -232,11 +235,12 @@ export default function TagesCockpit() {
 
   // Klick auf einen Projekttitel liefert nur die ID -- die volle Pendenz nachschlagen.
   const oeffnen = (p) => setAktivePendenz(p.status ? p : daten.offene.find((x) => x.id === p.id) ?? p);
-  const plan = tagesplan(daten.offene, daten.erledigte, { heute, ichId: benutzer?.id ?? null });
+  const ichId = alleZeigen ? null : (benutzer?.id ?? null);
+  const plan = tagesplan(daten.offene, daten.erledigte, { heute, ichId });
   const listeZuPlanen = zuPlanen(daten.offene);
   const anzahlZuPlanen = listeZuPlanen.length;
   const morgenName = morgenTitel(heute, plan.morgen.tag);
-  const abgelaufen = abgelaufene(daten.offene, { heute, ichId: benutzer?.id ?? null });
+  const abgelaufen = abgelaufene(daten.offene, { heute, ichId });
   const erfasstHeute = (daten.zeitHeute ?? []).filter((e) => e.minuten != null).reduce((s, e) => s + Number(e.minuten), 0);
   const AKTION = {
     abgelaufen: { text: 'Terminieren', onClick: () => setOrdner('abgelaufen') },
@@ -293,6 +297,9 @@ export default function TagesCockpit() {
       <div className="tp-kopf">
         <h1 className="seiten-titel">Heute</h1>
         <span className="tp-kopf-datum">{tagText(heute)}{heute.slice(0, 4)}</span>
+        <label className="tp-alle" title="Auch Pendenzen anzeigen, die anderen Personen zugeteilt sind">
+          <input type="checkbox" checked={alleZeigen} onChange={(e) => alleUmschalten(e.target.checked)} /> Alle Pendenzen (auch von anderen)
+        </label>
       </div>
 
       <Kennzahlen>

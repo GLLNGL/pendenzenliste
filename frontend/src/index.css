@@ -3470,3 +3470,4 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 
 .rapport-text-aktion { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 .pendenz-zeit-details, .ra-details { display: block; font-size: 11px; color: #666; font-style: italic; margin-top: 2px; }
+.tp-alle { margin-left: auto; font-size: var(--fs-klein); display: flex; align-items: center; gap: 6px; cursor: pointer; }
