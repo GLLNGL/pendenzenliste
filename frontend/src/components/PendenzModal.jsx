@@ -18,6 +18,7 @@ import { blockVorschlag, prioritaetVorschlag } from '../lib/vorschlaege.js';
 import { inArbeitErlaubt } from '../lib/wip.js';
 import { useAuth } from '../AuthContext.jsx';
 import { hintergrundSchliessen } from '../lib/modal.js';
+import { useModalBreite } from './ModalRand.jsx';
 
 // Mandant-Auswahl: '' = noch nicht gewaehlt (Pflicht), 'intern' = bewusst kein Mandant
 // (eigenes Buero), sonst die Mandanten-ID.
@@ -163,6 +164,7 @@ export default function PendenzModal(props) {
 }
 
 export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, projektModus = false, onSchliessen, onGespeichert, onGeloescht, onArbeitsfenster = null, onProjekt = null, onZurueck = null, zurueckText = '' }) {
+  const modalBreite = useModalBreite('modal-pendenz', 560);
   const leistungen = useLeistungen();
   const { benutzer } = useAuth();
   const [formular, setFormular] = useState(() => (pendenz ? ausPendenz(pendenz) : leeresFormular(vorgabe)));
@@ -461,7 +463,8 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
 
   return (
     <div className="modal-hintergrund" {...hintergrundSchliessen(onSchliessen)}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal mit-rand" style={modalBreite.style} onClick={(e) => e.stopPropagation()}>
+        {modalBreite.griff}
         {onZurueck && <button type="button" className="projekt-zurueck" onClick={onZurueck} title="Ohne zu speichern zurück">{zurueckText || '← Zurück'}</button>}
         <div className="modal-kopf">
           <span className="modal-kopf-titel">

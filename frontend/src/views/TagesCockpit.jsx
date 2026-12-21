@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../api.js';
 import PendenzModal from '../components/PendenzModal.jsx';
 import CockpitKalender from '../components/CockpitKalender.jsx';
+import { Teiler, useBreite } from '../components/Teiler.jsx';
 import { useMandanten, useMitarbeitende } from '../hooks.js';
 import { useAuth } from '../AuthContext.jsx';
 import { aufAenderungHoeren, meldeAenderung } from '../events.js';
@@ -204,6 +205,7 @@ export default function TagesCockpit() {
   const [aktivePendenz, setAktivePendenz] = useState(null);
   // Fenster "Abgelaufen" oder "Zu planen" (Knoepfe oben) -- nicht mehr als Spalten im Cockpit.
   const [ordner, setOrdner] = useState(null);
+  const [kalBreite, setKalBreite, kalStandard] = useBreite('heute-kalender', 300, 240, 700);
   // Standard: eigene und noch nicht zugeteilte Pendenzen; der Schalter zeigt wirklich alle.
   const [alleZeigen, setAlleZeigen] = useState(() => { try { return localStorage.getItem('heuteAlle') === '1'; } catch { return false; } });
   const alleUmschalten = (v) => { setAlleZeigen(v); try { localStorage.setItem('heuteAlle', v ? '1' : '0'); } catch { /* egal */ } };
@@ -310,7 +312,7 @@ export default function TagesCockpit() {
       </Kennzahlen>
       <Aufmerksamkeit punkte={punkte} />
 
-      <div className="tp-mit-kalender">
+      <div className="tp-mit-kalender mit-teiler" style={{ '--kal-breite': `${kalBreite}px` }}>
       <div className="tp-karten">
         <Karte
           titel="Heute"
@@ -345,6 +347,7 @@ export default function TagesCockpit() {
           onAbhaken={abhaken}
         />
       </div>
+      <Teiler breite={kalBreite} setzen={setKalBreite} zuruecksetzen={kalStandard} vorzeichen={-1} />
       <CockpitKalender offene={daten.offene} heute={heute} onOeffnen={oeffnen} />
       </div>
 

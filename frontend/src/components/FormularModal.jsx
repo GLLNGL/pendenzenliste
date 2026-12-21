@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { hintergrundSchliessen } from '../lib/modal.js';
 import api from '../api.js';
+import { Teiler, useBreite } from './Teiler.jsx';
 
 // Mail-Fenster: die Signatur aus den Einstellungen, so wie sie unter der Mail erscheint.
 function SignaturVorschau() {
@@ -30,6 +31,7 @@ const GROESSE_SCHLUESSEL = 'mail-fenster-groesse-v2';
 export default function FormularModal({ titel, felder, startwerte, vorschau, onAendern, onSpeichern, onLoeschen, loeschenText, onSchliessen, speichernText = 'Speichern', breit = false, seitenansicht = null, mail = false }) {
   const [formular, setFormular] = useState(startwerte);
   const [fehler, setFehler] = useState(null);
+  const [ansichtBreite, setAnsichtBreite, ansichtStandard] = useBreite('beleg-ansicht', 640, 280, 1100);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const ersterRef = useRef(null);
   // Mail-Fenster: Groesse per Regler (Prozent der Bildschirmgroesse), pro Geraet gemerkt.
@@ -172,8 +174,8 @@ export default function FormularModal({ titel, felder, startwerte, vorschau, onA
 
   return (
     <div className="modal-hintergrund" {...hintergrundSchliessen(onSchliessen)}>
-      <div className={`modal ${breit ? 'modal-mittel' : ''} ${seitenansicht ? 'modal-mit-ansicht' : ''} ${mail ? 'modal-mail' : ''}`}
-        style={mail ? { width: `calc(${groesse}vw / var(--app-zoom))`, height: `calc(${groesse}vh / var(--app-zoom))` } : undefined}
+      <div className={`modal ${breit ? 'modal-mittel' : ''} ${seitenansicht ? 'modal-mit-ansicht mit-teiler' : ''} ${mail ? 'modal-mail' : ''}`}
+        style={mail ? { width: `calc(${groesse}vw / var(--app-zoom))`, height: `calc(${groesse}vh / var(--app-zoom))` } : (seitenansicht ? { '--ansicht-breite': `${ansichtBreite}px` } : undefined)}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-kopf">
@@ -187,6 +189,7 @@ export default function FormularModal({ titel, felder, startwerte, vorschau, onA
           <button type="button" className="modal-schliessen" onClick={onSchliessen} aria-label="Schliessen">×</button>
         </div>
         {seitenansicht && <div className="modal-ansicht">{seitenansicht}</div>}
+        {seitenansicht && <Teiler breite={ansichtBreite} setzen={setAnsichtBreite} zuruecksetzen={ansichtStandard} />}
         <form onSubmit={speichern}>
           <div className="modal-koerper">
             {zeilen.map((zeile) => (

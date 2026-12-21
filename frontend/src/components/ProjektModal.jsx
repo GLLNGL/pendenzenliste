@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import api from '../api.js';
 import { meldeAenderung } from '../events.js';
 import { useAuth } from '../AuthContext.jsx';
+import { useModalBreite } from './ModalRand.jsx';
 import { useAblageGrund, useLeistungen } from '../hooks.js';
 import { STATUS_WERTE, PRIORITAETEN, PRIORITAET_BESCHREIBUNG, AUFWAND_MINUTEN, formatiereAufwand, formatiereStunden } from '../constants.js';
 import AblageKnoepfe from './AblageKnoepfe.jsx';
@@ -31,6 +32,7 @@ const neueZeile = (verrechnung = 'pauschal', bearbeitungstag = '') => ({
 // ist die Summe der Teilschritte.
 export default function ProjektModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, onSchliessen, onGespeichert, onGeloescht, onArbeitsfenster, onTeilOeffnen, onZurueck, zurueckText }) {
   const { benutzer } = useAuth();
+  const modalBreite = useModalBreite('modal-projekt', 1040);
   const leistungen = useLeistungen();
   const [kopf, setKopf] = useState(() => ({
     titel: pendenz?.titel ?? '',
@@ -266,7 +268,8 @@ export default function ProjektModal({ pendenz, mandanten, mitarbeitende = [], v
 
   return (
     <div className="modal-hintergrund" {...hintergrundSchliessen(onSchliessen)}>
-      <div className="modal modal-breit projekt-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal modal-breit projekt-modal mit-rand" style={modalBreite.style} onClick={(e) => e.stopPropagation()}>
+        {modalBreite.griff}
         {onZurueck && (
           <button type="button" className="projekt-zurueck" onClick={onZurueck} title="Ohne zu speichern zurück in die Teilaufgabe">{zurueckText || '← Zurück'}</button>
         )}

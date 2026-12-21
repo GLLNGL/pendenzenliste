@@ -3471,3 +3471,21 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .rapport-text-aktion { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 .pendenz-zeit-details, .ra-details { display: block; font-size: 11px; color: #666; font-style: italic; margin-top: 2px; }
 .tp-alle { margin-left: auto; font-size: var(--fs-klein); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* Verschiebbare Trennlinie (Teiler.jsx) -- schmaler Griff mit kleinem Balken wie in Abacus. */
+.teiler { position: relative; width: 10px; cursor: col-resize; touch-action: none; align-self: stretch; user-select: none; }
+.teiler::after { content: ''; position: absolute; left: 3px; top: 50%; width: 4px; height: 44px; margin-top: -22px; border-radius: 2px; background: var(--text-faint); transition: background 0.15s; }
+.teiler:hover::after, .teiler.aktiv::after { background: var(--accent); }
+.teiler:hover, .teiler.aktiv { background: var(--surface-hover); }
+.tp-mit-kalender.mit-teiler { grid-template-columns: minmax(0, 1fr) 10px var(--kal-breite, 300px); gap: 0; }
+.tp-mit-kalender.mit-teiler > .tp-karten { padding-right: 8px; }
+.modal.modal-mit-ansicht.mit-teiler { grid-template-columns: var(--ansicht-breite, 55%) 10px minmax(320px, 1fr); }
+.modal.modal-mit-ansicht.mit-teiler > .modal-ansicht { grid-column: 1; }
+.modal.modal-mit-ansicht.mit-teiler > .teiler { grid-column: 2; grid-row: 2; }
+.modal.modal-mit-ansicht.mit-teiler > form { grid-column: 3; }
+.modal-rand { position: absolute; top: 0; bottom: 0; right: 0; width: 8px; cursor: col-resize; z-index: 5; touch-action: none; }
+.modal-rand:hover, .modal-rand.aktiv { background: var(--surface-hover); }
+.modal-rand::after { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 44px; margin-top: -22px; border-radius: 2px; background: var(--text-faint); }
+.modal-rand:hover::after, .modal-rand.aktiv::after { background: var(--accent); }
+.modal.mit-rand { position: relative; }
+@media (max-width: 1050px) { .tp-mit-kalender.mit-teiler { grid-template-columns: 1fr; } .tp-mit-kalender.mit-teiler > .teiler { display: none; } }
