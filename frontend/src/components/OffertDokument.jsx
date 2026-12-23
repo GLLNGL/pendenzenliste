@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { dokumentZeilen, totale, textErsetzen, chf, aufgabenteilungZeilen } from '../lib/offerte.js';
+import { dokumentZeilen, totale, textErsetzen, chf } from '../lib/offerte.js';
 import { formatiereDatum } from '../format.js';
 
 const LOGO = `${import.meta.env.BASE_URL}logo-est-controlling.png`;
@@ -19,7 +19,6 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
   for (const z of [...leistungen, ...lizenzen]) z.gPreis *= f;
   const t0 = totale(positionen, offerte);
   const t = { netto: t0.netto * f, rabatt: t0.rabatt * f, nettoNachRabatt: t0.nettoNachRabatt * f, mwst: t0.mwst * f, total: t0.total * f };
-  const aufgabe = aufgabenteilungZeilen(texte.aufgabenteilung);
   const gueltigBis = formatiereDatum(offerte.gueltig_bis);
   const konditionen = (texte.konditionen || []).filter((k) => !proJahr || !/monat/i.test(k));
   if (proJahr) konditionen.unshift('Die Preise verstehen sich pro Jahr bzw. pro Steuerperiode.');
@@ -130,16 +129,6 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
 
       {!proJahr && positionen.some((p) => p.turnus === 'jaehrlich') && (
         <p className="od-hinweis">Jährliche Leistungen sind auf zwölf Monate verteilt. Rundungsdifferenzen sind möglich.</p>
-      )}
-
-      {aufgabe.length > 0 && (
-        <>
-          <div className="od-abschnitt">Aufgabenteilung</div>
-          <table className="od-uebersicht od-aufgaben">
-            <thead><tr><th>{mandant?.name}</th><th>{firma.firma}</th></tr></thead>
-            <tbody>{aufgabe.map((z, i) => <tr key={i}><td>{z[0]}</td><td>{z[1]}</td></tr>)}</tbody>
-          </table>
-        </>
       )}
 
       <div className="od-abschnitt">Auftragsbestätigung</div>
