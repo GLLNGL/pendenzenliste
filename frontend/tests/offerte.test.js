@@ -93,3 +93,12 @@ test('Offert-Mailtext: alter Standard wird ersetzt, eigener bleibt', async () =>
   // Gruss und Absender kommen aus der Signatur, nicht aus dem Text.
   assert.match(OFFERTE_MAILTEXT, /von Ihnen zu hören\.$/);
 });
+
+test('Eigene Dienstleistung erscheint unter der gewaehlten Hauptdienstleistung', () => {
+  const z = dokumentZeilen([
+    { bezeichnung: 'MWST-Quartalsabrechnung', menge: 4, preis_pro_einheit: 100, turnus: 'monatlich', leistung_id: 1 },
+    { bezeichnung: 'Sonderauswertung', menge: 1, preis_pro_einheit: 50, turnus: 'monatlich', leistung_id: null, angebot_gruppe: 'mwst' },
+  ]).leistungen;
+  assert.deepEqual(z.map((x) => [x.art, x.pos, x.bezeichnung]), [['gruppe', 1, 'MWST'], ['unter', '1.1', 'MWST-Quartalsabrechnung'], ['unter', '1.2', 'Sonderauswertung']]);
+  assert.equal(z[0].gPreis, 450);
+});

@@ -417,6 +417,12 @@ export default function OffertEditor() {
                 {eigen ? (
                   <input type="text" className="offert-text-eingabe" value={p.bezeichnung} placeholder="Eigene Dienstleistung"
                     onChange={(e) => positionAendern(p._k, { bezeichnung: e.target.value, _eigen: true })} aria-label="Bezeichnung" />
+                ) : null}
+                {eigen ? (
+                  <select className="offert-gruppe-wahl" value={p.angebot_gruppe ?? ''} onChange={(e) => positionAendern(p._k, { angebot_gruppe: e.target.value || null })} aria-label="Hauptdienstleistung" title="Hauptdienstleistung, unter der diese Position in der Offerte erscheint">
+                    <option value="">Weitere Leistungen</option>
+                    {LEISTUNGS_GRUPPEN.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  </select>
                 ) : (
                 <select
                   value={String((istLizenz ? p.abacus_modul_id : p.leistung_id) ?? '')}

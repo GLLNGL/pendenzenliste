@@ -39,7 +39,9 @@ function dokumentZeilen(positionen) {
   const reihenfolge = [...LEISTUNGS_GRUPPEN.map((g) => g.id), 'weitere'];
   const themen = new Map();
   for (const p of positionen.filter((x) => !x.ist_lizenz)) {
-    const g = leistungsGruppe({ name: p.bezeichnung });
+    // Eigene Dienstleistungen (ohne Katalogeintrag) koennen einer Hauptdienstleistung zugeordnet sein.
+    const gewaehlt = !p.leistung_id ? LEISTUNGS_GRUPPEN.find((x) => x.id === p.angebot_gruppe) : null;
+    const g = gewaehlt ?? leistungsGruppe({ name: p.bezeichnung });
     if (!themen.has(g.id)) themen.set(g.id, { name: g.name, positionen: [] });
     themen.get(g.id).positionen.push(p);
   }
