@@ -3508,4 +3508,4 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
    abzueglich 34 px Seitenrand oben). */
 .offerte-dokument .od-seite1 { min-height: 1089px; box-sizing: border-box; }
 .offerte-dokument .od-seite2 { padding-top: 34px; break-before: page; }
-.offerte-dokument .od-seite2 > .od-abschnitt:first-child { margin-top: 0; }
+.offerte-dokument .od-seite2 > .od-kopf + .od-abschnitt { margin-top: 26px; }

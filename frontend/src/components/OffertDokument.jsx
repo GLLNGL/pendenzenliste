@@ -104,6 +104,10 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
       </div>
 
       <div className="od-seite2">
+      <div className="od-kopf">
+        <div className="od-absender">{absender}<br /><strong>Angebot{offerte.nummer ? ` Nr. ${offerte.nummer}` : ''}</strong>{mandant?.name ? ` · ${mandant.name}` : ''}</div>
+        <img className="od-logo" src={LOGO} alt={firma.firma || 'Logo'} />
+      </div>
       <div className="od-abschnitt">Leistungen im Detail</div>
       <table className="od-positionen">
         <thead>
