@@ -3491,3 +3491,5 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 @media (max-width: 1050px) { .tp-mit-kalender.mit-teiler { grid-template-columns: 1fr; } .tp-mit-kalender.mit-teiler > .teiler { display: none; } }
 .offert-summen { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 14px; font-size: var(--fs-klein); color: var(--text-muted); border-top: 1px solid var(--border); }
 .offert-summen strong { color: var(--text); font-weight: 600; margin-right: 4px; }
+.offert-text-eingabe { width: 100%; min-width: 220px; }
+.offert-einheit-eingabe { width: 64px; margin-right: 4px; }

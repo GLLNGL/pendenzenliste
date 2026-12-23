@@ -136,6 +136,11 @@ export default function OffertEditor() {
     }));
     setGeaendert(true);
   }
+  // Eigene Dienstleistung ohne Katalogeintrag: Bezeichnung, Einheit, Preis frei erfassen.
+  function eigenePositionHinzufuegen() {
+    setPositionen((liste) => [...liste, mitSchluessel({ leistung_id: null, abacus_modul_id: null, bezeichnung: '', einheit: 'Std.', turnus: 'monatlich', menge: 1, preis_pro_einheit: 0, minuten_pro_einheit: null, angebot_gruppe: null, ist_lizenz: false, _eigen: true })]);
+    setGeaendert(true);
+  }
   function positionHinzufuegen(istLizenz) {
     const leer = { leistung_id: null, abacus_modul_id: null, bezeichnung: '', einheit: '', turnus: 'monatlich', menge: istLizenz ? 1 : '', preis_pro_einheit: 0, minuten_pro_einheit: null, angebot_gruppe: null, ist_lizenz: istLizenz };
     setPositionen((liste) => [...liste, mitSchluessel(leer)]);
@@ -404,9 +409,15 @@ export default function OffertEditor() {
           </tr>
         </thead>
         <tbody>
-          {liste.map((p) => (
+          {liste.map((p) => {
+            const eigen = !istLizenz && !p.leistung_id && (p._eigen || !!p.bezeichnung);
+            return (
             <tr key={p._k}>
               <td>
+                {eigen ? (
+                  <input type="text" className="offert-text-eingabe" value={p.bezeichnung} placeholder="Eigene Dienstleistung"
+                    onChange={(e) => positionAendern(p._k, { bezeichnung: e.target.value, _eigen: true })} aria-label="Bezeichnung" />
+                ) : (
                 <select
                   value={String((istLizenz ? p.abacus_modul_id : p.leistung_id) ?? '')}
                   onChange={(e) => positionErsetzen(p._k, e.target.value, istLizenz)}
@@ -421,11 +432,21 @@ export default function OffertEditor() {
                       </optgroup>
                     ))}
                 </select>
+                )}
               </td>
               <td className="zahl">
                 <input type="number" min="0" step="any" className="offert-zahl-eingabe" value={p.menge} onChange={(e) => positionAendern(p._k, { menge: e.target.value })} aria-label="Menge" />
               </td>
-              <td>{p.einheit}{p.turnus === 'jaehrlich' ? '/Jahr' : ''}</td>
+              <td>
+                {eigen ? (
+                  <>
+                    <input type="text" className="offert-einheit-eingabe" value={p.einheit ?? ''} onChange={(e) => positionAendern(p._k, { einheit: e.target.value })} aria-label="Einheit" />
+                    <select value={p.turnus === 'jaehrlich' ? 'jaehrlich' : 'monatlich'} onChange={(e) => positionAendern(p._k, { turnus: e.target.value })} aria-label="Turnus">
+                      <option value="monatlich">/Mt.</option><option value="jaehrlich">/Jahr</option>
+                    </select>
+                  </>
+                ) : <>{p.einheit}{p.turnus === 'jaehrlich' ? '/Jahr' : ''}</>}
+              </td>
               <td className="zahl">
                 <input type="number" min="0" step="0.05" className="offert-zahl-eingabe" value={p.preis_pro_einheit} onChange={(e) => positionAendern(p._k, { preis_pro_einheit: e.target.value })} aria-label="Preis pro Einheit" />
               </td>
@@ -436,7 +457,8 @@ export default function OffertEditor() {
                 <button type="button" className="btn-symbol" onClick={() => positionEntfernen(p._k)} title="entfernen">×</button>
               </td>
             </tr>
-          ))}
+            );
+          })}
           {liste.length === 0 && <tr><td colSpan={6} className="leer-hinweis">Noch keine Positionen.</td></tr>}
         </tbody>
       </table>
@@ -548,7 +570,8 @@ export default function OffertEditor() {
             <BuchungsAnalyse leistungen={leistungen} onUebernehmen={mengeAusJournal} />
             {positionsTabelle(dienstleistungen, false)}
             {summenZeile(dokumentZeilen(positionen).leistungen)}
-            <div className="offert-karte-fuss"><button type="button" className="btn-klein" onClick={() => positionHinzufuegen(false)}>+ Dienstleistung</button></div>
+            <div className="offert-karte-fuss"><button type="button" className="btn-klein" onClick={() => positionHinzufuegen(false)}>+ Dienstleistung</button>{' '}
+              <button type="button" className="btn-klein" onClick={eigenePositionHinzufuegen}>+ Eigene Dienstleistung</button></div>
           </div>
 
           <div className="karte offert-karte">
