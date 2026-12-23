@@ -1981,9 +1981,9 @@ a.sidebar-module-link:hover { color: var(--accent); }
 
 /* ---------- Offert-Dokument (A4, Layout wie Excel-Blatt «Angebot») ---------- */
 .offerte-dokument {
-  --od-navy: #1f3864;
-  --od-blau: #1565d8;
-  --od-hell: #dce6f2;
+  --od-navy: #0068d6;   /* Blau des EST-Controlling-Logos */
+  --od-blau: #0068d6;
+  --od-hell: #e3eefb;
   width: 794px;            /* 210 mm bei 96 dpi */
   min-height: 1123px;      /* 297 mm */
   box-sizing: border-box;
@@ -3170,7 +3170,7 @@ body.aw-zieht, body.aw-zieht * { cursor: grabbing !important; user-select: none 
 .preise-gruppen-anzahl { font-weight: normal; color: var(--text-muted); font-size: var(--fs-label); margin-left: 6px; }
 
 /* Angebot nach Thema gegliedert: Titelzeile mit Untertotal, Positionen eingerueckt */
-.od-positionen tr.od-thema td { font-weight: 700; color: var(--od-navy); background: var(--od-hell); border-bottom: 1px solid #c8d3e6; padding-top: 5px; }
+.od-positionen tr.od-thema td { font-weight: 700; color: var(--od-navy); background: var(--od-hell); border-bottom: 1px solid #c3d9f3; padding-top: 5px; }
 .od-positionen tr.od-unter td:nth-child(2) { padding-left: 18px; }
 .od-positionen tr.od-unter td.od-pos { color: #777; font-size: 9.5px; }
 
