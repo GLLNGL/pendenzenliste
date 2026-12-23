@@ -2071,12 +2071,13 @@ table.tabelle tr.klickbar { cursor: pointer; }
 .offert-ampel-gut { color: #1f7a3d; font-weight: 700; }
 .offert-ampel-knapp { color: var(--warning); font-weight: 700; }
 .offert-ampel-tief { color: var(--danger); font-weight: 700; }
-.offert-vorschau { flex: 0 0 auto; position: sticky; top: 0; background: var(--surface-3); border-radius: 8px; padding: 14px; }
-.offert-vorschau-skala { width: 596px; height: 842px; overflow: hidden; }
-.offert-vorschau-skala .offerte-dokument { transform: scale(0.75); transform-origin: top left; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
+.offert-vorschau { flex: 0 0 auto; position: sticky; top: 0; align-self: flex-start; max-height: calc(100vh / var(--app-zoom)); overflow-y: auto; background: var(--surface-3); border-radius: 8px; padding: 14px; }
+/* Beide Seiten sichtbar: verkleinert per zoom (nimmt Platz im Layout ein), Hoehe wie der Inhalt. */
+.offert-vorschau-skala { width: 596px; }
+.offert-vorschau-skala .offerte-dokument { zoom: 0.75; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
 @media print {
   .druck-ziel { width: auto !important; height: auto !important; overflow: visible !important; }
-  .druck-ziel .offerte-dokument { transform: none !important; }
+  .druck-ziel .offerte-dokument { transform: none !important; zoom: 1 !important; }
 }
 
 /* ---------- Zeiterfassung (v7, Etappe 2) ---------- */

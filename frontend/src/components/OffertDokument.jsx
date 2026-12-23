@@ -95,6 +95,12 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
         </tbody>
       </table>
 
+      <div className="od-konditionen-titel">Konditionen</div>
+      <ul className="od-konditionen">
+        {konditionen.map((k) => <li key={k}>{textErsetzen(k, { gueltigBis })}</li>)}
+      </ul>
+
+      {texte.schlusssatz && <p className="od-schluss">{texte.schlusssatz}</p>}
       </div>
 
       <div className="od-seite2">
@@ -131,13 +137,6 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
           </table>
         </>
       )}
-
-      <div className="od-konditionen-titel">Konditionen</div>
-      <ul className="od-konditionen">
-        {konditionen.map((k) => <li key={k}>{textErsetzen(k, { gueltigBis })}</li>)}
-      </ul>
-
-      {texte.schlusssatz && <p className="od-schluss">{texte.schlusssatz}</p>}
 
       <div className="od-abschnitt">Auftragsbestätigung</div>
       <p>{mandant?.name ? `Die ${mandant.name}` : 'Der Auftraggeber'} nimmt das Angebot{offerte.nummer ? ` Nr. ${offerte.nummer}` : ''} an.</p>
