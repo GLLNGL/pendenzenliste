@@ -3493,3 +3493,12 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .offert-summen strong { color: var(--text); font-weight: 600; margin-right: 4px; }
 .offert-text-eingabe { width: 100%; min-width: 220px; }
 .offert-einheit-eingabe { width: 64px; margin-right: 4px; }
+
+/* Offerte (neues Layout): Uebersicht, Aufgabenteilung, Abschnittstitel */
+.od-abschnitt { margin-top: 22px; margin-bottom: 6px; font-size: 15px; font-weight: 700; color: var(--od-navy); }
+.od-uebersicht { width: 100%; border-collapse: collapse; }
+.od-uebersicht th { background: var(--od-hell); color: var(--od-navy); font-weight: 700; text-align: left; padding: 4px 6px; font-size: 10.5px; }
+.od-uebersicht td { padding: 3px 6px; border-bottom: 1px solid #e3e3e3; }
+.od-uebersicht + .od-totale { margin-top: 6px; }
+.od-aufgaben td, .od-aufgaben th { width: 50%; }
+.od-hinweis { font-size: 9.5px; color: #555; margin: 8px 0 0; }

@@ -71,6 +71,19 @@ function dokumentZeilen(positionen) {
   return { leistungen, lizenzen };
 }
 
+// Aufgabenteilung der Offerte: eine Zeile pro Aufgabe, "Kunde | Wir". Aenderbar unter Preise.
+const STANDARD_AUFGABENTEILUNG = [
+  'Offerten und Rechnungen erstellen | Buchhaltung führen und abstimmen',
+  'Zahlungseingänge zuordnen, Mahnungen | Kreditoren und Löhne verarbeiten',
+  'Belege und Lohnangaben rechtzeitig liefern | MWST, Jahresabschluss und Steuererklärung',
+  'Zahlungen freigeben | Quartalsgespräche und laufende Betreuung',
+].join('\n');
+
+function aufgabenteilungZeilen(text) {
+  return String(text ?? STANDARD_AUFGABENTEILUNG).split('\n').map((z) => z.split('|').map((x) => x.trim()))
+    .filter((z) => z[0] || z[1]).map((z) => [z[0] ?? '', z[1] ?? '']);
+}
+
 function totale(positionen, offerte) {
   const netto = positionen.reduce((s, p) => s + betragMonat(p), 0);
   const rabatt = netto * (Number(offerte.rabatt_prozent || 0) / 100);
@@ -152,5 +165,4 @@ function chf(betrag) {
 
 export {
   OFFERT_STATUS, positionAusLeistung, positionAusModul, betragMonat, dokumentZeilen, totale, planung,
-  naechsteNummer, pauschalenAusOfferte, textErsetzen, chf, runden, OFFERTE_MAILTEXT, offerteMailText,
-};
+  naechsteNummer, pauschalenAusOfferte, textErsetzen, chf, runden, OFFERTE_MAILTEXT, offerteMailText, STANDARD_AUFGABENTEILUNG, aufgabenteilungZeilen };

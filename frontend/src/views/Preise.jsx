@@ -5,7 +5,7 @@ import {
   TURNUS, PREIS_ARTEN, EINHEITEN_VORSCHLAG, turnusLabel, preisProEinheit, formatiereCHF, formatiereMinuten, nachGruppen,
 } from '../lib/preise.js';
 import { npPreislisteAbgleich } from '../lib/offertRechner.js';
-import { offerteMailText } from '../lib/offerte.js';
+import { offerteMailText, STANDARD_AUFGABENTEILUNG } from '../lib/offerte.js';
 
 const STATUS_OPTIONEN = [{ wert: '1', label: 'Aktiv' }, { wert: '0', label: 'Inaktiv' }];
 const wertOderLeer = (w) => (w == null ? '' : String(w));
@@ -163,7 +163,7 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
           firma: firma.firma ?? '', strasse: firma.strasse ?? '', plzOrt: firma.plzOrt ?? '', telefon: firma.telefon ?? '',
           email: firma.email ?? '', mwstNr: firma.mwstNr ?? '', untertitel: firma.untertitel ?? '', slogan: firma.slogan ?? '',
           gueltigTage: wertOderLeer(texte.gueltigTage ?? 30), konditionen: (texte.konditionen || []).join(ZEILENUMBRUCH),
-          schlusssatz: texte.schlusssatz ?? '', mailBetreff: texte.mailBetreff ?? '', mailText: offerteMailText(texte.mailText),
+          schlusssatz: texte.schlusssatz ?? '', aufgabenteilung: texte.aufgabenteilung ?? STANDARD_AUFGABENTEILUNG, mailBetreff: texte.mailBetreff ?? '', mailText: offerteMailText(texte.mailText),
         }}
         felder={[
           { name: 'firma', label: 'Firma', typ: 'text', pflicht: true, halb: true },
@@ -177,6 +177,7 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
           { name: 'gueltigTage', label: 'Gültigkeit neuer Offerten (Tage)', typ: 'zahl', schritt: '1' },
           { name: 'konditionen', label: 'Konditionen (eine pro Zeile)', typ: 'textarea',
             hinweis: 'Die Zeile «Dieses Angebot ist gültig bis …» und ein allfälliger Skonto werden automatisch ergänzt.' },
+          { name: 'aufgabenteilung', label: 'Aufgabenteilung (eine Aufgabe pro Zeile: Kunde | Wir)', typ: 'textarea' },
           { name: 'schlusssatz', label: 'Schlusssatz', typ: 'text' },
           { name: 'mailBetreff', label: 'E-Mail-Betreff', typ: 'text' },
           { name: 'mailText', label: 'E-Mail-Text', typ: 'textarea',
@@ -190,7 +191,7 @@ ${neu} Leistung(en) neu, ${geaendert} Preis(e) aktualisiert.`)) return;
           await api.buero.speichern('offerte', {
             ...texte, gueltigTage: Number(f.gueltigTage) || 30,
             konditionen: f.konditionen.split(ZEILENUMBRUCH).map((z) => z.trim()).filter(Boolean),
-            schlusssatz: f.schlusssatz, mailBetreff: f.mailBetreff, mailText: f.mailText,
+            schlusssatz: f.schlusssatz, aufgabenteilung: f.aufgabenteilung, mailBetreff: f.mailBetreff, mailText: f.mailText,
           });
         })}
         onSchliessen={schliessen}

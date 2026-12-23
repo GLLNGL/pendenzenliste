@@ -109,7 +109,7 @@ function formatiereTage(minuten) {
 // fest, innerhalb der Gruppe die Katalog-Reihenfolge. Zuordnung ueber den Namen -- keine
 // Datenbankspalte noetig; neue Leistungen landen automatisch richtig, sonst unter "Weitere".
 const LEISTUNGS_GRUPPEN = [
-  { id: 'fibu', name: 'Finanzbuchhaltung', muster: /^(Finanzbuchhaltung|Kreditoren|Debitoren)/i },
+  { id: 'fibu', name: 'Finanzbuchhaltung', muster: /^(Finanzbuchhaltung|Kreditoren|Debitoren|Bankbewegungen)/i },
   { id: 'lohn', name: 'Lohnbuchhaltung', muster: /^Lohn/i },
   { id: 'mwst', name: 'MWST', muster: /^MWST/i },
   { id: 'jas', name: 'Jahresabschluss', muster: /^(JAS|Jahresabschluss)/i },
@@ -118,6 +118,7 @@ const LEISTUNGS_GRUPPEN = [
     id: 'steuern-np', name: 'Steuererklärung Privatpersonen',
     muster: /^(Steuererklärung (Einzelperson|Ehepaar)|Liegenschaft|Weitere Liegenschaft|Wertschriften|Umfangreiche Wertschriften|Selbständige Erwerbstätigkeit|Interkantonale|Expressbearbeitung|Besonderer Zusatzaufwand)/i,
   },
+  { id: 'begleitung', name: 'Persönliche Begleitung', muster: /(Begleitung|Quartalsgespräch|Laufende Betreuung)/i },
   { id: 'controlling', name: 'Controlling & Beratung', muster: /(Controlling|CFO|Budget|Reporting|Beratung)/i },
   { id: 'admin', name: 'Administration', muster: /^Administration/i },
 ];
