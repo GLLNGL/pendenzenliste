@@ -16,6 +16,7 @@ import {
   positionAusLeistung, positionAusModul, betragMonat, totale, planung, naechsteNummer,
   pauschalenAusOfferte, textErsetzen, chf, offerteMailText,
 } from '../lib/offerte.js';
+import { dokumentZeilen } from '../lib/offerte.js';
 import BeilagenFeld from '../components/BeilagenFeld.jsx';
 import { aktivePauschalen, formatiereMinuten, formatiereTage, zielansatz, maxMinuten, nachGruppen, LEISTUNGS_GRUPPEN, leistungsGruppe, preisProEinheit } from '../lib/preise.js';
 import { elementZuPdf, herunterladen } from '../lib/pdf.js';
@@ -381,6 +382,17 @@ export default function OffertEditor() {
   }
 
 
+  // Summe pro Uebertitel (z.B. MWST, Lohnbuchhaltung, ABACUS-Lizenzen), CHF pro Monat.
+  function summenZeile(zeilen) {
+    const titel = zeilen.filter((z) => z.art === 'gruppe');
+    if (!titel.length) return null;
+    return (
+      <div className="offert-summen" title="Summe pro Übertitel, CHF pro Monat (vor Rabatt)">
+        {titel.map((z) => <span key={z.pos}><strong>{z.bezeichnung}</strong> {chf(z.gPreis).replace('CHF ', '')}</span>)}
+      </div>
+    );
+  }
+
   function positionsTabelle(liste, istLizenz) {
     const katalog = (istLizenz ? module : leistungen).filter((x) => x.aktiv || liste.some((p) => (istLizenz ? p.abacus_modul_id : p.leistung_id) === x.id));
     return (
@@ -535,12 +547,14 @@ export default function OffertEditor() {
             <OffertRechner leistungen={leistungen} ansaetze={ansaetze} onUebernehmen={ausRechner} onKatalog={setLeistungen} />
             <BuchungsAnalyse leistungen={leistungen} onUebernehmen={mengeAusJournal} />
             {positionsTabelle(dienstleistungen, false)}
+            {summenZeile(dokumentZeilen(positionen).leistungen)}
             <div className="offert-karte-fuss"><button type="button" className="btn-klein" onClick={() => positionHinzufuegen(false)}>+ Dienstleistung</button></div>
           </div>
 
           <div className="karte offert-karte">
             <div className="karte-kopf">ABACUS-Module</div>
             {positionsTabelle(lizenzen, true)}
+            {summenZeile(dokumentZeilen(positionen).lizenzen)}
             <div className="offert-karte-fuss"><button type="button" className="btn-klein" onClick={() => positionHinzufuegen(true)}>+ ABACUS-Modul</button></div>
           </div>
 

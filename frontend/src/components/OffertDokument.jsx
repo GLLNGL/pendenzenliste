@@ -83,7 +83,6 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
 
       {lizenzen.length > 0 && (
         <>
-          <div className="od-zwischentitel">ABACUS-Lizenzen</div>
           <table className="od-positionen od-ohne-kopf">
             <tbody>{lizenzen.map(zeile)}</tbody>
           </table>

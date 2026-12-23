@@ -25,14 +25,17 @@ test('Dokumentzeilen wie im Excel-Angebot', () => {
   const { leistungen, lizenzen } = dokumentZeilen(positionen);
   // Nach Thema: Lohn mit Titelzeile und Untertotal, Einzelthemen als normale Zeile.
   assert.deepEqual(leistungen.map((z) => [z.art, z.pos, z.bezeichnung, z.menge, z.einheit, z.ePreis]), [
-    ['position', 1, 'Finanzbuchhaltung (Standard)', 80, 'Beleg', 6.5],
+    ['gruppe', 1, 'Finanzbuchhaltung', '', '', null],
+    ['unter', '1.1', 'Finanzbuchhaltung (Standard)', 80, 'Beleg', 6.5],
     ['gruppe', 2, 'Lohnbuchhaltung', '', '', null],
     ['unter', '2.1', 'Lohnbuchhaltung', 2, 'MA', 35],
     ['unter', '2.2', 'Lohnausweise', 2, 'MA', 50],
-    ['position', 3, 'Jahresabschluss (ordentlich)', 12, 'Std.', 130],
+    ['gruppe', 3, 'Jahresabschluss', '', '', null],
+    ['unter', '3.1', 'Jahresabschluss (ordentlich)', 12, 'Std.', 130],
   ]);
-  assert.equal(Math.round(leistungen[1].gPreis * 100) / 100, 78.33);
-  assert.deepEqual(lizenzen.map((z) => [z.pos, z.gPreis]), [[4, 105], [5, 85], [6, 25]]);
+  assert.equal(Math.round(leistungen[2].gPreis * 100) / 100, 78.33);
+  // Lizenzen: Titelzeile mit Summe, dann die Positionen.
+  assert.deepEqual(lizenzen.map((z) => [z.art, z.pos, z.gPreis]), [['gruppe', 4, 215], ['unter', '4.1', 105], ['unter', '4.2', 85], ['unter', '4.3', 25]]);
   // JAS-Positionen unter "Jahresabschluss" ohne Kuerzel.
   const jas = dokumentZeilen([
     { bezeichnung: 'JAS – Kontenabstimmungen', menge: 4, preis_pro_einheit: 130, turnus: 'jaehrlich' },

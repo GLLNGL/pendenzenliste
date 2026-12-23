@@ -32,9 +32,9 @@ function betragMonat(pos) {
 
 // Zeilen fuer das Dokument, nach Thema gegliedert (Finanzbuchhaltung, Lohn, MWST,
 // Jahresabschluss ...): Ein Thema mit mehreren Positionen erhaelt eine Titelzeile mit
-// Untertotal (art 'gruppe', Pos. 2) und darunter die Positionen (art 'unter', Pos. 2.1, 2.2);
-// ein Thema mit nur einer Position bleibt eine normale Zeile. Lizenzen folgen separat,
-// Positionsnummern laufen durch.
+// Untertotal (art 'gruppe', Pos. 2) und darunter die Positionen (art 'unter', Pos. 2.1, 2.2) --
+// auch bei nur einer Position, damit jeder Uebertitel (z.B. MWST) sichtbar summiert ist.
+// Lizenzen folgen als eigener Titel "ABACUS-Lizenzen", Positionsnummern laufen durch.
 function dokumentZeilen(positionen) {
   const reihenfolge = [...LEISTUNGS_GRUPPEN.map((g) => g.id), 'weitere'];
   const themen = new Map();
@@ -50,10 +50,6 @@ function dokumentZeilen(positionen) {
     const t = themen.get(id);
     if (!t) continue;
     nr += 1;
-    if (t.positionen.length === 1) {
-      leistungen.push({ art: 'position', pos: nr, ...zeile(t.positionen[0]) });
-      continue;
-    }
     leistungen.push({ art: 'gruppe', pos: nr, bezeichnung: t.name, menge: '', einheit: '', ePreis: null, gPreis: t.positionen.reduce((s, p) => s + betragMonat(p), 0) });
     t.positionen.forEach((p, i) => {
       // "JAS – Kontenabstimmungen" steht unter "Jahresabschluss" als "Kontenabstimmungen".
@@ -62,7 +58,14 @@ function dokumentZeilen(positionen) {
       leistungen.push({ art: 'unter', pos: `${nr}.${i + 1}`, ...z });
     });
   }
-  const lizenzen = positionen.filter((x) => x.ist_lizenz).map((p) => ({ art: 'position', pos: ++nr, ...zeile(p) }));
+  // Lizenzen: ebenfalls mit Titelzeile "ABACUS-Lizenzen" und Untertotal.
+  const lizPos = positionen.filter((x) => x.ist_lizenz);
+  const lizenzen = [];
+  if (lizPos.length) {
+    nr += 1;
+    lizenzen.push({ art: 'gruppe', pos: nr, bezeichnung: 'ABACUS-Lizenzen', menge: '', einheit: '', ePreis: null, gPreis: lizPos.reduce((sum, p) => sum + betragMonat(p), 0) });
+    lizPos.forEach((p, i) => lizenzen.push({ art: 'unter', pos: `${nr}.${i + 1}`, ...zeile(p) }));
+  }
   return { leistungen, lizenzen };
 }
 
