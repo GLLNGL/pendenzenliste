@@ -100,6 +100,12 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
       </ul>
 
       {texte.schlusssatz && <p className="od-schluss">{texte.schlusssatz}</p>}
+      <div className="od-abschnitt">Auftragsbestätigung</div>
+      <p>{mandant?.name ? `Die ${mandant.name}` : 'Der Auftraggeber'} nimmt das Angebot{offerte.nummer ? ` Nr. ${offerte.nummer}` : ''} an.</p>
+      <div className="od-unterschriften">
+        <div>Ort, Datum</div>
+        <div>Unterschrift</div>
+      </div>
       </div>
 
       <div className="od-seite2">
@@ -130,13 +136,6 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
       {!proJahr && positionen.some((p) => p.turnus === 'jaehrlich') && (
         <p className="od-hinweis">Jährliche Leistungen sind auf zwölf Monate verteilt. Rundungsdifferenzen sind möglich.</p>
       )}
-
-      <div className="od-abschnitt">Auftragsbestätigung</div>
-      <p>{mandant?.name ? `Die ${mandant.name}` : 'Der Auftraggeber'} nimmt das Angebot{offerte.nummer ? ` Nr. ${offerte.nummer}` : ''} an.</p>
-      <div className="od-unterschriften">
-        <div>Ort, Datum</div>
-        <div>Unterschrift</div>
-      </div>
 
       </div>
 
