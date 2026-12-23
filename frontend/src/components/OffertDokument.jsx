@@ -47,6 +47,7 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
 
   return (
     <div className="offerte-dokument" ref={ref}>
+      <div className="od-seite1">
       <div className="od-kopf">
         <div className="od-absender">{absender}</div>
         <img className="od-logo" src={LOGO} alt={firma.firma || 'Logo'} />
@@ -94,6 +95,9 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
         </tbody>
       </table>
 
+      </div>
+
+      <div className="od-seite2">
       <div className="od-abschnitt">Leistungen im Detail</div>
       <table className="od-positionen">
         <thead>
@@ -140,6 +144,8 @@ const OffertDokument = forwardRef(function OffertDokument({ offerte, positionen,
       <div className="od-unterschriften">
         <div>Ort, Datum</div>
         <div>Unterschrift</div>
+      </div>
+
       </div>
 
       <div className="od-fuss">{[firma.firma, firma.slogan].filter(Boolean).join('  |  ')}</div>
