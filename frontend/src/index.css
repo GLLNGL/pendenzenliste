@@ -3641,3 +3641,13 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .bereich-unterreiter .seiten-reiter-knopf.unter { border: 1px solid var(--border); border-bottom-width: 1px; border-radius: 999px; padding: 3px 14px; font-size: var(--fs-klein, 13px); background: var(--surface); color: var(--text-muted); }
 .bereich-unterreiter .seiten-reiter-knopf.unter:hover { background: var(--surface-hover); color: var(--text); }
 .bereich-unterreiter .seiten-reiter-knopf.unter.aktiv { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* Kurzer Kontakt */
+.btn-kontakt { margin-top: 6px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn-kontakt:hover { background: var(--surface-hover); }
+.kurzkontakt-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.kurzkontakt-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; color: var(--text); }
+.kurzkontakt-chip:hover { background: var(--surface-hover); }
+.kurzkontakt-chip.aktiv { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.kurzkontakt-eigene { width: 80px; }
+.kurzkontakt-ok { background: #e6f5ec; color: #17653a; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }

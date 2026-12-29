@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Outlet } from 'react-router-dom';
 import ModulNavigation, { BereichReiter } from './ModulNavigation.jsx';
 import api from '../api.js';
+import KurzKontaktModal from './KurzKontaktModal.jsx';
 import PendenzModal from './PendenzModal.jsx';
 import TimerLeiste from './TimerLeiste.jsx';
 import Suche from './Suche.jsx';
@@ -28,6 +29,7 @@ export default function Layout() {
   const [mandanten, setMandanten] = useState([]);
   const [mitarbeitende, setMitarbeitende] = useState([]);
   const [schnellErfassungOffen, setSchnellErfassungOffen] = useState(false);
+  const [kontaktOffen, setKontaktOffen] = useState(false);
   const [eingangAnzahl, setEingangAnzahl] = useState(0);
   const [sucheOffen, setSucheOffen] = useState(false);
   const [suchPendenz, setSuchPendenz] = useState(null);
@@ -100,6 +102,11 @@ export default function Layout() {
         setSucheOffen(true);
         return;
       }
+      if (e.key === 'k' && !e.ctrlKey && !e.metaKey && !editierbaresElementFokussiert() && !schnellErfassungOffen && !kontaktOffen) {
+        e.preventDefault();
+        setKontaktOffen(true);
+        return;
+      }
       if (e.key === 'n' && !editierbaresElementFokussiert() && !schnellErfassungOffen) {
         e.preventDefault();
         setSchnellErfassungOffen(true);
@@ -107,7 +114,7 @@ export default function Layout() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [schnellErfassungOffen]);
+  }, [schnellErfassungOffen, kontaktOffen]);
 
   // Ziehgriff am rechten Rand der Seitenleiste: Breite per Maus aendern (gemerkt pro Geraet),
   // Doppelklick stellt die Standardbreite wieder her.
@@ -156,6 +163,10 @@ export default function Layout() {
             <span>+ Neue Pendenz</span>
             <span className="taste">n</span>
           </button>
+          <button type="button" className="btn-neu btn-kontakt" onClick={() => setKontaktOffen(true)} title="Anruf, WhatsApp oder kurze Mail schnell als Zeit erfassen">
+            <span>☎ Kurzer Kontakt</span>
+            <span className="taste">k</span>
+          </button>
           {benutzer && (
             <div className="sidebar-benutzer">
               <span className="sidebar-benutzer-name">{benutzer.name}</span>
@@ -187,6 +198,9 @@ export default function Layout() {
           onGespeichert={() => setSuchPendenz(null)}
           onGeloescht={() => setSuchPendenz(null)}
         />
+      )}
+      {kontaktOffen && (
+        <KurzKontaktModal mandanten={mandanten} onSchliessen={() => setKontaktOffen(false)} onGespeichert={() => setKontaktOffen(false)} />
       )}
       {schnellErfassungOffen && (
         <PendenzModal

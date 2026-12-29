@@ -29,6 +29,7 @@ import ErfassungExport from './views/erfassung/ErfassungExport.jsx';
 import ErfassungEinstellungen from './views/erfassung/ErfassungEinstellungen.jsx';
 import ErfassungKostensaetze from './views/erfassung/ErfassungKostensaetze.jsx';
 import Mandatscontrolling from './views/erfassung/Mandatscontrolling.jsx';
+import KurzeKontakte from './views/erfassung/KurzeKontakte.jsx';
 import ControllingDashboard from './views/erfassung/ControllingDashboard.jsx';
 import SchnellErfassung from './views/erfassung/SchnellErfassung.jsx';
 import { RueckkehrDialog, MandantDialog } from './views/erfassung/ErfassungDialoge.jsx';
@@ -95,6 +96,7 @@ function AppInhalt() {
         <Route path="/erfassung/tag" element={<ErfassungTag />} />
         <Route path="/erfassung/regeln" element={<ErfassungRegeln />} />
         <Route path="/erfassung/taetigkeiten" element={<ErfassungTaetigkeiten />} />
+        <Route path="/erfassung/kontakte" element={<KurzeKontakte />} />
         <Route path="/erfassung/export" element={<ErfassungExport />} />
         <Route path="/erfassung/einstellungen" element={<ErfassungEinstellungen />} />
         <Route path="/erfassung/kostensaetze" element={<ErfassungKostensaetze />} />

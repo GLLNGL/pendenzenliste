@@ -44,6 +44,7 @@ const BEREICHE = [
       { pfad: '/zeit', gruppe: 'Zeit', label: 'Zeitjournal', reiter: 'Journal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
       { pfad: '/erfassung/dashboard', gruppe: 'Auswertung', label: 'Auswertung Übersicht', reiter: 'Übersicht', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen auswertungen' },
       { pfad: '/erfassung/controlling', gruppe: 'Auswertung', label: 'Mandate & Marge', nr: '50.32', stichworte: 'mandatscontrolling rentabilitaet wirtschaftlichkeit' },
+      { pfad: '/erfassung/kontakte', gruppe: 'Auswertung', label: 'Kurze Kontakte', nr: '50.34', stichworte: 'telefon anruf whatsapp sms nachricht kontakte zeit' },
       { pfad: '/liquiditaet', gruppe: 'Auswertung', label: 'Liquidität', nr: '40.21', stichworte: 'liquiditaetsplan' },
       { pfad: '/erfassung/export', gruppe: 'Auswertung', label: 'Export Excel/CSV', reiter: 'Export', nr: '50.33', stichworte: 'export power query' },
     ],
