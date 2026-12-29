@@ -48,8 +48,28 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'abstimmung', name: 'Abstimmungen', modul: 'Buchhaltung', symbol: '§', eintraege: [
-      { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
+    id: 'abstimmung-mwst', name: 'MWST', modul: 'Abstimmungen', symbol: '§', eintraege: [
+      { pfad: '/abstimmung/mwst', label: 'Abstimmung MWST', nr: '40.31', stichworte: 'mwst abstimmung umsatzsteuer jahresabschluss' },
+    ],
+  },
+  {
+    id: 'abstimmung-ahv', name: 'AHV', modul: 'Abstimmungen', symbol: '§', eintraege: [
+      { pfad: '/abstimmung/ahv', label: 'Abstimmung AHV', nr: '40.32', stichworte: 'ahv abstimmung sozialversicherungen' },
+    ],
+  },
+  {
+    id: 'abstimmung-bvg', name: 'BVG', modul: 'Abstimmungen', symbol: '§', eintraege: [
+      { pfad: '/abstimmung/bvg', label: 'Abstimmung BVG', nr: '40.33', stichworte: 'bvg pensionskasse abstimmung sozialversicherungen' },
+    ],
+  },
+  {
+    id: 'abstimmung-uvg', name: 'UVG', modul: 'Abstimmungen', symbol: '§', eintraege: [
+      { pfad: '/abstimmung/uvg', label: 'Abstimmung UVG', nr: '40.34', stichworte: 'uvg unfallversicherung abstimmung sozialversicherungen' },
+    ],
+  },
+  {
+    id: 'abstimmung-ktg', name: 'KTG', modul: 'Abstimmungen', symbol: '§', eintraege: [
+      { pfad: '/abstimmung/ktg', label: 'Abstimmung KTG', nr: '40.35', stichworte: 'ktg krankentaggeld abstimmung sozialversicherungen' },
     ],
   },
   {

@@ -50,11 +50,11 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
   const pfade = SEITEN.map((s) => s.pfad);
   assert.equal(new Set(pfade).size, pfade.length);
   assert.equal(BEREICHE[0].eintraege[0].pfad, '/');
-  assert.ok(BEREICHE.filter((b) => !b.unten).length <= 10);
+  assert.ok(BEREICHE.filter((b) => !b.unten).length <= 16);
   assert.equal(bereichFuerPfad('/offerten/12').id, 'offerten');
   assert.equal(bereichFuerPfad('/rapporte/4').id, 'debitoren');
   assert.equal(bereichFuerPfad('/eingang').id, 'pendenzen');
-  assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'abstimmung');
+  assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'abstimmung-bvg');
   assert.equal(bereichFuerPfad('/kreditoren').id, 'kreditoren');
   assert.equal(bereichFuerPfad('/debitoren').id, 'debitoren');
   assert.equal(bereichFuerPfad('/team').id, 'team');
@@ -74,12 +74,12 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
 test('Navigation: Bereich oeffnet den zuletzt benutzten Reiter', () => {
   const zeit = BEREICHE.find((b) => b.id === 'debitoren');
   const heute = BEREICHE.find((b) => b.id === 'heute');
-  const buch = BEREICHE.find((b) => b.id === 'abstimmung');
+  const buch = BEREICHE.find((b) => b.id === 'abstimmung-mwst');
   assert.equal(bereichZiel(zeit, {}), '/debitoren');
   assert.equal(bereichZiel(zeit, { debitoren: '/zeit' }), '/zeit');
   assert.equal(bereichZiel(zeit, { debitoren: '/weg' }), '/debitoren');
   assert.equal(bereichZiel(heute, { heute: '/uebersicht' }), '/');
-  assert.equal(bereichZiel(buch, { abstimmung: '/abstimmung' }), '/abstimmung/mwst');
+  assert.equal(bereichZiel(buch, { 'abstimmung-mwst': '/abstimmung/mwst' }), '/abstimmung/mwst');
 });
 
 test('Suche: Rapporte/Rechnungen und zuletzt Geoeffnetes', () => {
