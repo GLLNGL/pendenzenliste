@@ -39,6 +39,7 @@ export default function ZeitVerrechnung() {
   const [offen, setOffen] = useState(new Set());
   const [fehler, setFehler] = useState(null);
   const [zeitOffen, setZeitOffen] = useState(null);
+  const [filter, setFilter] = useState('alle');
   const mandanten = useMandanten();
   const navigate = useNavigate();
 
@@ -123,102 +124,137 @@ export default function ZeitVerrechnung() {
         </div>
       </div>
 
-      <div className="karte">
-        <table className="tabelle zv-tabelle">
-          <thead>
-            <tr>
-              <th>Mandant / Leistung</th>
-              <th className="zahl">Planzeit</th>
-              <th className="zahl">Ist Pauschal</th>
-              <th>Auslastung</th>
-              <th className="zahl">Pauschalertrag</th>
-              <th className="zahl">Eff. Satz</th>
-              <th className="zahl">Extra im Zeitraum</th>
-              <th className="zahl">Extra offen</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {zeilen.map((m) => (
-              <MandantZeilen key={m.mandantId} m={m} offen={offen.has(m.mandantId)} onUmschalten={() => umschalten(m.mandantId)}
-                eintraege={offen.has(m.mandantId) ? eintraegeVon(m.mandantId) : []} zeitraum={zeitraum} onEintrag={(e) => setZeitOffen(e)}
-                offen2={offenProMandant.get(m.mandantId)}
-                onVerrechnen={() => { const o = offenProMandant.get(m.mandantId); navigate(`/rapporte/neu?mandant=${m.mandantId}&von=${o.von}&bis=${o.bis}`); }} />
-            ))}
-            {daten && zeilen.length === 0 && <tr><td colSpan={9} className="leer-hinweis">Keine Pauschalen und keine Zeit im Zeitraum.</td></tr>}
-            {!daten && !fehler && <tr><td colSpan={9} className="leer-hinweis">Lädt…</td></tr>}
-          </tbody>
-        </table>
+      <p className="zv-erklaerung">
+        Pro Mandant getrennt: <strong>Pauschale</strong> (im Preis inbegriffen, Zeit gegen die offerierte Planzeit) und
+        {' '}<strong>Extras</strong> (nach Aufwand, werden zusätzlich verrechnet).
+      </p>
+      <div className="status-chips zv-filter" role="group" aria-label="Filter">
+        {[['alle', 'Alle Mandanten', zeilen.length], ['extra', 'Extras offen', zeilen.filter((m) => m.offenMinuten > 0).length], ['ueber', 'Pauschale über Plan', zeilen.filter((m) => m.anteil != null && m.anteil > 1.1).length]].map(([w, l, n]) => (
+          <button key={w} type="button" className={`status-chip ${filter === w ? 'aktiv' : ''}`} onClick={() => setFilter(w)}>{l} <span>{n}</span></button>
+        ))}
+      </div>
+
+      <div className="zv-karten">
+        {zeilen.filter((m) => (filter === 'extra' ? m.offenMinuten > 0 : filter === 'ueber' ? (m.anteil != null && m.anteil > 1.1) : true)).map((m) => (
+          <MandantKarte key={m.mandantId} m={m} offen={offen.has(m.mandantId)} onUmschalten={() => umschalten(m.mandantId)}
+            eintraege={offen.has(m.mandantId) ? eintraegeVon(m.mandantId) : []} zeitraum={zeitraum} onEintrag={(e) => setZeitOffen(e)}
+            offen2={offenProMandant.get(m.mandantId)}
+            onVerrechnen={() => { const o = offenProMandant.get(m.mandantId); navigate(`/rapporte/neu?mandant=${m.mandantId}&von=${o.von}&bis=${o.bis}`); }} />
+        ))}
+        {daten && zeilen.length === 0 && <div className="leer-hinweis">Keine Pauschalen und keine Zeit im Zeitraum.</div>}
+        {!daten && !fehler && <div className="leer-hinweis">Lädt…</div>}
       </div>
       {zeitOffen && createPortal(
         <ZeitModal eintrag={zeitOffen} onSchliessen={() => setZeitOffen(null)} onGespeichert={() => { setZeitOffen(null); laden(); }} />,
         document.body,
       )}
-      <p className="feld-hinweis zv-legende">Ampel: grün bis 90 % der Planzeit, gelb bis 110 %, rot darüber. Planzeit = Menge × Zeit pro Einheit (Preise &amp; Katalog), anteilig für den Zeitraum. Zeit ohne Leistung zählt beim Mandanten, nicht bei einer Leistung.</p>
+      <p className="feld-hinweis zv-legende">Ampel der Pauschale: grün bis 90 % der Planzeit, gelb bis 110 %, rot darüber. Planzeit = Menge × Zeit pro Einheit (Preise &amp; Katalog), anteilig für den Zeitraum. Zeit ohne Leistung zählt beim Mandanten, nicht bei einer Leistung.</p>
     </div>
   );
 }
 
-function MandantZeilen({ m, offen, onUmschalten, onVerrechnen, eintraege, zeitraum, onEintrag, offen2 }) {
-  const satzKlasse = (satz, ziel) => (satz == null || ziel == null ? '' : satz >= ziel ? 'zv-gut' : satz >= ziel * 0.8 ? 'zv-knapp' : 'zv-tief');
+function EintragsTabelle({ eintraege, zeitraum, onEintrag, mitStatus }) {
+  if (!eintraege.length) return <div className="leer-hinweis">Keine Einträge im Zeitraum.</div>;
   return (
-    <>
-      <tr className="zv-mandant klickbar" onClick={onUmschalten}>
-        <td><span className="zv-pfeil">{offen ? '▾' : '▸'}</span> <strong><MandantLink id={m.mandantId} name={m.name} reiter="verrechnung" /></strong></td>
-        <td className="zahl">{h(m.planMinuten)}</td>
-        <td className="zahl">{h(m.istMinuten)}</td>
-        <td><Balken anteil={m.anteil} ampel={m.ampel} /></td>
-        <td className="zahl">{fr(m.ertrag)}</td>
-        <td className="zahl">{m.satz == null ? '–' : fr(m.satz)}</td>
-        <td className="zahl">{m.extraMinuten ? `${h(m.extraMinuten)} · ${fr(m.extraBetrag)}` : '–'}</td>
-        <td className="zahl">{m.offenMinuten ? <strong className="liq-plus">{fr(m.offenBetrag)}</strong> : '–'}</td>
-        <td className="spalte-aktionen" onClick={(e) => e.stopPropagation()}>
+    <table className="tabelle zv-eintraege">
+      <thead><tr><th>Datum</th><th>Arbeit</th><th>Leistung</th><th>Person</th>{mitStatus && <th>Art</th>}<th className="zahl">Dauer</th>{mitStatus && <th className="zahl">CHF</th>}{mitStatus && <th>Status</th>}</tr></thead>
+      <tbody>
+        {eintraege.map((e) => {
+          const ausserhalb = e.datum < zeitraum.von || e.datum > zeitraum.bis;
+          return (
+            <tr key={e.id} className={`klickbar ${e.rapport_id ? 'zv-verrechnet' : ''}`} onClick={() => onEintrag(e)}>
+              <td>{formatiereDatum(e.datum)}{ausserhalb && <span className="text-gedaempft" title="ausserhalb des Zeitraums, aber noch offen"> *</span>}</td>
+              <td>{e.beschreibung || e.pendenzen?.titel || '–'}</td>
+              <td>{e.leistungen?.name ?? '–'}</td>
+              <td>{e.mitarbeitende?.name ?? ''}</td>
+              {mitStatus && <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>}
+              <td className="zahl">{formatiereDauer(e.minuten)}</td>
+              {mitStatus && <td className="zahl">{e.art === 'extra' ? fr(betragExtra(e)) : ''}</td>}
+              {mitStatus && <td>{e.rapport_id ? <span className="text-gedaempft">verrechnet</span> : e.art === 'extra' ? <strong className="liq-plus">offen</strong> : ''}</td>}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+// Eine Karte pro Mandant mit zwei klar getrennten Bloecken: Pauschale (im Preis inbegriffen)
+// und Extras (nach Aufwand, zusaetzlich zu verrechnen).
+function MandantKarte({ m, offen, onUmschalten, onVerrechnen, eintraege, zeitraum, onEintrag, offen2 }) {
+  const satzKlasse = (satz, ziel) => (satz == null || ziel == null ? '' : satz >= ziel ? 'zv-gut' : satz >= ziel * 0.8 ? 'zv-knapp' : 'zv-tief');
+  const extras = eintraege.filter((e) => e.art === 'extra');
+  const pauschalEintraege = eintraege.filter((e) => e.art !== 'extra');
+  const hatExtras = m.extraMinuten > 0 || m.offenMinuten > 0;
+  return (
+    <section className={`karte zv-karte ${m.offenMinuten > 0 ? 'mit-offen' : ''}`}>
+      <div className="zv-karte-kopf">
+        <button type="button" className="zv-karte-name" onClick={onUmschalten} aria-expanded={offen}>
+          <span className="zv-pfeil">{offen ? '▾' : '▸'}</span> {m.name}
+        </button>
+        <MandantLink id={m.mandantId} name="Akte →" reiter="verrechnung" />
+        <span className="zv-karte-aktion">
           {offen2?.minuten > 0 && <button type="button" className="btn-klein btn-klein-primaer" onClick={onVerrechnen} title={`${h(offen2.minuten)} noch nicht rapportiert`}>Rapportieren</button>}
-        </td>
-      </tr>
-      {offen && m.leistungen.map((l) => (
-        <tr key={l.leistungId ?? 0} className="zv-leistung">
-          <td>{l.name}</td>
-          <td className="zahl">{h(l.planMinuten)}</td>
-          <td className="zahl">{h(l.istMinuten)}</td>
-          <td><Balken anteil={l.anteil} ampel={l.ampel} /></td>
-          <td className="zahl">{fr(l.ertrag)}</td>
-          <td className={`zahl ${satzKlasse(l.satz, l.zielsatz)}`} title={l.zielsatz ? `Zielsatz CHF ${fr(l.zielsatz)}` : undefined}>{l.satz == null ? '–' : fr(l.satz)}</td>
-          <td colSpan={3} className="text-gedaempft">{l.zielsatz ? `Ziel ${fr(l.zielsatz)}/h` : ''}</td>
-        </tr>
-      ))}
-      {offen && m.leistungen.length === 0 && <tr className="zv-leistung"><td colSpan={9} className="text-gedaempft">Keine Pauschal-Leistungen.</td></tr>}
+        </span>
+      </div>
+
+      <div className="zv-bloecke">
+        <div className="zv-block zv-block-pauschal">
+          <div className="zv-block-titel">Pauschale <span>im Preis inbegriffen</span></div>
+          {m.planMinuten > 0 || m.istMinuten > 0 ? (
+            <>
+              <div className="zv-block-zahl">{h(m.istMinuten)} <span className="zv-von">von {h(m.planMinuten)} geplant</span></div>
+              <Balken anteil={m.anteil} ampel={m.ampel} />
+              <div className="zv-block-text">Ertrag CHF {fr(m.ertrag)}{m.satz != null && <> · effektiv CHF {fr(m.satz)}/h</>}</div>
+            </>
+          ) : <div className="text-gedaempft">Keine Pauschale im Zeitraum.</div>}
+        </div>
+        <div className="zv-block zv-block-extra">
+          <div className="zv-block-titel">Extras <span>nach Aufwand, zusätzlich zu verrechnen</span></div>
+          {hatExtras ? (
+            <>
+              <div className="zv-block-zahl">{h(m.extraMinuten)} <span className="zv-von">· CHF {fr(m.extraBetrag)} im Zeitraum</span></div>
+              <div className="zv-block-text">
+                {m.offenMinuten > 0
+                  ? <strong className="liq-plus">Noch nicht verrechnet: CHF {fr(m.offenBetrag)} ({h(m.offenMinuten)})</strong>
+                  : <span className="text-gedaempft">Alles verrechnet.</span>}
+              </div>
+            </>
+          ) : <div className="text-gedaempft">Keine Extras.</div>}
+        </div>
+      </div>
+
       {offen && (
-        <tr className="zv-eintraege-zeile">
-          <td colSpan={9}>
-            <div className="zv-eintraege-titel">
-              Erfasste Zeit ({eintraege.length}) · Klick auf einen Eintrag zum Korrigieren, z.B. Pauschal ↔ Extra
-            </div>
-            <table className="tabelle zv-eintraege">
-              <thead><tr><th>Datum</th><th>Arbeit</th><th>Leistung</th><th>Person</th><th>Art</th><th className="zahl">Dauer</th><th className="zahl">CHF</th><th>Status</th></tr></thead>
-              <tbody>
-                {eintraege.map((e) => {
-                  const ausserhalb = e.datum < zeitraum.von || e.datum > zeitraum.bis;
-                  return (
-                    <tr key={e.id} className={`klickbar ${e.rapport_id ? 'zv-verrechnet' : ''}`} onClick={() => onEintrag(e)}>
-                      <td>{formatiereDatum(e.datum)}{ausserhalb && <span className="text-gedaempft" title="ausserhalb des Zeitraums, aber noch offen"> *</span>}</td>
-                      <td>{e.beschreibung || e.pendenzen?.titel || '–'}</td>
-                      <td>{e.leistungen?.name ?? '–'}</td>
-                      <td>{e.mitarbeitende?.name ?? ''}</td>
-                      <td><span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span></td>
-                      <td className="zahl">{formatiereDauer(e.minuten)}</td>
-                      <td className="zahl">{e.art === 'extra' ? fr(betragExtra(e)) : ''}</td>
-                      <td>{e.rapport_id ? <span className="text-gedaempft">verrechnet</span> : e.art === 'extra' ? <strong className="liq-plus">offen</strong> : ''}</td>
+        <div className="zv-details">
+          <div className="zv-detail-block">
+            <div className="zv-detail-titel">Pauschale: Leistungen</div>
+            {m.leistungen.length ? (
+              <table className="tabelle zv-eintraege">
+                <thead><tr><th>Leistung</th><th className="zahl">Plan</th><th className="zahl">Ist</th><th>Auslastung</th><th className="zahl">Ertrag</th><th className="zahl">Eff. Satz</th></tr></thead>
+                <tbody>
+                  {m.leistungen.map((l) => (
+                    <tr key={l.leistungId ?? 0}>
+                      <td>{l.name}</td>
+                      <td className="zahl">{h(l.planMinuten)}</td>
+                      <td className="zahl">{h(l.istMinuten)}</td>
+                      <td><Balken anteil={l.anteil} ampel={l.ampel} /></td>
+                      <td className="zahl">{fr(l.ertrag)}</td>
+                      <td className={`zahl ${satzKlasse(l.satz, l.zielsatz)}`} title={l.zielsatz ? `Zielsatz CHF ${fr(l.zielsatz)}` : undefined}>{l.satz == null ? '–' : fr(l.satz)}</td>
                     </tr>
-                  );
-                })}
-                {eintraege.length === 0 && <tr><td colSpan={8} className="leer-hinweis">Keine Zeit im Zeitraum.</td></tr>}
-              </tbody>
-            </table>
-            {eintraege.some((e) => e.datum < zeitraum.von || e.datum > zeitraum.bis) && <div className="feld-hinweis">* noch nicht verrechnete Extra-Zeit ausserhalb des gewählten Zeitraums</div>}
-          </td>
-        </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <div className="text-gedaempft">Keine Pauschal-Leistungen.</div>}
+            <div className="zv-detail-titel">Pauschale: erfasste Zeit ({pauschalEintraege.length}) · Klick zum Korrigieren</div>
+            <EintragsTabelle eintraege={pauschalEintraege} zeitraum={zeitraum} onEintrag={onEintrag} mitStatus={false} />
+          </div>
+          <div className="zv-detail-block">
+            <div className="zv-detail-titel">Extras: erfasste Zeit ({extras.length}) · Klick zum Korrigieren</div>
+            <EintragsTabelle eintraege={extras} zeitraum={zeitraum} onEintrag={onEintrag} mitStatus />
+            {extras.some((e) => e.datum < zeitraum.von || e.datum > zeitraum.bis) && <div className="feld-hinweis">* noch nicht verrechnete Extra-Zeit ausserhalb des gewählten Zeitraums</div>}
+          </div>
+        </div>
       )}
-    </>
+    </section>
   );
 }

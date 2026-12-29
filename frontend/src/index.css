@@ -3590,3 +3590,25 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .controlling-marge-prozent { color: var(--text-muted); }
 .controlling-massnahme { max-width: 340px; }
 .controlling-massnahme-hinweis { color: var(--text-muted); font-size: var(--fs-klein, 13px); }
+
+/* Verrechnen: eine Karte pro Mandant, Pauschale und Extras getrennt */
+.zv-erklaerung { color: var(--text-muted); margin: 0 0 8px; }
+.zv-filter { margin-bottom: 12px; }
+.zv-karten { display: flex; flex-direction: column; gap: 12px; }
+.zv-karte { padding: 0; overflow: hidden; }
+.zv-karte.mit-offen { border-left: 4px solid var(--warning); }
+.zv-karte-kopf { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.zv-karte-name { border: none; background: none; font: inherit; font-size: var(--fs-abschnitt, 15px); font-weight: 700; cursor: pointer; color: var(--text); padding: 0; text-align: left; }
+.zv-karte-aktion { margin-left: auto; }
+.zv-bloecke { display: grid; grid-template-columns: 1fr 1fr; }
+.zv-block { padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.zv-block + .zv-block { border-left: 1px solid var(--border); }
+.zv-block-pauschal { background: #f3f7fd; }
+.zv-block-extra { background: #fff8ea; }
+.zv-block-titel { font-weight: 700; font-size: var(--fs-label, 12px); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.zv-block-titel span { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+.zv-block-zahl { font-size: 18px; font-weight: 700; }
+.zv-block-text { font-size: var(--fs-klein, 13px); color: var(--text-muted); }
+.zv-details { border-top: 1px solid var(--border); padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+.zv-detail-titel { font-weight: 600; font-size: var(--fs-klein, 13px); margin: 8px 0 4px; }
+@media (max-width: 800px) { .zv-bloecke { grid-template-columns: 1fr; } .zv-block + .zv-block { border-left: none; border-top: 1px solid var(--border); } }
