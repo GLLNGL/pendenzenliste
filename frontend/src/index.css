@@ -2223,11 +2223,11 @@ table.tabelle tr.klickbar { cursor: pointer; }
 /* ---------- Pendenzenliste im Tabellen-Layout (wie Leistungskatalog) ---------- */
 .tagesliste-kopf,
 .tagesliste-eintrag {
-  grid-template-columns: minmax(0, 1fr) 84px 34px 64px 92px;
+  grid-template-columns: minmax(0, 1fr) 84px 92px 64px 92px;
   column-gap: 14px;
 }
 .tagesliste-kopf.mit-frist,
-.tagesliste-eintrag.mit-frist { grid-template-columns: minmax(0, 1fr) 84px 34px 88px 64px 92px; }
+.tagesliste-eintrag.mit-frist { grid-template-columns: minmax(0, 1fr) 84px 92px 88px 64px 92px; }
 .tagesliste-kopf {
   display: grid;
   position: sticky; top: 0; z-index: 2;
@@ -3555,3 +3555,26 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .offerten-abschnitt td span { font-weight: 400; color: var(--text-muted); margin-left: 6px; }
 .offerten-abschnitt .offerten-abschnitt-summe { float: right; }
 .offerten-abschnitt.kritisch td { color: var(--danger, #b42318); }
+
+/* Eisenhower-Matrix: Wichtigkeits-Chip je Pendenz und Uebersichtsleiste mit Zeit je Quadrant */
+.eis-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: var(--fs-klein, 12px); font-weight: 700; white-space: nowrap; }
+.eis-1 .eis-chip, .eis-chip.eis-1 { background: #fde7e4; color: #b42318; }
+.eis-2 .eis-chip, .eis-chip.eis-2 { background: #e3eefb; color: #0b57b5; }
+.eis-3 .eis-chip, .eis-chip.eis-3 { background: #fdf1d6; color: #8a5a00; }
+.eis-4 .eis-chip, .eis-chip.eis-4 { background: #eceef2; color: #596070; }
+.tagesliste-prio { text-align: left; }
+.tagesliste-kopf-prio { text-align: left; }
+.eis-leiste { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 12px 4px; }
+.eis-feld { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); }
+.eis-feld.eis-1 { border-top: 3px solid #b42318; }
+.eis-feld.eis-2 { border-top: 3px solid #0b57b5; }
+.eis-feld.eis-3 { border-top: 3px solid #d99a1d; }
+.eis-feld.eis-4 { border-top: 3px solid #9aa1b0; }
+.eis-feld.leer { opacity: 0.55; }
+.eis-feld-titel { font-weight: 600; font-size: var(--fs-klein, 13px); }
+.eis-feld-zahl { color: var(--text-muted); font-size: var(--fs-klein, 13px); }
+.eis-feld-zahl strong { color: var(--text); font-size: var(--fs-liste, 14px); }
+/* Geschaetzte Zeit sofort sichtbar: Aufwand je Pendenz kraeftiger */
+.tagesliste-aufwand { color: var(--text); font-weight: 600; }
+.tagesliste-aufwand.leer { color: var(--text-faint); font-weight: 400; }
+@media (max-width: 900px) { .eis-leiste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

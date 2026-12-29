@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { aufwandSumme, formatiereAufwand, formatiereStunden, statusSlug } from '../constants.js';
 import { formatiereDatum, heutigesDatumISO } from '../format.js';
+import { QUADRANTEN, ordneNachWichtigkeit, quadrant } from '../lib/eisenhower.js';
 
 // Reihenfolge innerhalb eines Mandanten: nach Projekt bzw. Titel, der Projekt-Kopf vor seinen
 // Schritten, die Schritte in ihrer Reihenfolge -- ein Projekt steht so als Block beieinander.
@@ -10,17 +11,25 @@ function vergleiche(a, b) {
     || (a.reihenfolge ?? 0) - (b.reihenfolge ?? 0);
 }
 
-// Pendenzen pro Mandant gruppiert (alphabetisch, "Intern" zuletzt).
-function gruppiertNachMandant(liste) {
+// Pendenzen pro Mandant gruppiert. Nach Eisenhower (nachWichtigkeit): innerhalb eines Mandanten steht
+// das Wichtigste zuoberst, und die Mandanten sind nach ihrer wichtigsten Pendenz geordnet ("Intern"
+// zuletzt). Ohne Eisenhower (z.B. Archiv): alphabetisch, nach Projekt bzw. Titel.
+function gruppiertNachMandant(liste, heute, nachWichtigkeit) {
   const gruppen = new Map();
   for (const p of liste) {
     const schluessel = p.mandant_id ?? 'intern';
     if (!gruppen.has(schluessel)) gruppen.set(schluessel, { schluessel, name: p.mandant_name || 'Intern (eigenes Büro)', items: [] });
     gruppen.get(schluessel).items.push(p);
   }
-  return [...gruppen.values()]
-    .sort((a, b) => (a.schluessel === 'intern') - (b.schluessel === 'intern') || a.name.localeCompare(b.name, 'de-CH'))
-    .map((g) => ({ ...g, items: g.items.sort(vergleiche) }));
+  const alle = [...gruppen.values()].map((g) => {
+    const items = nachWichtigkeit ? ordneNachWichtigkeit(g.items, heute) : g.items.sort(vergleiche);
+    const arbeit = items.filter((p) => !(p.teilaufgaben_gesamt > 0));
+    const erste = arbeit[0] ?? items[0];
+    return { ...g, items, rang: nachWichtigkeit && erste ? [quadrant(erste, heute), erste.faelligkeit ?? ''] : [0, ''] };
+  });
+  return alle.sort((a, b) => (a.schluessel === 'intern') - (b.schluessel === 'intern')
+    || a.rang[0] - b.rang[0] || (a.rang[1] < b.rang[1] ? -1 : a.rang[1] > b.rang[1] ? 1 : 0)
+    || a.name.localeCompare(b.name, 'de-CH'));
 }
 
 const DATUM_TITEL = { faelligkeit: 'Frist', erledigt_am: 'Erledigt am' };
@@ -60,7 +69,7 @@ function zeitText({ minuten, ohne }) {
 // Klick auf eine Pendenz waehlt sie fuer die Detailansicht rechts.
 // datum: welche Datumsspalte gezeigt wird -- 'faelligkeit' (Frist, ueberfaellig rot),
 // 'erledigt_am' (Archiv) oder keine (Kalender: das Datum ist der angeklickte Tag).
-export default function PendenzGruppenListe({ pendenzen, aktiveId, onWaehlen, mitFrist = false, datum, leerText, speicherSchluessel }) {
+export default function PendenzGruppenListe({ pendenzen, aktiveId, onWaehlen, mitFrist = false, datum, leerText, speicherSchluessel, eisenhower = true }) {
   const datumFeld = datum ?? (mitFrist ? 'faelligkeit' : null);
   const [eingeklappt, setEingeklappt] = useState(() => eingeklapptLesen(speicherSchluessel));
   const [offeneProjekte, setOffeneProjekte] = useState(offeneProjekteLesen);
@@ -91,14 +100,14 @@ export default function PendenzGruppenListe({ pendenzen, aktiveId, onWaehlen, mi
     <div key="kopf" className={`tagesliste-kopf ${datumFeld ? 'mit-frist' : ''}`} aria-hidden="true">
       <span className="tagesliste-kopf-titel">Nächster Schritt</span>
       <span className="tagesliste-kopf-block">Block</span>
-      <span className="tagesliste-kopf-prio">Prio</span>
+      <span className="tagesliste-kopf-prio">{eisenhower ? 'Wichtigkeit' : 'Prio'}</span>
       {datumFeld && <span>{DATUM_TITEL[datumFeld]}</span>}
       <span className="tagesliste-kopf-zahl">Aufwand</span>
       <span>Status</span>
     </div>
   );
 
-  return [kopfzeile, ...gruppiertNachMandant(pendenzen).map((gruppe) => {
+  return [kopfzeile, ...gruppiertNachMandant(pendenzen, heute, eisenhower).map((gruppe) => {
     const zu = eingeklappt.has(String(gruppe.schluessel));
     return (
       <div key={gruppe.schluessel} className={`tagesliste-gruppe ${zu ? 'eingeklappt' : ''}`}>
@@ -183,7 +192,17 @@ export default function PendenzGruppenListe({ pendenzen, aktiveId, onWaehlen, mi
                       )}
                     </span>
                     <span className="tagesliste-block">{p.block && p.block !== 'Sonstiges' ? p.block : ''}</span>
-                    <span className={`tagesliste-prio prio-${String(p.prioritaet || '').toLowerCase()}`}>{istProjekt ? '' : p.prioritaet}</span>
+                    {eisenhower ? (
+                      <span className="tagesliste-prio">
+                        {istProjekt ? '' : (
+                          <span className={`eis-chip eis-${quadrant(p, heute)}`} title={`${QUADRANTEN[quadrant(p, heute) - 1].titel} (${QUADRANTEN[quadrant(p, heute) - 1].hinweis}) · Priorität ${p.prioritaet}`}>
+                            {quadrant(p, heute)} {QUADRANTEN[quadrant(p, heute) - 1].kurz}
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className={`tagesliste-prio prio-${String(p.prioritaet || '').toLowerCase()}`}>{istProjekt ? '' : p.prioritaet}</span>
+                    )}
                     {datumFeld && (
                       <span className={`tagesliste-frist ${ueberfaellig ? 'ueberfaellig' : ''}`} title={DATUM_TITEL[datumFeld]}>
                         {formatiereDatum(p[datumFeld])}

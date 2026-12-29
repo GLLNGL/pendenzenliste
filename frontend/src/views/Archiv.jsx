@@ -65,6 +65,7 @@ export default function Archiv() {
       </div>
 
       <PendenzArbeitsliste
+        eisenhower={false}
         titel="Erledigt"
         pendenzen={pendenzen}
         datum="erledigt_am"

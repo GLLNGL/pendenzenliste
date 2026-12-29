@@ -2,6 +2,8 @@ import { useState } from 'react';
 import PendenzGruppenListe from './PendenzGruppenListe.jsx';
 import PendenzVorschau from './PendenzVorschau.jsx';
 import { aufwandSumme, formatiereStunden } from '../constants.js';
+import { heutigesDatumISO } from '../format.js';
+import { QUADRANTEN, quadrant } from '../lib/eisenhower.js';
 
 // Einheitliche Arbeitskarte fuer alle Pendenzen-Ansichten (Cockpit-Uebersicht, Alle Pendenzen,
 // Mandanten, Archiv): Kopf mit Titel, Anzahl und geschaetzter Gesamtzeit; darunter optional eine
@@ -10,7 +12,7 @@ import { aufwandSumme, formatiereStunden } from '../constants.js';
 // oeffnet das Bearbeiten-Fenster.
 export default function PendenzArbeitsliste({
   titel, pendenzen, datum = 'faelligkeit', leerText, speicherSchluessel,
-  onOeffnen, onStatusAendern, links, oben, reiter, className = '',
+  onOeffnen, onStatusAendern, links, oben, reiter, className = '', eisenhower = true,
 }) {
   const [vorschauPendenz, setVorschauPendenz] = useState(null);
   // Frischen Datensatz nachschlagen statt das alte vorschauPendenz-Objekt weiterzuverwenden --
@@ -20,6 +22,11 @@ export default function PendenzArbeitsliste({
     ? pendenzen.find((p) => p.id === vorschauPendenz.id) ?? null
     : null;
   const summe = aufwandSumme(pendenzen);
+  const heute = heutigesDatumISO();
+  const nachQuadrant = QUADRANTEN.map((q) => {
+    const liste = pendenzen.filter((p) => !(p.teilaufgaben_gesamt > 0) && quadrant(p, heute) === q.nr);
+    return { ...q, anzahl: liste.length, summe: aufwandSumme(liste) };
+  });
   const anzahl = pendenzen.filter((p) => !(p.teilaufgaben_gesamt > 0)).length;
 
   return (
@@ -33,6 +40,17 @@ export default function PendenzArbeitsliste({
           {summe.ohne > 0 && <span className="uebersicht-kopf-ohne"> ({summe.ohne} ohne Schätzung)</span>}
         </span>
       </div>
+
+      {eisenhower && pendenzen.length > 0 && (
+        <div className="eis-leiste" aria-label="Eisenhower-Übersicht">
+          {nachQuadrant.map((q) => (
+            <div key={q.nr} className={`eis-feld eis-${q.nr} ${q.anzahl ? '' : 'leer'}`} title={`${q.titel}: ${q.hinweis}`}>
+              <span className="eis-feld-titel"><span className={`eis-chip eis-${q.nr}`}>{q.nr}</span> {q.titel}</span>
+              <span className="eis-feld-zahl">{q.anzahl} · <strong>{q.anzahl ? formatiereStunden(q.summe.minuten) : '–'}</strong>{q.summe.ohne > 0 && <span className="uebersicht-kopf-ohne"> (+{q.summe.ohne} ohne Schätzung)</span>}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {reiter}
 
@@ -50,6 +68,7 @@ export default function PendenzArbeitsliste({
             datum={datum}
             speicherSchluessel={speicherSchluessel}
             leerText={leerText}
+            eisenhower={eisenhower}
           />
         </div>
 
