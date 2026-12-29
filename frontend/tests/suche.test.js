@@ -52,16 +52,16 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
   assert.equal(BEREICHE[0].eintraege[0].pfad, '/');
   assert.ok(BEREICHE.filter((b) => !b.unten).length <= 10);
   assert.equal(bereichFuerPfad('/offerten/12').id, 'offerten');
-  assert.equal(bereichFuerPfad('/rapporte/4').id, 'verrechnung');
+  assert.equal(bereichFuerPfad('/rapporte/4').id, 'debitoren');
   assert.equal(bereichFuerPfad('/eingang').id, 'pendenzen');
   assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'abstimmung');
   assert.equal(bereichFuerPfad('/kreditoren').id, 'kreditoren');
   assert.equal(bereichFuerPfad('/debitoren').id, 'debitoren');
   assert.equal(bereichFuerPfad('/team').id, 'team');
   assert.equal(bereichFuerPfad('/mandanten').id, 'mandanten');
-  assert.equal(bereichFuerPfad('/erfassung/dashboard').id, 'verrechnung');
+  assert.equal(bereichFuerPfad('/erfassung/dashboard').id, 'debitoren');
   assert.equal(bereichFuerPfad('/').id, 'heute');
-  assert.equal(bereichFuerPfad('/erfassung/tag').id, 'verrechnung');
+  assert.equal(bereichFuerPfad('/erfassung/tag').id, 'debitoren');
   assert.equal(bereichFuerPfad('/erfassung/regeln').id, 'einstellungen');
   assert.equal(bereichFuerPfad('/regeln').id, 'pendenzen');
   assert.equal(bereichFuerPfad('/uebersicht').id, 'pendenzen');
@@ -72,12 +72,12 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
 });
 
 test('Navigation: Bereich oeffnet den zuletzt benutzten Reiter', () => {
-  const zeit = BEREICHE.find((b) => b.id === 'verrechnung');
+  const zeit = BEREICHE.find((b) => b.id === 'debitoren');
   const heute = BEREICHE.find((b) => b.id === 'heute');
   const buch = BEREICHE.find((b) => b.id === 'abstimmung');
-  assert.equal(bereichZiel(zeit, {}), '/zeit-verrechnung');
-  assert.equal(bereichZiel(zeit, { verrechnung: '/zeit' }), '/zeit');
-  assert.equal(bereichZiel(zeit, { verrechnung: '/weg' }), '/zeit-verrechnung');
+  assert.equal(bereichZiel(zeit, {}), '/debitoren');
+  assert.equal(bereichZiel(zeit, { debitoren: '/zeit' }), '/zeit');
+  assert.equal(bereichZiel(zeit, { debitoren: '/weg' }), '/debitoren');
   assert.equal(bereichZiel(heute, { heute: '/uebersicht' }), '/');
   assert.equal(bereichZiel(buch, { abstimmung: '/abstimmung' }), '/abstimmung/mwst');
 });

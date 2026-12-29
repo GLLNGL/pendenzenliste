@@ -30,7 +30,13 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'verrechnung', name: 'Verrechnung', modul: 'Verrechnung & Buchhaltung', symbol: '¤', eintraege: [
+    id: 'kreditoren', name: 'Kreditoren', modul: 'Buchhaltung', symbol: '§', eintraege: [
+      { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
+    ],
+  },
+  {
+    id: 'debitoren', name: 'Debitoren', modul: 'Buchhaltung', symbol: '§', eintraege: [
+      { pfad: '/debitoren', label: 'Debitoren', reiter: 'Debitoren-Belege', nr: '40.12', stichworte: 'belege' },
       { pfad: '/zeit-verrechnung', label: 'Verrechnen', nr: '20.21', stichworte: 'zeit verrechnung offen' },
       { pfad: '/rapporte', label: 'Rapporte & Rechnungen', reiter: 'Rapporte', nr: '20.22', stichworte: 'detailrapport rechnung' },
       { pfad: '/erfassung/tag', label: 'Zeit bestätigen', reiter: 'Zeit bestätigen', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
@@ -42,17 +48,7 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'kreditoren', name: 'Kreditoren', modul: 'Verrechnung & Buchhaltung', symbol: '§', eintraege: [
-      { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
-    ],
-  },
-  {
-    id: 'debitoren', name: 'Debitoren', modul: 'Verrechnung & Buchhaltung', symbol: '§', eintraege: [
-      { pfad: '/debitoren', label: 'Debitoren', nr: '40.12', stichworte: 'belege' },
-    ],
-  },
-  {
-    id: 'abstimmung', name: 'Abstimmungen', modul: 'Verrechnung & Buchhaltung', symbol: '§', eintraege: [
+    id: 'abstimmung', name: 'Abstimmungen', modul: 'Buchhaltung', symbol: '§', eintraege: [
       { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
     ],
   },
