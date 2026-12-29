@@ -3526,19 +3526,25 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .offerte-unter { font-size: var(--fs-klein); color: var(--text-muted); }
 
 /* Seitenleiste: Bereiche unter Modul-Ueberschriften (Pendenzen, Stammdaten, Preiskalkulation, ...) */
-.nav-modul { padding-top: 6px; }
+.nav-modul { padding-top: 8px; }
+/* Modul-Kopf: gefuellte Leiste (Ebene 1) -- klar abgesetzt von den schlichten Eintraegen darunter (Ebene 2). */
 .nav-modul-titel {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--border);
-  border-radius: 8px; background: var(--surface-2, var(--surface)); color: var(--text); font: inherit;
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px; border: none;
+  border-radius: 8px; background: var(--surface-3, #e8ebf0); color: var(--text); font: inherit;
   font-size: var(--fs-abschnitt, 14px); font-weight: 700; text-align: left; cursor: pointer;
 }
-.nav-modul-titel:hover { background: var(--surface-hover); border-color: var(--text-faint); }
+.nav-modul-titel:hover { background: var(--border); }
 .nav-modul-pfeil { width: 14px; color: var(--text-muted); font-size: 12px; }
 .nav-modul-name { flex: 1; }
-.nav-modul.hier .nav-modul-titel { border-color: var(--accent); color: var(--accent); }
-.nav-modul.hier .nav-modul-pfeil { color: var(--accent); }
-.nav-modul-inhalt { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 2px 14px; padding-left: 6px; border-left: 2px solid var(--border); }
-.nav-modul.hier .nav-modul-inhalt { border-left-color: var(--accent); }
+.nav-modul.hier .nav-modul-titel { background: var(--accent); color: #fff; }
+.nav-modul.hier .nav-modul-pfeil { color: #fff; }
+.nav-modul.hier .nav-modul-titel .zaehler-pille { background: #fff; color: var(--accent); }
+/* Eintraege: schlicht, eingerueckt, ohne Rahmen; nur der aktive ist markiert. */
+.nav-modul-inhalt { display: flex; flex-direction: column; gap: 1px; margin: 4px 0 4px 0; padding-left: 14px; }
+.nav-modul-inhalt .nav-eintrag { font-weight: 400; font-size: var(--fs-klein, 13px); color: var(--text-muted); border-radius: 6px; padding-top: 6px; padding-bottom: 6px; }
+.nav-modul-inhalt .nav-eintrag:hover { background: var(--surface-hover); color: var(--text); }
+.nav-modul-inhalt .nav-eintrag.aktiv { background: var(--neutral-bg); color: var(--accent); font-weight: 600; box-shadow: none; }
+.nav-modul-inhalt .nav-symbol { display: none; }
 .nav-modul.zu .nav-modul-inhalt { display: none; }
 @media (max-width: 640px) {
   .nav-modul-titel { display: none; }
