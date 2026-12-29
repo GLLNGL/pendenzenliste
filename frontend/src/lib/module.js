@@ -4,7 +4,7 @@
 // Programmnummern (Modul.Programm, z.B. "50.32") bleiben als Suchbegriff erhalten.
 // Die Pfade sind unveraendert -- Lesezeichen funktionieren weiter.
 //
-// Je Eintrag: label (Suche, Seitentitel), reiter (kurze Reiterbeschriftung, sonst label).
+// Je Eintrag: gruppe (optional: fasst Reiter zu Hauptreitern mit Unterreitern zusammen), label (Suche, Seitentitel), reiter (kurze Reiterbeschriftung, sonst label).
 // Je Bereich: merken = beim Klick in der Seitenleiste den zuletzt benutzten Reiter oeffnen.
 
 const BEREICHE = [
@@ -35,16 +35,16 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'debitoren', name: 'Debitoren', modul: 'Buchhaltung', symbol: '§', eintraege: [
-      { pfad: '/debitoren', label: 'Debitoren', reiter: 'Debitoren-Belege', nr: '40.12', stichworte: 'belege' },
-      { pfad: '/zeit-verrechnung', label: 'Verrechnen', nr: '20.21', stichworte: 'zeit verrechnung offen' },
-      { pfad: '/rapporte', label: 'Rapporte & Rechnungen', reiter: 'Rapporte', nr: '20.22', stichworte: 'detailrapport rechnung' },
-      { pfad: '/erfassung/tag', label: 'Zeit bestätigen', reiter: 'Zeit bestätigen', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
-      { pfad: '/zeit', label: 'Zeitjournal', reiter: 'Zeitjournal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
-      { pfad: '/erfassung/dashboard', label: 'Auswertung Übersicht', reiter: 'Auswertung', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen auswertungen' },
-      { pfad: '/erfassung/controlling', label: 'Mandate & Marge', nr: '50.32', stichworte: 'mandatscontrolling rentabilitaet wirtschaftlichkeit' },
-      { pfad: '/liquiditaet', label: 'Liquidität', nr: '40.21', stichworte: 'liquiditaetsplan' },
-      { pfad: '/erfassung/export', label: 'Export Excel/CSV', reiter: 'Export', nr: '50.33', stichworte: 'export power query' },
+    id: 'debitoren', name: 'Debitoren & Verrechnung', modul: 'Buchhaltung', symbol: '§', eintraege: [
+      { pfad: '/debitoren', gruppe: 'Debitoren', label: 'Debitoren', reiter: 'Belege', nr: '40.12', stichworte: 'belege' },
+      { pfad: '/zeit-verrechnung', gruppe: 'Verrechnen', label: 'Verrechnen', reiter: 'Offene Leistungen', nr: '20.21', stichworte: 'zeit verrechnung offen' },
+      { pfad: '/rapporte', gruppe: 'Verrechnen', label: 'Rapporte & Rechnungen', reiter: 'Rapporte & Rechnungen', nr: '20.22', stichworte: 'detailrapport rechnung' },
+      { pfad: '/erfassung/tag', gruppe: 'Zeit', label: 'Zeit bestätigen', reiter: 'Bestätigen', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
+      { pfad: '/zeit', gruppe: 'Zeit', label: 'Zeitjournal', reiter: 'Journal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
+      { pfad: '/erfassung/dashboard', gruppe: 'Auswertung', label: 'Auswertung Übersicht', reiter: 'Übersicht', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen auswertungen' },
+      { pfad: '/erfassung/controlling', gruppe: 'Auswertung', label: 'Mandate & Marge', nr: '50.32', stichworte: 'mandatscontrolling rentabilitaet wirtschaftlichkeit' },
+      { pfad: '/liquiditaet', gruppe: 'Auswertung', label: 'Liquidität', nr: '40.21', stichworte: 'liquiditaetsplan' },
+      { pfad: '/erfassung/export', gruppe: 'Auswertung', label: 'Export Excel/CSV', reiter: 'Export', nr: '50.33', stichworte: 'export power query' },
     ],
   },
   {

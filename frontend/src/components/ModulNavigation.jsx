@@ -118,19 +118,43 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
 }
 
 // Reiter des aktuellen Bereichs oben auf der Seite (nur wenn der Bereich mehrere Seiten hat).
+// Haben die Eintraege eine `gruppe`, erscheinen Hauptreiter (je Gruppe) und darunter die
+// Unterreiter der aktiven Gruppe -- so bleibt die Leiste auch bei vielen Seiten uebersichtlich.
 export function BereichReiter() {
   const { pathname } = useLocation();
   const b = bereichFuerPfad(pathname);
   if (!b || b.eintraege.length < 2) return null;
+  const knopf = (e, klasse = '') => {
+    const aktiv = passt(pathname, e.pfad);
+    return (
+      <Link key={e.pfad} to={e.ziel ?? e.pfad} role="tab" aria-selected={aktiv}
+        className={`seiten-reiter-knopf ${klasse} ${aktiv ? 'aktiv' : ''}`}>{e.reiter ?? e.label}</Link>
+    );
+  };
+  if (!b.eintraege.some((e) => e.gruppe)) {
+    return <div className="seiten-reiter bereich-reiter" role="tablist" aria-label={b.name}>{b.eintraege.map((e) => knopf(e))}</div>;
+  }
+  const gruppen = [];
+  for (const e of b.eintraege) {
+    const name = e.gruppe ?? e.reiter ?? e.label;
+    let g = gruppen.find((x) => x.name === name);
+    if (!g) { g = { name, eintraege: [] }; gruppen.push(g); }
+    g.eintraege.push(e);
+  }
+  const aktive = gruppen.find((g) => g.eintraege.some((e) => passt(pathname, e.pfad)));
   return (
-    <div className="seiten-reiter bereich-reiter" role="tablist" aria-label={b.name}>
-      {b.eintraege.map((e) => {
-        const aktiv = passt(pathname, e.pfad);
-        return (
-          <Link key={e.pfad} to={e.ziel ?? e.pfad} role="tab" aria-selected={aktiv}
-            className={`seiten-reiter-knopf ${aktiv ? 'aktiv' : ''}`}>{e.reiter ?? e.label}</Link>
-        );
-      })}
+    <div className="bereich-reiter-gruppiert">
+      <div className="seiten-reiter bereich-reiter bereich-hauptreiter" role="tablist" aria-label={b.name}>
+        {gruppen.map((g) => (
+          <Link key={g.name} to={g.eintraege[0].ziel ?? g.eintraege[0].pfad} role="tab" aria-selected={g === aktive}
+            className={`seiten-reiter-knopf ${g === aktive ? 'aktiv' : ''}`}>{g.name}</Link>
+        ))}
+      </div>
+      {aktive && aktive.eintraege.length > 1 && (
+        <div className="bereich-unterreiter" role="tablist" aria-label={aktive.name}>
+          {aktive.eintraege.map((e) => knopf(e, 'unter'))}
+        </div>
+      )}
     </div>
   );
 }

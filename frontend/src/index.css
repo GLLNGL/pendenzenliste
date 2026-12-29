@@ -3632,3 +3632,12 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .zv-zelle.zv-keine { background: var(--surface-3, #eceef2); }
 .zv-zelle.zv-offen { background: #fde9b0; font-weight: 700; }
 .zv-zelle.zv-ok { background: #eef2f6; color: var(--text-muted); }
+
+/* Gruppierte Reiter: Hauptreiter gross, Unterreiter als Chips darunter */
+.bereich-reiter-gruppiert { margin-bottom: 16px; }
+.bereich-hauptreiter { margin-bottom: 8px; }
+.bereich-hauptreiter .seiten-reiter-knopf { font-size: var(--fs-abschnitt, 15px); padding: 8px 18px; }
+.bereich-unterreiter { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
+.bereich-unterreiter .seiten-reiter-knopf.unter { border: 1px solid var(--border); border-bottom-width: 1px; border-radius: 999px; padding: 3px 14px; font-size: var(--fs-klein, 13px); background: var(--surface); color: var(--text-muted); }
+.bereich-unterreiter .seiten-reiter-knopf.unter:hover { background: var(--surface-hover); color: var(--text); }
+.bereich-unterreiter .seiten-reiter-knopf.unter.aktiv { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
