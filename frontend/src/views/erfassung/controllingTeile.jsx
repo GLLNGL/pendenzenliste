@@ -88,6 +88,24 @@ export function AmpelMarke({ ampel, marge }) {
   );
 }
 
+/** Beurteilung in Worten (Symbol + Wort + Marge) -- verstaendlicher als nur Farbe/Prozent. */
+export const BEURTEILUNG = {
+  gruen: { wort: 'Gut', text: 'Gewinn von 25 % oder mehr' },
+  gelb: { wort: 'Knapp', text: 'Gewinn zwischen 10 und 25 %' },
+  orange: { wort: 'Kaum Gewinn', text: 'Gewinn unter 10 %' },
+  rot: { wort: 'Verlust', text: 'Das Mandat kostet mehr, als es einbringt' },
+};
+export function Beurteilung({ ampel, marge }) {
+  if (!ampel) return <span className="text-gedaempft" title="Noch keine Zahlen im gewählten Zeitraum">keine Daten</span>;
+  const b = BEURTEILUNG[ampel];
+  return (
+    <span className={`controlling-ampel controlling-ampel-${ampel}`} title={`${b.wort}: ${b.text}`}>
+      <span aria-hidden="true">{AMPEL[ampel].symbol}</span> <strong>{b.wort}</strong>
+      {marge != null && <span className="controlling-marge-prozent"> {prozent(marge)}</span>}
+    </span>
+  );
+}
+
 /** Einfarbiger Balken (Anteil am Maximum) mit Tooltip. */
 export function Anteilsbalken({ wert, max, titel }) {
   const anteil = max > 0 ? Math.max(0, Math.min(1, wert / max)) : 0;
