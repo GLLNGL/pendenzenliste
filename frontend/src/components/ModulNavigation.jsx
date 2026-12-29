@@ -3,6 +3,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { BEREICHE, bereichFuerPfad, bereichZiel, eintragFuerPfad, passt } from '../lib/module.js';
 
 const LETZTE_SCHLUESSEL = 'navigation-letzter-reiter-v2';
+const OFFEN_SCHLUESSEL = 'navigation-offene-module-v1';
+
+function offeneLesen() {
+  try { return JSON.parse(localStorage.getItem(OFFEN_SCHLUESSEL) || '[]'); } catch { return []; }
+}
 
 function letzteLesen() {
   try { return JSON.parse(localStorage.getItem(LETZTE_SCHLUESSEL) || '{}'); } catch { return {}; }
@@ -31,6 +36,29 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
   const { pathname } = useLocation();
   const letzte = useLetzteReiter(pathname);
   const aktuell = bereichFuerPfad(pathname);
+  // Aufgeklappte Module: nur was man selbst oeffnet; das Modul der aktuellen Seite klappt automatisch auf.
+  const [offen, setOffen] = useState(() => {
+    const alt = offeneLesen();
+    const m = bereichFuerPfad(pathname)?.modul;
+    return m && !alt.includes(m) ? [...alt, m] : alt;
+  });
+  const aktuellesModul = aktuell?.modul;
+  useEffect(() => {
+    if (!aktuellesModul) return;
+    setOffen((alt) => {
+      if (alt.includes(aktuellesModul)) return alt;
+      const neu = [...alt, aktuellesModul];
+      try { localStorage.setItem(OFFEN_SCHLUESSEL, JSON.stringify(neu)); } catch { /* ohne Speicher weiter */ }
+      return neu;
+    });
+  }, [aktuellesModul]);
+  function umschalten(name) {
+    setOffen((alt) => {
+      const neu = alt.includes(name) ? alt.filter((x) => x !== name) : [...alt, name];
+      try { localStorage.setItem(OFFEN_SCHLUESSEL, JSON.stringify(neu)); } catch { /* ohne Speicher weiter */ }
+      return neu;
+    });
+  }
 
   // Bereiche unter ihren Modul-Ueberschriften (Reihenfolge wie in BEREICHE).
   const module = [];
@@ -61,12 +89,21 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
         <span className="nav-suche-taste">Strg K</span>
       </button>
       <nav className="nav-liste" aria-label="Hauptnavigation">
-        {module.map((m) => (
-          <div className="nav-haupt nav-modul" key={m.name} role="group" aria-label={m.name}>
-            <div className="nav-modul-titel">{m.name}</div>
-            {m.bereiche.map(eintrag)}
-          </div>
-        ))}
+        {module.map((m) => {
+          const aufgeklappt = offen.includes(m.name);
+          const hier = aktuell?.modul === m.name;
+          const anzahl = m.bereiche.reduce((sum, b) => sum + b.eintraege.reduce((t, e) => t + (zaehler[e.pfad] ?? 0), 0), 0);
+          return (
+            <div className={`nav-haupt nav-modul ${aufgeklappt ? 'offen' : 'zu'} ${hier ? 'hier' : ''}`} key={m.name} role="group" aria-label={m.name}>
+              <button type="button" className="nav-modul-titel" aria-expanded={aufgeklappt} onClick={() => umschalten(m.name)}>
+                <span className="nav-modul-pfeil" aria-hidden="true">{aufgeklappt ? '▾' : '▸'}</span>
+                <span className="nav-modul-name">{m.name}</span>
+                {!aufgeklappt && anzahl > 0 && <span className="zaehler-pille">{anzahl}</span>}
+              </button>
+              <div className="nav-modul-inhalt">{m.bereiche.map(eintrag)}</div>
+            </div>
+          );
+        })}
         <div className="nav-haupt nav-haupt-unten">{BEREICHE.filter((b) => b.unten).map(eintrag)}</div>
       </nav>
     </div>

@@ -3526,9 +3526,25 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .offerte-unter { font-size: var(--fs-klein); color: var(--text-muted); }
 
 /* Seitenleiste: Bereiche unter Modul-Ueberschriften (Pendenzen, Stammdaten, Preiskalkulation, ...) */
-.nav-modul { padding-top: 10px; }
-.nav-modul-titel { padding: 2px 12px 4px; font-size: var(--fs-label); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
-@media (max-width: 640px) { .nav-modul-titel { display: none; } .nav-modul { padding-top: 0; } }
+.nav-modul { padding-top: 6px; }
+.nav-modul-titel {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface-2, var(--surface)); color: var(--text); font: inherit;
+  font-size: var(--fs-abschnitt, 14px); font-weight: 700; text-align: left; cursor: pointer;
+}
+.nav-modul-titel:hover { background: var(--surface-hover); border-color: var(--text-faint); }
+.nav-modul-pfeil { width: 14px; color: var(--text-muted); font-size: 12px; }
+.nav-modul-name { flex: 1; }
+.nav-modul.hier .nav-modul-titel { border-color: var(--accent); color: var(--accent); }
+.nav-modul.hier .nav-modul-pfeil { color: var(--accent); }
+.nav-modul-inhalt { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 2px 14px; padding-left: 6px; border-left: 2px solid var(--border); }
+.nav-modul.hier .nav-modul-inhalt { border-left-color: var(--accent); }
+.nav-modul.zu .nav-modul-inhalt { display: none; }
+@media (max-width: 640px) {
+  .nav-modul-titel { display: none; }
+  .nav-modul { padding-top: 0; }
+  .nav-modul-inhalt, .nav-modul.zu .nav-modul-inhalt { display: flex; flex-direction: row; margin: 0; padding: 0; border: none; }
+}
 .offerten-abschnitt td { background: var(--surface-hover); font-weight: 600; padding-top: 8px; padding-bottom: 8px; }
 .offerten-abschnitt td span { font-weight: 400; color: var(--text-muted); margin-left: 6px; }
 .offerten-abschnitt .offerten-abschnitt-summe { float: right; }
