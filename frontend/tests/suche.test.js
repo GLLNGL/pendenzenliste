@@ -54,7 +54,7 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
   assert.equal(bereichFuerPfad('/offerten/12').id, 'offerten');
   assert.equal(bereichFuerPfad('/rapporte/4').id, 'debitoren');
   assert.equal(bereichFuerPfad('/eingang').id, 'pendenzen');
-  assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'abstimmung-bvg');
+  assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'abstimmung-sv');
   assert.equal(bereichFuerPfad('/kreditoren').id, 'kreditoren');
   assert.equal(bereichFuerPfad('/debitoren').id, 'debitoren');
   assert.equal(bereichFuerPfad('/team').id, 'team');

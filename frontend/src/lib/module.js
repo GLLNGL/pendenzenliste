@@ -48,28 +48,16 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'abstimmung-mwst', name: 'MWST', modul: 'Abstimmungen', symbol: '§', eintraege: [
-      { pfad: '/abstimmung/mwst', label: 'Abstimmung MWST', nr: '40.31', stichworte: 'mwst abstimmung umsatzsteuer jahresabschluss' },
+    id: 'abstimmung-mwst', name: 'MWST (Q1–Q4)', modul: 'Abstimmungen', symbol: '§', eintraege: [
+      { pfad: '/abstimmung/mwst', label: 'Abstimmung MWST', nr: '40.31', stichworte: 'mwst abstimmung umsatzsteuer quartal q1 q2 q3 q4 jahresabschluss' },
     ],
   },
   {
-    id: 'abstimmung-ahv', name: 'AHV', modul: 'Abstimmungen', symbol: '§', eintraege: [
-      { pfad: '/abstimmung/ahv', label: 'Abstimmung AHV', nr: '40.32', stichworte: 'ahv abstimmung sozialversicherungen' },
-    ],
-  },
-  {
-    id: 'abstimmung-bvg', name: 'BVG', modul: 'Abstimmungen', symbol: '§', eintraege: [
-      { pfad: '/abstimmung/bvg', label: 'Abstimmung BVG', nr: '40.33', stichworte: 'bvg pensionskasse abstimmung sozialversicherungen' },
-    ],
-  },
-  {
-    id: 'abstimmung-uvg', name: 'UVG', modul: 'Abstimmungen', symbol: '§', eintraege: [
-      { pfad: '/abstimmung/uvg', label: 'Abstimmung UVG', nr: '40.34', stichworte: 'uvg unfallversicherung abstimmung sozialversicherungen' },
-    ],
-  },
-  {
-    id: 'abstimmung-ktg', name: 'KTG', modul: 'Abstimmungen', symbol: '§', eintraege: [
-      { pfad: '/abstimmung/ktg', label: 'Abstimmung KTG', nr: '40.35', stichworte: 'ktg krankentaggeld abstimmung sozialversicherungen' },
+    id: 'abstimmung-sv', name: 'Sozialversicherungen', modul: 'Abstimmungen', symbol: '§', eintraege: [
+      { pfad: '/abstimmung/ahv', label: 'Abstimmung AHV', reiter: 'AHV', nr: '40.32', stichworte: 'ahv abstimmung sozialversicherungen' },
+      { pfad: '/abstimmung/bvg', label: 'Abstimmung BVG', reiter: 'BVG', nr: '40.33', stichworte: 'bvg pensionskasse abstimmung sozialversicherungen' },
+      { pfad: '/abstimmung/uvg', label: 'Abstimmung UVG', reiter: 'UVG', nr: '40.34', stichworte: 'uvg unfallversicherung abstimmung sozialversicherungen' },
+      { pfad: '/abstimmung/ktg', label: 'Abstimmung KTG', reiter: 'KTG', nr: '40.35', stichworte: 'ktg krankentaggeld abstimmung sozialversicherungen' },
     ],
   },
   {
