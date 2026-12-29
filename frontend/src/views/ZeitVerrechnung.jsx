@@ -1,5 +1,5 @@
 import { MandantLink } from '../components/Seite.jsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ZeitModal from '../components/ZeitModal.jsx';
 import { useNavigate } from 'react-router-dom';
@@ -40,10 +40,16 @@ export default function ZeitVerrechnung() {
   const [fehler, setFehler] = useState(null);
   const [zeitOffen, setZeitOffen] = useState(null);
   const [filter, setFilter] = useState('alle');
+  const [ansicht, setAnsicht] = useState(() => { try { return localStorage.getItem('verrechnen-ansicht') || 'karten'; } catch { return 'karten'; } });
+  function ansichtWaehlen(w) {
+    setAnsicht(w);
+    try { localStorage.setItem('verrechnen-ansicht', w); } catch { /* ohne Speicher weiter */ }
+  }
+  const monate = ansicht === 'monate';
   const mandanten = useMandanten();
   const navigate = useNavigate();
 
-  const zeitraum = useMemo(() => zeitraumVon({ art, jahr, nr: art === 'quartal' ? Math.min(nr, 4) : nr }, heute), [art, jahr, nr, heute]);
+  const zeitraum = useMemo(() => zeitraumVon({ art: monate ? 'jahr' : art, jahr, nr: art === 'quartal' ? Math.min(nr, 4) : nr }, heute), [art, jahr, nr, heute, monate]);
 
   const laden = useCallback(() => {
     Promise.all([
@@ -90,40 +96,32 @@ export default function ZeitVerrechnung() {
         <h1 className="seiten-titel">Verrechnen</h1>
         <span className="cockpit-kopf-hinweis">Pauschal-Zeit gegen offerierte Planzeit · Extra-Zeit verrechnen</span>
         <span className="kopfzeile-aktionen zv-zeitraum">
-          {[['monat', 'Monat'], ['quartal', 'Quartal'], ['jahr', 'Jahr']].map(([w, l]) => (
+          <span className="zv-ansicht" role="group" aria-label="Ansicht">
+            {[['karten', 'Pro Mandant'], ['monate', 'Monatsansicht']].map(([w, l]) => (
+              <button key={w} type="button" className={`btn-klein ${ansicht === w ? 'gewaehlt' : ''}`} onClick={() => ansichtWaehlen(w)}>{l}</button>
+            ))}
+          </span>
+          {!monate && [['monat', 'Monat'], ['quartal', 'Quartal'], ['jahr', 'Jahr']].map(([w, l]) => (
             <button key={w} type="button" className={`btn-klein ${art === w ? 'gewaehlt' : ''}`} onClick={() => { setArt(w); setNr(w === 'quartal' ? Math.ceil(monatHeute / 3) : monatHeute); }}>{l}</button>
           ))}
-          {art === 'monat' && <select value={nr} onChange={(e) => setNr(Number(e.target.value))}>{MONATE.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>}
-          {art === 'quartal' && <select value={nr} onChange={(e) => setNr(Number(e.target.value))}>{[1, 2, 3, 4].map((q) => <option key={q} value={q}>{q}. Quartal</option>)}</select>}
+          {!monate && art === 'monat' && <select value={nr} onChange={(e) => setNr(Number(e.target.value))}>{MONATE.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>}
+          {!monate && art === 'quartal' && <select value={nr} onChange={(e) => setNr(Number(e.target.value))}>{[1, 2, 3, 4].map((q) => <option key={q} value={q}>{q}. Quartal</option>)}</select>}
           <select value={jahr} onChange={(e) => setJahr(Number(e.target.value))}>{jahre.map((j) => <option key={j} value={j}>{j}</option>)}</select>
         </span>
       </div>
       {fehler && <div className="hinweis-fehler">{fehler}</div>}
 
-      <div className="liq-kacheln">
-        <div className="liq-kachel">
-          <div className="liq-kachel-titel">Pauschal-Zeit</div>
-          <div className="liq-kachel-zahl">{h(t.istMinuten)} <span className="zv-von">von {h(t.planMinuten)}</span></div>
-          <Balken anteil={t.anteil} ampel={t.anteil == null ? null : t.anteil <= 0.9 ? 'gruen' : t.anteil <= 1.1 ? 'gelb' : 'rot'} />
-          <div className="liq-kachel-text">Planzeit laut Pauschalen{zeitraum.laufend ? ` bis ${formatiereDatum(zeitraum.bisPlan)}` : ''}</div>
-        </div>
-        <div className="liq-kachel">
-          <div className="liq-kachel-titel">Effektiver Stundensatz</div>
-          <div className="liq-kachel-zahl">{t.satz == null ? '–' : `CHF ${fr(t.satz)}`}</div>
-          <div className="liq-kachel-text">Pauschalertrag CHF {fr(t.ertrag)} ÷ Pauschal-Stunden</div>
-        </div>
-        <div className="liq-kachel">
-          <div className="liq-kachel-titel">Extra-Zeit noch nicht verrechnet</div>
-          <div className="liq-kachel-zahl liq-plus">CHF {fr(t.offenBetrag)}</div>
-          <div className="liq-kachel-text">{h(t.offenMinuten)} über alle Zeiträume</div>
-        </div>
-        <div className="liq-kachel">
-          <div className="liq-kachel-titel">Interne Zeit</div>
-          <div className="liq-kachel-zahl">{h(intern)}</div>
-          <div className="liq-kachel-text">ohne Mandant, im Zeitraum</div>
-        </div>
+      <div className="zv-leiste">
+        <span><strong>Pauschal-Zeit</strong> {h(t.istMinuten)} von {h(t.planMinuten)} {t.anteil != null && <Balken anteil={t.anteil} ampel={t.anteil <= 0.9 ? 'gruen' : t.anteil <= 1.1 ? 'gelb' : 'rot'} />}</span>
+        <span><strong>Eff. Satz</strong> {t.satz == null ? '–' : `CHF ${fr(t.satz)}`}</span>
+        <span className={t.offenBetrag > 0 ? 'zv-leiste-offen' : ''}><strong>Extras offen</strong> CHF {fr(t.offenBetrag)} <span className="text-gedaempft">({h(t.offenMinuten)})</span></span>
+        <span><strong>Intern</strong> {h(intern)}</span>
       </div>
 
+      {monate ? (
+        <Monatsansicht daten={daten} mandanten={mandanten} jahr={jahr} heute={heute} />
+      ) : (
+        <>
       <p className="zv-erklaerung">
         Pro Mandant getrennt: <strong>Pauschale</strong> (im Preis inbegriffen, Zeit gegen die offerierte Planzeit) und
         {' '}<strong>Extras</strong> (nach Aufwand, werden zusätzlich verrechnet).
@@ -135,7 +133,7 @@ export default function ZeitVerrechnung() {
       </div>
 
       <div className="zv-karten">
-        {zeilen.filter((m) => (filter === 'extra' ? m.offenMinuten > 0 : filter === 'ueber' ? (m.anteil != null && m.anteil > 1.1) : true)).map((m) => (
+        {[...zeilen].sort((x, y) => (y.offenBetrag > 0) - (x.offenBetrag > 0) || (y.offenBetrag ?? 0) - (x.offenBetrag ?? 0)).filter((m) => (filter === 'extra' ? m.offenMinuten > 0 : filter === 'ueber' ? (m.anteil != null && m.anteil > 1.1) : true)).map((m) => (
           <MandantKarte key={m.mandantId} m={m} offen={offen.has(m.mandantId)} onUmschalten={() => umschalten(m.mandantId)}
             eintraege={offen.has(m.mandantId) ? eintraegeVon(m.mandantId) : []} zeitraum={zeitraum} onEintrag={(e) => setZeitOffen(e)}
             offen2={offenProMandant.get(m.mandantId)}
@@ -144,6 +142,8 @@ export default function ZeitVerrechnung() {
         {daten && zeilen.length === 0 && <div className="leer-hinweis">Keine Pauschalen und keine Zeit im Zeitraum.</div>}
         {!daten && !fehler && <div className="leer-hinweis">Lädt…</div>}
       </div>
+        </>
+      )}
       {zeitOffen && createPortal(
         <ZeitModal eintrag={zeitOffen} onSchliessen={() => setZeitOffen(null)} onGespeichert={() => { setZeitOffen(null); laden(); }} />,
         document.body,
@@ -257,4 +257,77 @@ function MandantKarte({ m, offen, onUmschalten, onVerrechnen, eintraege, zeitrau
       )}
     </section>
   );
+}
+
+// Monatsansicht: ein Raster Mandant x Monat fuer das gewaehlte Jahr. Pro Mandant zwei Zeilen,
+// getrennt: Pauschale (Auslastung gegen Planzeit) und Extras (Betrag, offen = noch nicht verrechnet).
+function Monatsansicht({ daten, mandanten, jahr, heute }) {
+  const monatsDaten = useMemo(() => {
+    if (!daten) return null;
+    const proMandant = new Map();
+    for (let mo = 1; mo <= 12; mo += 1) {
+      const zr = zeitraumVon({ art: 'monat', jahr, nr: mo }, heute);
+      const imMonat = daten.eintraege.filter((e) => e.datum >= zr.von && e.datum <= zr.bis);
+      const ergebnis = auswerten({ ...daten, eintraege: imMonat, offeneExtra: [], zeitraum: zr, mandanten });
+      for (const m of ergebnis) {
+        const offenBetrag = imMonat.filter((e) => e.mandant_id === m.mandantId && e.art === 'extra' && !e.rapport_id && e.minuten != null)
+          .reduce((sum, e) => sum + betragExtra(e), 0);
+        if (!proMandant.has(m.mandantId)) proMandant.set(m.mandantId, { name: m.name, monate: Array(12).fill(null) });
+        proMandant.get(m.mandantId).monate[mo - 1] = { ist: m.istMinuten, plan: m.planMinuten, anteil: m.anteil, ampel: m.ampel, extraMin: m.extraMinuten, extraBetrag: m.extraBetrag, offenBetrag };
+      }
+    }
+    return [...proMandant.entries()].map(([id, v]) => ({ id, ...v })).sort((a, b) => a.name.localeCompare(b.name, 'de-CH'));
+  }, [daten, mandanten, jahr, heute]);
+
+  if (!monatsDaten) return <div className="leer-hinweis">Lädt…</div>;
+  if (!monatsDaten.length) return <div className="leer-hinweis">Keine Pauschalen und keine Zeit im Jahr {jahr}.</div>;
+  const kurz = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const summe = (liste, f) => liste.reduce((sum, z) => sum + (z ? f(z) : 0), 0);
+  return (
+    <div className="karte zv-monate-karte">
+      <p className="zv-erklaerung">
+        Jahr {jahr}, pro Mandant zwei Zeilen: <strong>Pauschale</strong> (Zeit gegen Planzeit, Farbe = Auslastung) und <strong>Extras</strong> (CHF nach Aufwand, <span className="liq-plus">gelb</span> = noch nicht verrechnet).
+      </p>
+      <div className="zv-monate-scroll">
+        <table className="tabelle zv-monate">
+          <thead>
+            <tr><th>Mandant</th><th /> {kurz.map((k, i) => <th key={k} className={`zahl ${monatHeuteMarke(jahr, i + 1, heute) ? 'zv-heute' : ''}`}>{k}</th>)}<th className="zahl">Total</th></tr>
+          </thead>
+          <tbody>
+            {monatsDaten.map((m) => (
+              <Fragment key={m.id}>
+                <tr className="zv-monate-pauschal">
+                  <td rowSpan={2} className="zv-monate-name"><strong>{m.name}</strong></td>
+                  <td className="zv-monate-art">Pauschale</td>
+                  {m.monate.map((z, i) => (
+                    <td key={i} className="zahl">
+                      {z && (z.plan > 0 || z.ist > 0) ? (
+                        <span className={`zv-zelle zv-${z.ampel ?? 'keine'}`} title={`${h(z.ist)} von ${h(z.plan)} geplant${z.anteil != null ? ` (${prozent(z.anteil)})` : ''}`}>{z.anteil != null ? prozent(z.anteil) : h(z.ist)}</span>
+                      ) : <span className="text-gedaempft">–</span>}
+                    </td>
+                  ))}
+                  <td className="zahl">{h(summe(m.monate, (z) => z.ist))} <span className="text-gedaempft">/ {h(summe(m.monate, (z) => z.plan))}</span></td>
+                </tr>
+                <tr className="zv-monate-extra">
+                  <td className="zv-monate-art">Extras</td>
+                  {m.monate.map((z, i) => (
+                    <td key={i} className="zahl">
+                      {z && z.extraMin > 0 ? (
+                        <span className={`zv-zelle ${z.offenBetrag > 0 ? 'zv-offen' : 'zv-ok'}`} title={`${h(z.extraMin)}${z.offenBetrag > 0 ? ` · davon offen CHF ${fr(z.offenBetrag)}` : ' · verrechnet'}`}>{fr(z.extraBetrag)}</span>
+                      ) : <span className="text-gedaempft">–</span>}
+                    </td>
+                  ))}
+                  <td className="zahl"><strong>{fr(summe(m.monate, (z) => z.extraBetrag))}</strong>{summe(m.monate, (z) => z.offenBetrag) > 0 && <div className="liq-plus">offen {fr(summe(m.monate, (z) => z.offenBetrag))}</div>}</td>
+                </tr>
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function monatHeuteMarke(jahr, monat, heute) {
+  return heute.startsWith(`${jahr}-${String(monat).padStart(2, '0')}`);
 }

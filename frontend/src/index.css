@@ -3612,3 +3612,23 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .zv-details { border-top: 1px solid var(--border); padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 12px; }
 .zv-detail-titel { font-weight: 600; font-size: var(--fs-klein, 13px); margin: 8px 0 4px; }
 @media (max-width: 800px) { .zv-bloecke { grid-template-columns: 1fr; } .zv-block + .zv-block { border-left: none; border-top: 1px solid var(--border); } }
+
+/* Verrechnen: kompakte Kennzahlenleiste, Monatsansicht */
+.zv-leiste { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; padding: 8px 14px; margin-bottom: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.zv-leiste strong { margin-right: 4px; }
+.zv-leiste-offen { color: var(--text); background: #fff8ea; padding: 2px 8px; border-radius: 6px; }
+.zv-ansicht { display: inline-flex; gap: 4px; margin-right: 10px; }
+.zv-monate-karte { padding: 10px 12px; }
+.zv-monate-scroll { overflow-x: auto; }
+.zv-monate th, .zv-monate td { padding: 4px 6px; white-space: nowrap; }
+.zv-monate .zv-heute { color: var(--accent); border-bottom: 2px solid var(--accent); }
+.zv-monate-name { vertical-align: middle; border-top: 1px solid var(--border); }
+.zv-monate-pauschal td { border-top: 1px solid var(--border); }
+.zv-monate-art { color: var(--text-muted); font-size: var(--fs-klein, 13px); }
+.zv-zelle { display: inline-block; min-width: 52px; padding: 1px 6px; border-radius: 6px; text-align: right; font-size: var(--fs-klein, 13px); }
+.zv-zelle.zv-gruen { background: #d4efdf; }
+.zv-zelle.zv-gelb { background: #fbeabc; }
+.zv-zelle.zv-rot { background: #f6c9c9; }
+.zv-zelle.zv-keine { background: var(--surface-3, #eceef2); }
+.zv-zelle.zv-offen { background: #fde9b0; font-weight: 700; }
+.zv-zelle.zv-ok { background: #eef2f6; color: var(--text-muted); }
