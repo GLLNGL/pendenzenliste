@@ -54,9 +54,14 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
   assert.equal(bereichFuerPfad('/offerten/12').id, 'offerten');
   assert.equal(bereichFuerPfad('/rapporte/4').id, 'verrechnung');
   assert.equal(bereichFuerPfad('/eingang').id, 'pendenzen');
-  assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'buchhaltung');
+  assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'abstimmung');
+  assert.equal(bereichFuerPfad('/kreditoren').id, 'kreditoren');
+  assert.equal(bereichFuerPfad('/debitoren').id, 'debitoren');
+  assert.equal(bereichFuerPfad('/team').id, 'team');
+  assert.equal(bereichFuerPfad('/mandanten').id, 'mandanten');
+  assert.equal(bereichFuerPfad('/erfassung/dashboard').id, 'verrechnung');
   assert.equal(bereichFuerPfad('/').id, 'heute');
-  assert.equal(bereichFuerPfad('/erfassung/tag').id, 'zeit');
+  assert.equal(bereichFuerPfad('/erfassung/tag').id, 'verrechnung');
   assert.equal(bereichFuerPfad('/erfassung/regeln').id, 'einstellungen');
   assert.equal(bereichFuerPfad('/regeln').id, 'pendenzen');
   assert.equal(bereichFuerPfad('/uebersicht').id, 'pendenzen');
@@ -67,14 +72,14 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
 });
 
 test('Navigation: Bereich oeffnet den zuletzt benutzten Reiter', () => {
-  const zeit = BEREICHE.find((b) => b.id === 'zeit');
+  const zeit = BEREICHE.find((b) => b.id === 'verrechnung');
   const heute = BEREICHE.find((b) => b.id === 'heute');
-  const buch = BEREICHE.find((b) => b.id === 'buchhaltung');
-  assert.equal(bereichZiel(zeit, {}), '/erfassung/tag');
-  assert.equal(bereichZiel(zeit, { zeit: '/zeit' }), '/zeit');
-  assert.equal(bereichZiel(zeit, { zeit: '/weg' }), '/erfassung/tag');
+  const buch = BEREICHE.find((b) => b.id === 'abstimmung');
+  assert.equal(bereichZiel(zeit, {}), '/zeit-verrechnung');
+  assert.equal(bereichZiel(zeit, { verrechnung: '/zeit' }), '/zeit');
+  assert.equal(bereichZiel(zeit, { verrechnung: '/weg' }), '/zeit-verrechnung');
   assert.equal(bereichZiel(heute, { heute: '/uebersicht' }), '/');
-  assert.equal(bereichZiel(buch, { buchhaltung: '/abstimmung' }), '/abstimmung/mwst');
+  assert.equal(bereichZiel(buch, { abstimmung: '/abstimmung' }), '/abstimmung/mwst');
 });
 
 test('Suche: Rapporte/Rechnungen und zuletzt Geoeffnetes', () => {

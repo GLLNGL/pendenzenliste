@@ -60,13 +60,18 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
     });
   }
 
-  // Bereiche unter ihren Modul-Ueberschriften (Reihenfolge wie in BEREICHE).
-  const module = [];
-  for (const b of BEREICHE.filter((x) => !x.unten)) {
-    let m = module.find((x) => x.name === b.modul);
-    if (!m) { m = { name: b.modul, bereiche: [] }; module.push(m); }
-    m.bereiche.push(b);
-  }
+  // Bereiche unter ihren Modul-Ueberschriften (Reihenfolge wie in BEREICHE); `unten` = unterer Block.
+  const gruppieren = (liste) => {
+    const gruppen = [];
+    for (const b of liste) {
+      let m = gruppen.find((x) => x.name === b.modul);
+      if (!m) { m = { name: b.modul, bereiche: [] }; gruppen.push(m); }
+      m.bereiche.push(b);
+    }
+    return gruppen;
+  };
+  const module = gruppieren(BEREICHE.filter((x) => !x.unten));
+  const moduleUnten = gruppieren(BEREICHE.filter((x) => x.unten));
 
   function eintrag(b) {
     const aktiv = aktuell?.id === b.id;
@@ -80,6 +85,22 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
     );
   }
 
+  const modulBlock = (m) => {
+    const aufgeklappt = offen.includes(m.name);
+    const hier = aktuell?.modul === m.name;
+    const anzahl = m.bereiche.reduce((sum, b) => sum + b.eintraege.reduce((t, e) => t + (zaehler[e.pfad] ?? 0), 0), 0);
+    return (
+      <div className={`nav-haupt nav-modul ${aufgeklappt ? 'offen' : 'zu'} ${hier ? 'hier' : ''}`} key={m.name} role="group" aria-label={m.name}>
+        <button type="button" className="nav-modul-titel" aria-expanded={aufgeklappt} onClick={() => umschalten(m.name)}>
+          <span className="nav-modul-pfeil" aria-hidden="true">{aufgeklappt ? '▾' : '▸'}</span>
+          <span className="nav-modul-name">{m.name}</span>
+          {!aufgeklappt && anzahl > 0 && <span className="zaehler-pille">{anzahl}</span>}
+        </button>
+        <div className="nav-modul-inhalt">{m.bereiche.map(eintrag)}</div>
+      </div>
+    );
+  };
+
   return (
     <div className="modul-navigation">
       <Link to="/" className="app-name">Auftragsmanagement</Link>
@@ -89,22 +110,8 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
         <span className="nav-suche-taste">Strg K</span>
       </button>
       <nav className="nav-liste" aria-label="Hauptnavigation">
-        {module.map((m) => {
-          const aufgeklappt = offen.includes(m.name);
-          const hier = aktuell?.modul === m.name;
-          const anzahl = m.bereiche.reduce((sum, b) => sum + b.eintraege.reduce((t, e) => t + (zaehler[e.pfad] ?? 0), 0), 0);
-          return (
-            <div className={`nav-haupt nav-modul ${aufgeklappt ? 'offen' : 'zu'} ${hier ? 'hier' : ''}`} key={m.name} role="group" aria-label={m.name}>
-              <button type="button" className="nav-modul-titel" aria-expanded={aufgeklappt} onClick={() => umschalten(m.name)}>
-                <span className="nav-modul-pfeil" aria-hidden="true">{aufgeklappt ? '▾' : '▸'}</span>
-                <span className="nav-modul-name">{m.name}</span>
-                {!aufgeklappt && anzahl > 0 && <span className="zaehler-pille">{anzahl}</span>}
-              </button>
-              <div className="nav-modul-inhalt">{m.bereiche.map(eintrag)}</div>
-            </div>
-          );
-        })}
-        <div className="nav-haupt nav-haupt-unten">{BEREICHE.filter((b) => b.unten).map(eintrag)}</div>
+        {module.map(modulBlock)}
+        <div className="nav-haupt-unten">{moduleUnten.map(modulBlock)}</div>
       </nav>
     </div>
   );

@@ -24,51 +24,51 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'mandanten', name: 'Mandanten', modul: 'Stammdaten', symbol: '◉', eintraege: [
-      { pfad: '/mandanten', label: 'Mandanten', nr: '20.11', stichworte: 'kunden kundenstamm' },
-      { pfad: '/onboarding-unterlagen', label: 'Onboarding-Unterlagen', nr: '20.12' },
-    ],
-  },
-  {
-    id: 'team', name: 'Team', modul: 'Stammdaten', symbol: '☺', eintraege: [
-      { pfad: '/team', label: 'Team', nr: '90.11', stichworte: 'mitarbeitende benutzer' },
-    ],
-  },
-  {
     id: 'offerten', name: 'Offerten', modul: 'Preiskalkulation', symbol: '✎', eintraege: [
       { pfad: '/offerten', label: 'Offerten', nr: '30.11', stichworte: 'angebote preiskalkulation' },
       { pfad: '/preise', label: 'Preise & Katalog', nr: '30.21', stichworte: 'leistungen ansaetze katalog' },
     ],
   },
   {
-    id: 'zeit', name: 'Zeit', modul: 'Zeit & Verrechnung', symbol: '⏱', eintraege: [
-      { pfad: '/erfassung/tag', label: 'Zeit bestätigen', reiter: 'Bestätigen', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
-      { pfad: '/zeit', label: 'Zeitjournal', reiter: 'Journal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
-    ],
-  },
-  {
-    id: 'verrechnung', name: 'Verrechnung', modul: 'Zeit & Verrechnung', symbol: '¤', eintraege: [
+    id: 'verrechnung', name: 'Verrechnung', modul: 'Verrechnung & Buchhaltung', symbol: '¤', eintraege: [
       { pfad: '/zeit-verrechnung', label: 'Verrechnen', nr: '20.21', stichworte: 'zeit verrechnung offen' },
-      { pfad: '/rapporte', label: 'Rapporte & Rechnungen', nr: '20.22', stichworte: 'detailrapport rechnung' },
-    ],
-  },
-  {
-    id: 'auswertungen', name: 'Auswertungen', modul: 'Zeit & Verrechnung', symbol: '▤', eintraege: [
-      { pfad: '/erfassung/dashboard', label: 'Übersicht', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen auswertungen' },
+      { pfad: '/rapporte', label: 'Rapporte & Rechnungen', reiter: 'Rapporte', nr: '20.22', stichworte: 'detailrapport rechnung' },
+      { pfad: '/erfassung/tag', label: 'Zeit bestätigen', reiter: 'Zeit bestätigen', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
+      { pfad: '/zeit', label: 'Zeitjournal', reiter: 'Zeitjournal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
+      { pfad: '/erfassung/dashboard', label: 'Auswertung Übersicht', reiter: 'Auswertung', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen auswertungen' },
       { pfad: '/erfassung/controlling', label: 'Mandate & Marge', nr: '50.32', stichworte: 'mandatscontrolling rentabilitaet wirtschaftlichkeit' },
       { pfad: '/liquiditaet', label: 'Liquidität', nr: '40.21', stichworte: 'liquiditaetsplan' },
       { pfad: '/erfassung/export', label: 'Export Excel/CSV', reiter: 'Export', nr: '50.33', stichworte: 'export power query' },
     ],
   },
   {
-    id: 'buchhaltung', name: 'Buchhaltung', modul: 'Buchhaltung', symbol: '§', eintraege: [
+    id: 'kreditoren', name: 'Kreditoren', modul: 'Verrechnung & Buchhaltung', symbol: '§', eintraege: [
       { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
+    ],
+  },
+  {
+    id: 'debitoren', name: 'Debitoren', modul: 'Verrechnung & Buchhaltung', symbol: '§', eintraege: [
       { pfad: '/debitoren', label: 'Debitoren', nr: '40.12', stichworte: 'belege' },
+    ],
+  },
+  {
+    id: 'abstimmung', name: 'Abstimmungen', modul: 'Verrechnung & Buchhaltung', symbol: '§', eintraege: [
       { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
     ],
   },
   {
-    id: 'einstellungen', name: 'Einstellungen', symbol: '⚙', unten: true, eintraege: [
+    id: 'mandanten', name: 'Mandanten', modul: 'Stammdaten & Einstellungen', unten: true, symbol: '◉', eintraege: [
+      { pfad: '/mandanten', label: 'Mandanten', nr: '20.11', stichworte: 'kunden kundenstamm' },
+      { pfad: '/onboarding-unterlagen', label: 'Onboarding-Unterlagen', nr: '20.12' },
+    ],
+  },
+  {
+    id: 'team', name: 'Team', modul: 'Stammdaten & Einstellungen', unten: true, symbol: '☺', eintraege: [
+      { pfad: '/team', label: 'Team', nr: '90.11', stichworte: 'mitarbeitende benutzer' },
+    ],
+  },
+  {
+    id: 'einstellungen', name: 'Einstellungen', modul: 'Stammdaten & Einstellungen', symbol: '⚙', unten: true, eintraege: [
       { pfad: '/einstellungen', label: 'Allgemein', nr: '90.12', stichworte: 'einstellungen firma' },
       { pfad: '/erfassung/einstellungen', label: 'Zeiterfassung & Diagnose', reiter: 'Zeiterfassung', nr: '50.41', stichworte: 'agent autostart inaktivitaet' },
       { pfad: '/erfassung/regeln', label: 'Zuordnungsregeln', nr: '50.21', stichworte: 'erkennung regeln' },
