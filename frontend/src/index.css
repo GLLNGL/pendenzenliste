@@ -3524,3 +3524,8 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .offerten-tabelle td { vertical-align: top; }
 .offerte-mandant { font-weight: 600; }
 .offerte-unter { font-size: var(--fs-klein); color: var(--text-muted); }
+
+/* Seitenleiste: Bereiche unter Modul-Ueberschriften (Pendenzen, Stammdaten, Preiskalkulation, ...) */
+.nav-modul { padding-top: 10px; }
+.nav-modul-titel { padding: 2px 12px 4px; font-size: var(--fs-label); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+@media (max-width: 640px) { .nav-modul-titel { display: none; } .nav-modul { padding-top: 0; } }

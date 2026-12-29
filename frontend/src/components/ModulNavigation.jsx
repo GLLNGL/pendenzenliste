@@ -32,6 +32,14 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
   const letzte = useLetzteReiter(pathname);
   const aktuell = bereichFuerPfad(pathname);
 
+  // Bereiche unter ihren Modul-Ueberschriften (Reihenfolge wie in BEREICHE).
+  const module = [];
+  for (const b of BEREICHE.filter((x) => !x.unten)) {
+    let m = module.find((x) => x.name === b.modul);
+    if (!m) { m = { name: b.modul, bereiche: [] }; module.push(m); }
+    m.bereiche.push(b);
+  }
+
   function eintrag(b) {
     const aktiv = aktuell?.id === b.id;
     const anzahl = b.eintraege.reduce((s, e) => s + (zaehler[e.pfad] ?? 0), 0);
@@ -53,7 +61,12 @@ export default function ModulNavigation({ zaehler = {}, onSuche }) {
         <span className="nav-suche-taste">Strg K</span>
       </button>
       <nav className="nav-liste" aria-label="Hauptnavigation">
-        <div className="nav-haupt">{BEREICHE.filter((b) => !b.unten).map(eintrag)}</div>
+        {module.map((m) => (
+          <div className="nav-haupt nav-modul" key={m.name} role="group" aria-label={m.name}>
+            <div className="nav-modul-titel">{m.name}</div>
+            {m.bereiche.map(eintrag)}
+          </div>
+        ))}
         <div className="nav-haupt nav-haupt-unten">{BEREICHE.filter((b) => b.unten).map(eintrag)}</div>
       </nav>
     </div>

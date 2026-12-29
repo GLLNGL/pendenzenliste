@@ -1,4 +1,5 @@
-// Navigation nach Aufgaben: wenige feste Bereiche in der Seitenleiste (ohne Gruppen),
+// Navigation nach Aufgaben (Bereiche sind unter Modul-Ueberschriften gruppiert: Pendenzen, Stammdaten,
+// Preiskalkulation, Zeit & Verrechnung, Buchhaltung & Controlling): wenige feste Bereiche in der Seitenleiste (ohne Gruppen),
 // zusammengehoerige Seiten erscheinen als Reiter oben auf der Seite. Die frueheren
 // Programmnummern (Modul.Programm, z.B. "50.32") bleiben als Suchbegriff erhalten.
 // Die Pfade sind unveraendert -- Lesezeichen funktionieren weiter.
@@ -8,13 +9,13 @@
 
 const BEREICHE = [
   {
-    id: 'heute', name: 'Heute', symbol: '☀', merken: false, eintraege: [
+    id: 'heute', name: 'Heute', modul: 'Pendenzen', symbol: '☀', merken: false, eintraege: [
       { pfad: '/', label: 'Heute', nr: '10.11', stichworte: 'cockpit start tagesplan' },
       { pfad: '/wochenrueckblick', label: 'Wochenrückblick', nr: '10.23' },
     ],
   },
   {
-    id: 'pendenzen', name: 'Pendenzen', symbol: '☑', merken: false, eintraege: [
+    id: 'pendenzen', name: 'Pendenzen', modul: 'Pendenzen', symbol: '☑', merken: false, eintraege: [
       { pfad: '/uebersicht', label: 'Pendenzen-Übersicht & Kalender', reiter: 'Übersicht', nr: '10.24', stichworte: 'cockpit kalender planung fristen faellig nachfassen in arbeit' },
       { pfad: '/pendenzen', label: 'Alle Pendenzen', reiter: 'Alle (Liste)', nr: '10.13', stichworte: 'alle pendenzen aufgaben filter suche' },
       { pfad: '/eingang', label: 'Eingang', nr: '10.12', stichworte: 'notizen mails auftraege inbox' },
@@ -23,42 +24,42 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'mandanten', name: 'Mandanten', symbol: '◉', eintraege: [
+    id: 'mandanten', name: 'Mandanten', modul: 'Stammdaten', symbol: '◉', eintraege: [
       { pfad: '/mandanten', label: 'Mandanten', nr: '20.11', stichworte: 'kunden kundenstamm' },
       { pfad: '/onboarding-unterlagen', label: 'Onboarding-Unterlagen', nr: '20.12' },
     ],
   },
   {
-    id: 'offerten', name: 'Offerten', symbol: '✎', eintraege: [
+    id: 'offerten', name: 'Offerten', modul: 'Preiskalkulation', symbol: '✎', eintraege: [
       { pfad: '/offerten', label: 'Offerten', nr: '30.11', stichworte: 'angebote preiskalkulation' },
       { pfad: '/preise', label: 'Preise & Katalog', nr: '30.21', stichworte: 'leistungen ansaetze katalog' },
     ],
   },
   {
-    id: 'zeit', name: 'Zeit', symbol: '⏱', eintraege: [
+    id: 'zeit', name: 'Zeit', modul: 'Zeit & Verrechnung', symbol: '⏱', eintraege: [
       { pfad: '/erfassung/tag', label: 'Zeit bestätigen', reiter: 'Bestätigen', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
       { pfad: '/zeit', label: 'Zeitjournal', reiter: 'Journal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
     ],
   },
   {
-    id: 'verrechnung', name: 'Verrechnung', symbol: '¤', eintraege: [
+    id: 'verrechnung', name: 'Verrechnung', modul: 'Zeit & Verrechnung', symbol: '¤', eintraege: [
       { pfad: '/zeit-verrechnung', label: 'Verrechnen', nr: '20.21', stichworte: 'zeit verrechnung offen' },
       { pfad: '/rapporte', label: 'Rapporte & Rechnungen', nr: '20.22', stichworte: 'detailrapport rechnung' },
     ],
   },
   {
-    id: 'auswertungen', name: 'Auswertungen', symbol: '▤', eintraege: [
+    id: 'buchhaltung', name: 'Buchhaltung', modul: 'Buchhaltung & Controlling', symbol: '§', eintraege: [
+      { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
+      { pfad: '/debitoren', label: 'Debitoren', nr: '40.12', stichworte: 'belege' },
+      { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
+    ],
+  },
+  {
+    id: 'auswertungen', name: 'Auswertungen', modul: 'Buchhaltung & Controlling', symbol: '▤', eintraege: [
       { pfad: '/erfassung/dashboard', label: 'Übersicht', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen auswertungen' },
       { pfad: '/erfassung/controlling', label: 'Mandate & Marge', nr: '50.32', stichworte: 'mandatscontrolling rentabilitaet wirtschaftlichkeit' },
       { pfad: '/liquiditaet', label: 'Liquidität', nr: '40.21', stichworte: 'liquiditaetsplan' },
       { pfad: '/erfassung/export', label: 'Export Excel/CSV', reiter: 'Export', nr: '50.33', stichworte: 'export power query' },
-    ],
-  },
-  {
-    id: 'buchhaltung', name: 'Buchhaltung', symbol: '§', eintraege: [
-      { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
-      { pfad: '/debitoren', label: 'Debitoren', nr: '40.12', stichworte: 'belege' },
-      { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
     ],
   },
   {
