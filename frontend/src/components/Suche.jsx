@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import api from '../api.js';
 import { SEITEN } from '../lib/module.js';
 import { suchen } from '../lib/suche.js';
+import { zuletztLesen, zuletztMerken } from '../lib/zuletzt.js';
 
-const ART_TEXT = { seite: 'Seite', mandant: 'Mandant', pendenz: 'Pendenz', offerte: 'Offerte' };
+const ART_TEXT = { seite: 'Seite', mandant: 'Mandant', pendenz: 'Pendenz', offerte: 'Offerte', rapport: 'Rapport' };
 
 // Globale Suche (Strg+K): ein Feld fuer alles -- Seite, Mandant, Pendenz, Offerte.
 // Pendenzen und Offerten werden beim ersten Oeffnen geladen.
@@ -12,7 +13,7 @@ export default function Suche({ mandanten, onSchliessen, onPendenz }) {
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [markiert, setMarkiert] = useState(0);
-  const [weitere, setWeitere] = useState({ pendenzen: [], offerten: [] });
+  const [weitere, setWeitere] = useState({ pendenzen: [], offerten: [], rapporte: [] });
   const eingabe = useRef(null);
   const liste = useRef(null);
 
@@ -22,17 +23,20 @@ export default function Suche({ mandanten, onSchliessen, onPendenz }) {
     Promise.all([
       api.pendenzen.offene().catch(() => []),
       api.offerten.liste().catch(() => []),
-    ]).then(([pendenzen, offerten]) => {
+      api.rapporte.liste().catch(() => []),
+    ]).then(([pendenzen, offerten, rapporte]) => {
       if (!aktiv) return;
       setWeitere({
         pendenzen,
         offerten: offerten.map((o) => ({ ...o, mandant_name: o.mandanten?.name ?? null })),
+        rapporte: rapporte.map((r) => ({ ...r, mandant_name: r.mandanten?.name ?? null })),
       });
     });
     return () => { aktiv = false; };
   }, []);
 
-  const treffer = useMemo(() => suchen(text, { seiten: SEITEN, mandanten, ...weitere }), [text, mandanten, weitere]);
+  const zuletzt = useMemo(() => zuletztLesen(), []);
+  const treffer = useMemo(() => suchen(text, { seiten: SEITEN, mandanten, zuletzt, ...weitere }), [text, mandanten, zuletzt, weitere]);
 
   useEffect(() => {
     liste.current?.querySelector('.suche-treffer.markiert')?.scrollIntoView({ block: 'nearest' });
@@ -41,8 +45,9 @@ export default function Suche({ mandanten, onSchliessen, onPendenz }) {
   function oeffnen(t) {
     if (!t) return;
     onSchliessen();
+    if (t.art !== 'seite') zuletztMerken({ art: t.art, key: t.key.replace(/^z/, ''), titel: t.titel, zusatz: t.zusatz, pfad: t.pfad });
     if (t.art === 'pendenz') {
-      const p = weitere.pendenzen.find((x) => `p${x.id}` === t.key);
+      const p = weitere.pendenzen.find((x) => `p${x.id}` === t.key.replace(/^z/, ''));
       if (p && onPendenz) { onPendenz(p); return; }
     }
     navigate(t.pfad);
@@ -78,6 +83,7 @@ export default function Suche({ mandanten, onSchliessen, onPendenz }) {
               onMouseEnter={() => setMarkiert(i)}
               onClick={() => oeffnen(t)}
             >
+              {t.zuletzt && <span className="suche-zuletzt" title="Zuletzt geöffnet">↺</span>}
               <span className={`suche-art suche-art-${t.art}`}>{ART_TEXT[t.art]}</span>
               <span className="suche-titel">{t.titel}</span>
               {t.zusatz && <span className="suche-zusatz">{t.zusatz}</span>}

@@ -14,14 +14,10 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'eingang', name: 'Eingang', symbol: '✉', eintraege: [
-      { pfad: '/eingang', label: 'Eingang', nr: '10.12', stichworte: 'notizen mails auftraege' },
-    ],
-  },
-  {
     id: 'pendenzen', name: 'Pendenzen', symbol: '☑', merken: false, eintraege: [
       { pfad: '/uebersicht', label: 'Pendenzen-Übersicht & Kalender', reiter: 'Übersicht', nr: '10.24', stichworte: 'cockpit kalender planung fristen faellig nachfassen in arbeit' },
       { pfad: '/pendenzen', label: 'Alle Pendenzen', reiter: 'Alle (Liste)', nr: '10.13', stichworte: 'alle pendenzen aufgaben filter suche' },
+      { pfad: '/eingang', label: 'Eingang', nr: '10.12', stichworte: 'notizen mails auftraege inbox' },
       { pfad: '/regeln', label: 'Wiederkehrende Arbeiten', reiter: 'Wiederkehrend', nr: '10.22', stichworte: 'regeln wiederkehrend' },
       { pfad: '/archiv', label: 'Archiv', nr: '10.31', stichworte: 'erledigt' },
     ],
@@ -29,15 +25,23 @@ const BEREICHE = [
   {
     id: 'mandanten', name: 'Mandanten', symbol: '◉', eintraege: [
       { pfad: '/mandanten', label: 'Mandanten', nr: '20.11', stichworte: 'kunden kundenstamm' },
+      { pfad: '/onboarding-unterlagen', label: 'Onboarding-Unterlagen', nr: '20.12' },
+    ],
+  },
+  {
+    id: 'offerten', name: 'Offerten', symbol: '✎', eintraege: [
       { pfad: '/offerten', label: 'Offerten', nr: '30.11', stichworte: 'angebote preiskalkulation' },
       { pfad: '/preise', label: 'Preise & Katalog', nr: '30.21', stichworte: 'leistungen ansaetze katalog' },
-      { pfad: '/onboarding-unterlagen', label: 'Onboarding-Unterlagen', nr: '20.12' },
     ],
   },
   {
     id: 'zeit', name: 'Zeit', symbol: '⏱', eintraege: [
       { pfad: '/erfassung/tag', label: 'Zeit bestätigen', reiter: 'Bestätigen', nr: '50.11', stichworte: 'tagesuebersicht automatische erfassung' },
       { pfad: '/zeit', label: 'Zeitjournal', reiter: 'Journal', nr: '10.41', stichworte: 'zeiteintraege stunden' },
+    ],
+  },
+  {
+    id: 'verrechnung', name: 'Verrechnung', symbol: '¤', eintraege: [
       { pfad: '/zeit-verrechnung', label: 'Verrechnen', nr: '20.21', stichworte: 'zeit verrechnung offen' },
       { pfad: '/rapporte', label: 'Rapporte & Rechnungen', nr: '20.22', stichworte: 'detailrapport rechnung' },
     ],

@@ -50,8 +50,10 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
   const pfade = SEITEN.map((s) => s.pfad);
   assert.equal(new Set(pfade).size, pfade.length);
   assert.equal(BEREICHE[0].eintraege[0].pfad, '/');
-  assert.ok(BEREICHE.filter((b) => !b.unten).length <= 7);
-  assert.equal(bereichFuerPfad('/offerten/12').id, 'mandanten');
+  assert.ok(BEREICHE.filter((b) => !b.unten).length <= 8);
+  assert.equal(bereichFuerPfad('/offerten/12').id, 'offerten');
+  assert.equal(bereichFuerPfad('/rapporte/4').id, 'verrechnung');
+  assert.equal(bereichFuerPfad('/eingang').id, 'pendenzen');
   assert.equal(bereichFuerPfad('/abstimmung/bvg').id, 'buchhaltung');
   assert.equal(bereichFuerPfad('/').id, 'heute');
   assert.equal(bereichFuerPfad('/erfassung/tag').id, 'zeit');
@@ -69,8 +71,17 @@ test('Navigation: Bereich oeffnet den zuletzt benutzten Reiter', () => {
   const heute = BEREICHE.find((b) => b.id === 'heute');
   const buch = BEREICHE.find((b) => b.id === 'buchhaltung');
   assert.equal(bereichZiel(zeit, {}), '/erfassung/tag');
-  assert.equal(bereichZiel(zeit, { zeit: '/zeit-verrechnung' }), '/zeit-verrechnung');
+  assert.equal(bereichZiel(zeit, { zeit: '/zeit' }), '/zeit');
   assert.equal(bereichZiel(zeit, { zeit: '/weg' }), '/erfassung/tag');
   assert.equal(bereichZiel(heute, { heute: '/uebersicht' }), '/');
   assert.equal(bereichZiel(buch, { buchhaltung: '/abstimmung' }), '/abstimmung/mwst');
+});
+
+test('Suche: Rapporte/Rechnungen und zuletzt Geoeffnetes', () => {
+  const r = suchen('Rechnung 106', { ...daten, rapporte: [{ id: 4, nummer: 'R-2026-04', mandant_name: 'Bergsicht AG', rechnung_nr: '106' }] });
+  assert.equal(r[0].art, 'rapport');
+  assert.equal(r[0].pfad, '/rapporte/4');
+  const leer = suchen('', { ...daten, zuletzt: [{ art: 'offerte', key: 'o9', titel: 'Offerte OF-1', zusatz: '', pfad: '/offerten/9' }] });
+  assert.equal(leer[0].titel, 'Offerte OF-1');
+  assert.ok(leer[0].zuletzt);
 });

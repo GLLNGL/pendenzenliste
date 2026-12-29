@@ -17,6 +17,7 @@ import {
   pauschalenAusOfferte, textErsetzen, chf, offerteMailText,
 } from '../lib/offerte.js';
 import { dokumentZeilen } from '../lib/offerte.js';
+import { zuletztMerken } from '../lib/zuletzt.js';
 import BeilagenFeld from '../components/BeilagenFeld.jsx';
 import { aktivePauschalen, formatiereMinuten, formatiereTage, zielansatz, maxMinuten, nachGruppen, LEISTUNGS_GRUPPEN, leistungsGruppe, preisProEinheit } from '../lib/preise.js';
 import { elementZuPdf, herunterladen } from '../lib/pdf.js';
@@ -99,6 +100,12 @@ export default function OffertEditor() {
     if (!kopf?.mandant_id) { setPauschalenMandant([]); return; }
     api.pauschalen.liste(Number(kopf.mandant_id)).then(setPauschalenMandant).catch(() => setPauschalenMandant([]));
   }, [kopf?.mandant_id]);
+
+  useEffect(() => {
+    if (!kopf?.id) return;
+    const name = mandanten.find((m) => String(m.id) === String(kopf.mandant_id))?.name;
+    zuletztMerken({ art: 'offerte', key: `o${kopf.id}`, titel: `Offerte ${kopf.nummer ?? ''}`.trim(), zusatz: [name, kopf.status].filter(Boolean).join(' · '), pfad: `/offerten/${kopf.id}` });
+  }, [kopf?.id, kopf?.nummer, kopf?.status, kopf?.mandant_id, mandanten]);
 
   if (fehler && !kopf) return <div className="fehleranzeige">Fehler beim Laden: {fehler}</div>;
   if (!kopf) return <div className="leer-hinweis">Lade…</div>;

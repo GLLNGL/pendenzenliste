@@ -23,17 +23,18 @@ function bewerten(name, zusatz, woerter) {
   return punkte;
 }
 
-const GEWICHT = { seite: 6, mandant: 5, pendenz: 2, offerte: 1 };
-const PRO_ART = { seite: 6, mandant: 8, pendenz: 8, offerte: 5 };
+const GEWICHT = { seite: 6, mandant: 5, pendenz: 2, offerte: 1, rapport: 1 };
+const PRO_ART = { seite: 6, mandant: 8, pendenz: 8, offerte: 5, rapport: 5 };
 
 /**
  * Treffer fuer den Suchtext. Ohne Text: die Seiten (als Schnellzugriff).
  * Jeder Treffer: { art, key, titel, zusatz, pfad }.
  */
-function suchen(text, { seiten = [], mandanten = [], pendenzen = [], offerten = [] } = {}) {
+function suchen(text, { seiten = [], mandanten = [], pendenzen = [], offerten = [], rapporte = [], zuletzt = [] } = {}) {
   const woerter = normal(text).split(/\s+/).filter(Boolean);
   if (!woerter.length) {
-    return seiten.slice(0, 12).map((s) => ({ art: 'seite', key: `s${s.pfad}`, titel: s.label, zusatz: s.bereich ?? '', pfad: s.ziel ?? s.pfad }));
+    const zuletztTreffer = zuletzt.map((z) => ({ ...z, key: `z${z.key}`, zuletzt: true }));
+    return [...zuletztTreffer, ...seiten.slice(0, 12 - Math.min(zuletztTreffer.length, 6)).map((s) => ({ art: 'seite', key: `s${s.pfad}`, titel: s.label, zusatz: s.bereich ?? '', pfad: s.ziel ?? s.pfad }))];
   }
   const kandidaten = [
     ...seiten.map((s) => ({
@@ -51,6 +52,11 @@ function suchen(text, { seiten = [], mandanten = [], pendenzen = [], offerten = 
     ...offerten.map((o) => ({
       art: 'offerte', key: `o${o.id}`, titel: `Offerte ${o.nummer ?? ''}`.trim(), zusatz: [o.mandant_name, o.status].filter(Boolean).join(' · '),
       pfad: `/offerten/${o.id}`, such: `${o.mandant_name ?? ''} ${o.titel ?? ''}`,
+    })),
+    ...rapporte.map((r) => ({
+      art: 'rapport', key: `r${r.id}`, titel: `Rapport ${r.nummer ?? ''}`.trim(),
+      zusatz: [r.mandant_name, r.rechnung_nr ? `Rechnung ${r.rechnung_nr}` : null].filter(Boolean).join(' · '),
+      pfad: `/rapporte/${r.id}`, such: `${r.mandant_name ?? ''} ${r.rechnung_nr ?? ''} rechnung`,
     })),
   ];
   const zaehler = {};

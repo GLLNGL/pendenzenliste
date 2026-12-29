@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { zuletztMerken } from '../lib/zuletzt.js';
 import PendenzModal from '../components/PendenzModal.jsx';
 import ZeitModal from '../components/ZeitModal.jsx';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -139,6 +140,12 @@ export default function RapportEditor() {
     const offen = offeneTeilaufgabenEintraege(eintraege, pendenzInfo);
     if (offen.length) setAusgeschlossen(new Set(offen));
   }, [neu, eintraege, pendenzInfo]);
+
+  useEffect(() => {
+    if (!kopf?.id) return;
+    const name = mandanten.find((m) => String(m.id) === String(kopf.mandant_id))?.name;
+    zuletztMerken({ art: 'rapport', key: `r${kopf.id}`, titel: `Rapport ${kopf.nummer ?? ''}`.trim(), zusatz: [name, kopf.rechnung_nr ? `Rechnung ${kopf.rechnung_nr}` : null].filter(Boolean).join(' · '), pfad: `/rapporte/${kopf.id}` });
+  }, [kopf?.id, kopf?.nummer, kopf?.rechnung_nr, kopf?.mandant_id, mandanten]);
 
   if (fehler && !kopf) {
     return (
