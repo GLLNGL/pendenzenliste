@@ -1,5 +1,6 @@
-// Navigation nach Aufgaben (Bereiche sind unter Modul-Ueberschriften gruppiert: Pendenzen, Stammdaten,
-// Preiskalkulation, Zeit & Verrechnung, Buchhaltung & Controlling): wenige feste Bereiche in der Seitenleiste (ohne Gruppen),
+// Navigation nach Aufgaben (Bereiche stehen unter einklappbaren Modul-Ueberschriften: Pendenzen, Buchhaltung
+// (Offerten, Kreditoren, Debitoren & Verrechnung), Abstimmungen; unten Stammdaten & Einstellungen):
+// wenige feste Bereiche in der Seitenleiste,
 // zusammengehoerige Seiten erscheinen als Reiter oben auf der Seite. Die frueheren
 // Programmnummern (Modul.Programm, z.B. "50.32") bleiben als Suchbegriff erhalten.
 // Die Pfade sind unveraendert -- Lesezeichen funktionieren weiter.
@@ -24,7 +25,7 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'offerten', name: 'Offerten', modul: 'Preiskalkulation', symbol: '✎', eintraege: [
+    id: 'offerten', name: 'Offerten', modul: 'Buchhaltung', symbol: '✎', eintraege: [
       { pfad: '/offerten', label: 'Offerten', nr: '30.11', stichworte: 'angebote preiskalkulation' },
       { pfad: '/preise', label: 'Preise & Katalog', nr: '30.21', stichworte: 'leistungen ansaetze katalog' },
     ],
