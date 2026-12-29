@@ -30,6 +30,11 @@ const BEREICHE = [
     ],
   },
   {
+    id: 'team', name: 'Team', modul: 'Stammdaten', symbol: '☺', eintraege: [
+      { pfad: '/team', label: 'Team', nr: '90.11', stichworte: 'mitarbeitende benutzer' },
+    ],
+  },
+  {
     id: 'offerten', name: 'Offerten', modul: 'Preiskalkulation', symbol: '✎', eintraege: [
       { pfad: '/offerten', label: 'Offerten', nr: '30.11', stichworte: 'angebote preiskalkulation' },
       { pfad: '/preise', label: 'Preise & Katalog', nr: '30.21', stichworte: 'leistungen ansaetze katalog' },
@@ -48,14 +53,7 @@ const BEREICHE = [
     ],
   },
   {
-    id: 'buchhaltung', name: 'Buchhaltung', modul: 'Buchhaltung & Controlling', symbol: '§', eintraege: [
-      { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
-      { pfad: '/debitoren', label: 'Debitoren', nr: '40.12', stichworte: 'belege' },
-      { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
-    ],
-  },
-  {
-    id: 'auswertungen', name: 'Auswertungen', modul: 'Buchhaltung & Controlling', symbol: '▤', eintraege: [
+    id: 'auswertungen', name: 'Auswertungen', modul: 'Zeit & Verrechnung', symbol: '▤', eintraege: [
       { pfad: '/erfassung/dashboard', label: 'Übersicht', nr: '50.31', stichworte: 'dashboard auslastung kennzahlen auswertungen' },
       { pfad: '/erfassung/controlling', label: 'Mandate & Marge', nr: '50.32', stichworte: 'mandatscontrolling rentabilitaet wirtschaftlichkeit' },
       { pfad: '/liquiditaet', label: 'Liquidität', nr: '40.21', stichworte: 'liquiditaetsplan' },
@@ -63,9 +61,15 @@ const BEREICHE = [
     ],
   },
   {
+    id: 'buchhaltung', name: 'Buchhaltung', modul: 'Buchhaltung', symbol: '§', eintraege: [
+      { pfad: '/kreditoren', label: 'Kreditoren', nr: '40.11', stichworte: 'belege rechnungen zahlungslauf' },
+      { pfad: '/debitoren', label: 'Debitoren', nr: '40.12', stichworte: 'belege' },
+      { pfad: '/abstimmung', label: 'Abstimmungen', nr: '40.31', stichworte: 'mwst ahv bvg uvg ktg sozialversicherungen jahresabschluss', ziel: '/abstimmung/mwst' },
+    ],
+  },
+  {
     id: 'einstellungen', name: 'Einstellungen', symbol: '⚙', unten: true, eintraege: [
       { pfad: '/einstellungen', label: 'Allgemein', nr: '90.12', stichworte: 'einstellungen firma' },
-      { pfad: '/team', label: 'Team', nr: '90.11', stichworte: 'mitarbeitende benutzer' },
       { pfad: '/erfassung/einstellungen', label: 'Zeiterfassung & Diagnose', reiter: 'Zeiterfassung', nr: '50.41', stichworte: 'agent autostart inaktivitaet' },
       { pfad: '/erfassung/regeln', label: 'Zuordnungsregeln', nr: '50.21', stichworte: 'erkennung regeln' },
       { pfad: '/erfassung/taetigkeiten', label: 'Tätigkeitscodes', nr: '50.22', stichworte: 'leistungscodes' },

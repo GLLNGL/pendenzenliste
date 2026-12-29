@@ -50,7 +50,7 @@ test('Navigation: jede Seite genau einmal, Bereich zum Pfad', () => {
   const pfade = SEITEN.map((s) => s.pfad);
   assert.equal(new Set(pfade).size, pfade.length);
   assert.equal(BEREICHE[0].eintraege[0].pfad, '/');
-  assert.ok(BEREICHE.filter((b) => !b.unten).length <= 8);
+  assert.ok(BEREICHE.filter((b) => !b.unten).length <= 10);
   assert.equal(bereichFuerPfad('/offerten/12').id, 'offerten');
   assert.equal(bereichFuerPfad('/rapporte/4').id, 'verrechnung');
   assert.equal(bereichFuerPfad('/eingang').id, 'pendenzen');
