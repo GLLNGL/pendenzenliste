@@ -1,5 +1,5 @@
-import { MandantLink } from '../components/Seite.jsx';
-import { useCallback, useEffect, useState } from 'react';
+import { Kennzahl, Kennzahlen, MandantLink } from '../components/Seite.jsx';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api.js';
 import { OFFERT_STATUS, betragMonat, chf } from '../lib/offerte.js';
@@ -30,25 +30,66 @@ export default function Offerten() {
   }
 
   const heute = heutigesDatumISO();
-  const sichtbar = offerten.filter((o) => (!status || o.status === status)
-    && (!suche || `${o.nummer} ${o.mandanten?.name ?? ''}`.toLowerCase().includes(suche.toLowerCase())));
+  const [sortierung, setSortierung] = useState({ feld: 'datum', richtung: -1 });
+
+  // Betrag und Ablauf einmal pro Offerte berechnen.
+  const zeilen = useMemo(() => offerten.map((o) => {
+    const netto = (o.offert_positionen || []).reduce((sum, p) => sum + betragMonat(p), 0);
+    const nachRabatt = netto * (1 - Number(o.rabatt_prozent || 0) / 100);
+    const offen = ['Entwurf', 'Versendet'].includes(o.status);
+    return { o, netto, nachRabatt, offen, abgelaufen: offen && o.gueltig_bis < heute };
+  }), [offerten, heute]);
+
+  const anzahl = (st) => zeilen.filter((z) => z.o.status === st).length;
+  const summe = (liste) => liste.reduce((sum, z) => sum + z.nachRabatt, 0);
+  const versendet = zeilen.filter((z) => z.o.status === 'Versendet');
+  const angenommen = zeilen.filter((z) => z.o.status === 'Angenommen');
+  const abgelaufene = zeilen.filter((z) => z.abgelaufen);
+
+  const begriff = suche.trim().toLowerCase();
+  const gefiltert = zeilen.filter((z) => (!status || z.o.status === status)
+    && (!begriff || `${z.o.nummer} ${z.o.mandanten?.name ?? ''}`.toLowerCase().includes(begriff)));
+  const sichtbar = [...gefiltert].sort((a, b) => {
+    const wert = (z) => ({
+      datum: z.o.datum ?? '', mandant: (z.o.mandanten?.name ?? '').toLowerCase(), betrag: z.nachRabatt, gueltig: z.o.gueltig_bis ?? '', status: z.o.status,
+    })[sortierung.feld];
+    const x = wert(a); const y = wert(b);
+    return (x < y ? -1 : x > y ? 1 : 0) * sortierung.richtung || b.o.id - a.o.id;
+  });
+
+  function sortieren(feld) {
+    setSortierung((alt) => (alt.feld === feld ? { feld, richtung: -alt.richtung } : { feld, richtung: feld === 'mandant' ? 1 : -1 }));
+  }
+  const kopf = (feld, text, klasse = '') => (
+    <th className={`${klasse} sortierbar`} onClick={() => sortieren(feld)} aria-sort={sortierung.feld === feld ? (sortierung.richtung > 0 ? 'ascending' : 'descending') : 'none'}>
+      {text}{sortierung.feld === feld ? (sortierung.richtung > 0 ? ' ▲' : ' ▼') : ''}
+    </th>
+  );
 
   return (
     <div className="offerten-seite">
       <div className="cockpit-kopfzeile">
         <h1 className="seiten-titel">Offerten</h1>
-        <span className="cockpit-kopf-hinweis">Offerte erstellen, drucken oder per E-Mail senden – angenommen wird daraus das Mandat mit seinen Pauschalen.</span>
         <span className="kopfzeile-aktionen">
           <button type="button" className="btn btn-primary" onClick={() => navigate('/offerten/neu')}>+ Neue Offerte</button>
         </span>
       </div>
 
-      <div className="filter-leiste">
+      <Kennzahlen>
+        <Kennzahl titel="Entwürfe" wert={anzahl('Entwurf')} zusatz="noch nicht versendet" onClick={() => statusWaehlen('Entwurf')} />
+        <Kennzahl titel="Warten auf Antwort" wert={versendet.length} zusatz={versendet.length ? `${chf(summe(versendet))} pro Monat` : 'keine offen'} ton={versendet.length ? 'warnung' : null} onClick={() => statusWaehlen('Versendet')} />
+        <Kennzahl titel="Abgelaufen" wert={abgelaufene.length} zusatz={abgelaufene.length ? 'nachfassen oder schliessen' : 'nichts überfällig'} ton={abgelaufene.length ? 'kritisch' : 'ok'} onClick={() => { setSuche(''); statusWaehlen(''); setSortierung({ feld: 'gueltig', richtung: 1 }); }} />
+        <Kennzahl titel="Angenommen" wert={angenommen.length} zusatz={angenommen.length ? `${chf(summe(angenommen))} pro Monat` : '–'} ton={angenommen.length ? 'ok' : null} onClick={() => statusWaehlen('Angenommen')} />
+      </Kennzahlen>
+
+      <div className="filter-leiste offerten-filter">
         <input type="search" placeholder="Suche Nr. oder Mandant" value={suche} onChange={(e) => setSuche(e.target.value)} />
-        <select value={status} onChange={(e) => statusWaehlen(e.target.value)}>
-          <option value="">Alle Status</option>
-          {OFFERT_STATUS.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        <div className="status-chips" role="group" aria-label="Status">
+          <button type="button" className={`status-chip ${status === '' ? 'aktiv' : ''}`} onClick={() => statusWaehlen('')}>Alle <span>{zeilen.length}</span></button>
+          {OFFERT_STATUS.map((st) => (
+            <button type="button" key={st} className={`status-chip ${status === st ? 'aktiv' : ''}`} onClick={() => statusWaehlen(st)}>{st} <span>{anzahl(st)}</span></button>
+          ))}
+        </div>
       </div>
 
       {fehler && (
@@ -59,36 +100,33 @@ export default function Offerten() {
       )}
 
       <div className="karte">
-        <table className="tabelle">
+        <table className="tabelle offerten-tabelle">
           <thead>
             <tr>
-              <th>Angebot-Nr.</th><th>Datum</th><th>Mandant</th><th>Bearbeiter</th><th>Status</th>
-              <th className="zahl">Netto/Mt.</th><th className="zahl">nach Rabatt</th><th>Gültig bis</th>
+              {kopf('mandant', 'Mandant / Offerte')}{kopf('status', 'Status')}{kopf('betrag', 'CHF pro Monat', 'zahl')}{kopf('datum', 'Datum')}{kopf('gueltig', 'Gültig bis')}
             </tr>
           </thead>
           <tbody>
-            {sichtbar.map((o) => {
-              const netto = (o.offert_positionen || []).reduce((s, p) => s + betragMonat(p), 0);
-              const nachRabatt = netto * (1 - Number(o.rabatt_prozent || 0) / 100);
-              const abgelaufen = ['Entwurf', 'Versendet'].includes(o.status) && o.gueltig_bis < heute;
-              return (
-                <tr key={o.id} className="klickbar" onClick={() => navigate(`/offerten/${o.id}`)}>
-                  <td><strong>{o.nummer}</strong></td>
-                  <td>{formatiereDatum(o.datum)}</td>
-                  <td>
+            {sichtbar.map(({ o, nachRabatt, netto, abgelaufen }) => (
+              <tr key={o.id} className="klickbar" onClick={() => navigate(`/offerten/${o.id}`)}>
+                <td>
+                  <div className="offerte-mandant">
                     <MandantLink id={o.mandant_id} name={o.mandanten?.name} reiter="offerten" />
                     {o.mandanten?.potenziell && <> <span className="tag-potenziell">pot.</span></>}
-                  </td>
-                  <td>{o.mitarbeitende?.name ?? '–'}</td>
-                  <td><span className={`offert-status offert-status-${o.status.toLowerCase()}`}>{o.status}</span></td>
-                  <td className="zahl">{chf(netto)}</td>
-                  <td className="zahl">{chf(nachRabatt)}</td>
-                  <td className={abgelaufen ? 'text-ueberfaellig' : ''}>{formatiereDatum(o.gueltig_bis)}{abgelaufen ? ' (abgelaufen)' : ''}</td>
-                </tr>
-              );
-            })}
+                  </div>
+                  <div className="offerte-unter">{o.nummer}{o.mitarbeitende?.name ? ` · ${o.mitarbeitende.name}` : ''}</div>
+                </td>
+                <td><span className={`offert-status offert-status-${o.status.toLowerCase()}`}>{o.status}</span></td>
+                <td className="zahl">
+                  <strong>{chf(nachRabatt).replace('CHF ', '')}</strong>
+                  {Number(o.rabatt_prozent) > 0 && <div className="offerte-unter" title={`Netto ${chf(netto)}`}>–{Number(o.rabatt_prozent)} % Rabatt</div>}
+                </td>
+                <td>{formatiereDatum(o.datum)}</td>
+                <td className={abgelaufen ? 'text-ueberfaellig' : ''}>{formatiereDatum(o.gueltig_bis)}{abgelaufen ? <div className="offerte-unter">abgelaufen</div> : null}</td>
+              </tr>
+            ))}
             {sichtbar.length === 0 && !fehler && (
-              <tr><td colSpan={8} className="leer-hinweis">{offerten.length ? 'Keine Offerten für diesen Filter.' : 'Noch keine Offerten – «+ Neue Offerte» oben rechts.'}</td></tr>
+              <tr><td colSpan={5} className="leer-hinweis">{offerten.length ? 'Keine Offerten für diesen Filter.' : 'Noch keine Offerten – «+ Neue Offerte» oben rechts.'}</td></tr>
             )}
           </tbody>
         </table>

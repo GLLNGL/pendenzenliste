@@ -3510,3 +3510,17 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .offerte-dokument .od-seite2 > .od-kopf + .od-abschnitt { margin-top: 26px; }
 .suche-zuletzt { color: var(--text-faint); margin-right: 2px; }
 .suche-art-rapport { color: var(--accent); }
+
+/* Offertenliste: Status-Chips mit Anzahl, sortierbare Spalten, zweizeilige Zellen */
+.offerten-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.status-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.status-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 3px 12px; font-size: var(--fs-klein); cursor: pointer; color: var(--text); }
+.status-chip span { color: var(--text-muted); margin-left: 4px; }
+.status-chip:hover { background: var(--surface-hover); }
+.status-chip.aktiv { background: var(--accent); border-color: var(--accent); color: #fff; }
+.status-chip.aktiv span { color: #fff; opacity: 0.85; }
+.offerten-tabelle th.sortierbar { cursor: pointer; user-select: none; white-space: nowrap; }
+.offerten-tabelle th.sortierbar:hover { color: var(--accent); }
+.offerten-tabelle td { vertical-align: top; }
+.offerte-mandant { font-weight: 600; }
+.offerte-unter { font-size: var(--fs-klein); color: var(--text-muted); }
