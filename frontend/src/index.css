@@ -3666,3 +3666,11 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .pendenz-zeit-haupt { flex: 1 1 320px; min-width: 0; }
 .pendenz-zeit-meta { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
 .pendenz-zeit-notiz { cursor: default; color: var(--text-muted); }
+
+/* Minimiertes Fenster bei laufendem Timer */
+.modal-minimiert { position: fixed; right: 18px; bottom: 18px; z-index: 2000; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); box-shadow: 0 6px 20px rgba(0,0,0,.18); cursor: pointer; font: inherit; color: var(--text); text-align: left; max-width: 380px; }
+.modal-minimiert:hover { background: var(--surface-hover); }
+.modal-minimiert-text { display: flex; flex-direction: column; min-width: 0; }
+.modal-minimiert-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal-minimiert-text span { color: var(--text-muted); font-size: var(--fs-klein, 13px); }
+.modal-minimiert-oeffnen { color: var(--accent); font-weight: 600; white-space: nowrap; }

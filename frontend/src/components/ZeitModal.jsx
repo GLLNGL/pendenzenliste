@@ -92,7 +92,7 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
       // Alter langer Rapporttext ohne Details: das Original wird zu den Details, im Rapport steht ein Kurztext.
       beschreibung: langerAlterText ? kurztextLokal(eintrag.beschreibung, eintrag.pendenzen?.titel ?? '') : (eintrag.beschreibung ?? eintrag.pendenzen?.titel ?? ''),
       details: laeuft ? [eintrag.details, ...(sitzung?.fragmente ?? [])].filter(Boolean).join('\n') : (langerAlterText ? eintrag.beschreibung : (eintrag.details ?? '')),
-      ansatzManuell: eintrag.stundenansatz_chf != null, teilen: true, pendenzId: wert(eintrag.pendenz_id),
+      ansatzManuell: eintrag.stundenansatz_chf != null, teilen: false, pendenzId: wert(eintrag.pendenz_id),
     };
   } else {
     const mandantId = pendenz?.mandant_id ?? '';
@@ -151,8 +151,8 @@ export default function ZeitModal({ eintrag = null, pendenz = null, onSchliessen
             optionen: ZEIT_ARTEN.filter((a) => a.wert !== 'intern').map((a) => ({ wert: a.wert, label: a.lang })) },
           { name: 'stundenansatzChf', label: 'Ansatz CHF/Std.', typ: 'zahl', schritt: '0.05', sichtbar: (f) => !f.intern && f.art === 'extra' },
           { name: 'teilen', typ: 'checkbox', sichtbar: () => !!sitzung?.teile.length,
-            label: `Automatisch abspalten (anderer Mandant): ${(sitzung?.teile ?? []).map((t) => `${t.mandantName} ${t.minuten} Min. (${uhrzeitKurz(t.start)}–${uhrzeitKurz(t.ende)})`).join(', ')}`,
-            hinweis: 'Diese Zeit wird von der Dauer oben abgezogen und als eigener Eintrag beim anderen Mandanten gespeichert.' },
+            label: `Optional abspalten (andere Mandanten während des Timers gesehen): ${(sitzung?.teile ?? []).map((t) => `${t.mandantName} ${t.minuten} Min. (${uhrzeitKurz(t.start)}–${uhrzeitKurz(t.ende)})`).join(', ')}`,
+            hinweis: 'Standard: die gesamte Zeit gehört zu diesem Mandanten und dieser Aufgabe. Nur anhaken, wenn ein Teil wirklich für einen anderen Mandanten war – er wird dann von der Dauer abgezogen.' },
           { name: 'pendenzId', label: 'Pendenz / Teilaufgabe', typ: 'select', leer: '– keine Pendenz –', sichtbar: (f) => !f.intern && pendenzenListe.length > 0 && String(f.mandantId) === String(start.mandantId),
             optionen: pendenzenListe.map((p) => ({ wert: String(p.id), label: `${p.eltern_titel && p.uebergeordnete_pendenz_id ? `${p.eltern_titel} › ` : ''}${p.titel}` })),
             hinweis: 'Ordnet die Zeit einer Pendenz zu – im Rapport erscheint sie dann unter dem zugehörigen Projekt.' },

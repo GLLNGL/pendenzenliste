@@ -17,6 +17,7 @@ import { formatiereDatum, formatiereZeitstempel, heutigesDatumISO } from '../for
 import { formatiereDauer, laufendeMinuten, uhrzeitAus, uhrzeitPlus, zusammenfassung, artLabel, betragExtra, parseDauer } from '../lib/zeit.js';
 import { ladeICSHerunter } from '../lib/ics.js';
 import { hintergrundSchliessen } from '../lib/modal.js';
+import useMinimieren from './useMinimieren.jsx';
 import { chf } from '../lib/offerte.js';
 import { useLeistungen } from '../hooks.js';
 
@@ -74,6 +75,7 @@ export default function PendenzArbeitsfenster({ pendenz: start, mandanten = [], 
   // Nur eine vollstaendige Pendenz sofort zeigen -- sonst erst nach dem Laden.
   const [projekt, setProjekt] = useState(start.uebergeordnete_pendenz_id || !start.status ? null : start);
   const [schritte, setSchritte] = useState([]);
+  const mini = useMinimieren([projektId, start.id, ...schritte.map((x) => x.id)], onSchliessen);
   const [fokusId, setFokusId] = useState(start.uebergeordnete_pendenz_id ? start.id : null);
   const [zeiten, setZeiten] = useState([]);
   const [notizen, setNotizen] = useState([]);
@@ -143,10 +145,10 @@ export default function PendenzArbeitsfenster({ pendenz: start, mandanten = [], 
   }, [laden]);
 
   useEffect(() => {
-    function onKeyDown(e) { if (e.key === 'Escape' && !zeitOffen) onSchliessen(); }
+    function onKeyDown(e) { if (e.key === 'Escape' && !zeitOffen && !mini.minimiert) mini.schliessen(); }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onSchliessen, zeitOffen]);
+  }, [mini.schliessen, mini.minimiert, zeitOffen]);
 
   if (!projekt) {
     return (
@@ -273,7 +275,9 @@ export default function PendenzArbeitsfenster({ pendenz: start, mandanten = [], 
   const beschreibungKurz = beschreibung.length > 320 && !beschreibungLang;
 
   return (
-    <div className="modal-hintergrund" {...hintergrundSchliessen(onSchliessen)}>
+    <>
+    {mini.chip}
+    <div className="modal-hintergrund" style={mini.versteckt} {...hintergrundSchliessen(mini.schliessen)}>
       <div
         className="aw-fenster"
         style={{
@@ -337,7 +341,7 @@ export default function PendenzArbeitsfenster({ pendenz: start, mandanten = [], 
                 </>
               )
               : <button type="button" className="btn" onClick={() => onBearbeiten(projekt)}>Bearbeiten</button>}
-            <button type="button" className="modal-schliessen" onClick={onSchliessen} aria-label="Schliessen">×</button>
+            <button type="button" className="modal-schliessen" onClick={mini.schliessen} aria-label={mini.laeuftHier ? 'Minimieren' : 'Schliessen'} title={mini.laeuftHier ? 'Minimieren – der Timer läuft weiter, das Fenster bleibt im Hintergrund offen' : undefined}>{mini.laeuftHier ? '–' : '×'}</button>
           </div>
         </header>
 
@@ -575,5 +579,6 @@ export default function PendenzArbeitsfenster({ pendenz: start, mandanten = [], 
         document.body,
       )}
     </div>
+    </>
   );
 }

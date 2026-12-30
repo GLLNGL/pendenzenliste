@@ -19,6 +19,7 @@ import { inArbeitErlaubt } from '../lib/wip.js';
 import { useAuth } from '../AuthContext.jsx';
 import { hintergrundSchliessen } from '../lib/modal.js';
 import { useModalBreite } from './ModalRand.jsx';
+import useMinimieren from './useMinimieren.jsx';
 
 // Mandant-Auswahl: '' = noch nicht gewaehlt (Pflicht), 'intern' = bewusst kein Mandant
 // (eigenes Buero), sonst die Mandanten-ID.
@@ -165,6 +166,7 @@ export default function PendenzModal(props) {
 
 export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vorgabe, projektModus = false, onSchliessen, onGespeichert, onGeloescht, onArbeitsfenster = null, onProjekt = null, onZurueck = null, zurueckText = '' }) {
   const modalBreite = useModalBreite('modal-pendenz', 560);
+  const mini = useMinimieren([pendenz?.id], onSchliessen);
   const leistungen = useLeistungen();
   const { benutzer } = useAuth();
   const [formular, setFormular] = useState(() => (pendenz ? ausPendenz(pendenz) : leeresFormular(vorgabe)));
@@ -268,11 +270,11 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
 
   useEffect(() => {
     function onKeyDown(e) {
-      if (e.key === 'Escape') onSchliessen();
+      if (e.key === 'Escape' && !mini.minimiert) mini.schliessen();
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onSchliessen]);
+  }, [mini.schliessen, mini.minimiert]);
 
   const [mailKonfiguriert, setMailKonfiguriert] = useState(null);
   const [emailOffen, setEmailOffen] = useState(false);
@@ -464,7 +466,9 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
   }
 
   return (
-    <div className="modal-hintergrund" {...hintergrundSchliessen(onSchliessen)}>
+    <>
+    {mini.chip}
+    <div className="modal-hintergrund" style={mini.versteckt} {...hintergrundSchliessen(mini.schliessen)}>
       <div className="modal mit-rand" style={modalBreite.style} onClick={(e) => e.stopPropagation()}>
         {modalBreite.griff}
         {onZurueck && <button type="button" className="projekt-zurueck" onClick={onZurueck} title="Ohne zu speichern zurück">{zurueckText || '← Zurück'}</button>}
@@ -475,7 +479,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
           </span>
           {onArbeitsfenster && <button type="button" className="btn-klein modal-kopf-aktion" onClick={onArbeitsfenster} title="Projekt mit allen Schritten, Verlauf und Dateien">Projekt öffnen →</button>}
           {onProjekt && <button type="button" className="btn-klein modal-kopf-aktion" onClick={onProjekt} title="Das Projekt mit allen Teilaufgaben">Projekt öffnen →</button>}
-          <button type="button" className="modal-schliessen" onClick={onSchliessen} aria-label="Schliessen">×</button>
+          <button type="button" className="modal-schliessen" onClick={mini.schliessen} aria-label={mini.laeuftHier ? 'Minimieren' : 'Schliessen'} title={mini.laeuftHier ? 'Minimieren – der Timer läuft weiter, das Fenster bleibt im Hintergrund offen' : undefined}>{mini.laeuftHier ? '–' : '×'}</button>
         </div>
 
         <form onSubmit={speichern} noValidate>
@@ -883,5 +887,6 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
         </form>
       </div>
     </div>
+    </>
   );
 }
