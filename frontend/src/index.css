@@ -3651,3 +3651,11 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .kurzkontakt-chip.aktiv { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .kurzkontakt-eigene { width: 80px; }
 .kurzkontakt-ok { background: #e6f5ec; color: #17653a; border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
+
+/* Timer oben in der Pendenz: Art (Pauschale/Extra) direkt waehlbar */
+.pendenz-zeit-art-wahl { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.pendenz-zeit-art-knopf { border: none; background: var(--surface); padding: 4px 14px; font: inherit; cursor: pointer; color: var(--text-muted); }
+.pendenz-zeit-art-knopf + .pendenz-zeit-art-knopf { border-left: 1px solid var(--border); }
+.pendenz-zeit-art-knopf.aktiv.art-pauschal { background: #e3eefb; color: #0b57b5; font-weight: 600; }
+.pendenz-zeit-art-knopf.aktiv.art-extra { background: #fde9b0; color: #7a4d00; font-weight: 600; }
+.modal-koerper > .pendenz-zeit { margin-top: 0; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }

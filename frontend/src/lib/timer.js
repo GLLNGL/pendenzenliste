@@ -23,14 +23,14 @@ function useLaufenderTimer() {
   return timer;
 }
 
-// Timer starten fuer eine Pendenz -- Mandant, Leistung und Art werden vorgeschlagen.
-async function timerStarten(pendenz) {
+// Timer starten fuer eine Pendenz -- Mandant, Leistung und Art werden vorgeschlagen (artWahl: bewusst gewaehlte Art).
+async function timerStarten(pendenz, artWahl = null) {
   const pauschalen = pendenz.mandant_id ? await api.pauschalen.liste(pendenz.mandant_id) : [];
   const aktiv = aktivePauschalen(pauschalen, heutigesDatumISO());
   const leistungId = leistungVorschlag(pendenz, aktiv);
   const ergebnis = await api.zeit.starten({
     pendenzId: pendenz.id, mandantId: pendenz.mandant_id, leistungId,
-    art: pendenz.verrechnung && pendenz.mandant_id ? pendenz.verrechnung : artVorschlag(pendenz.mandant_id, leistungId, aktiv),
+    art: artWahl && pendenz.mandant_id ? artWahl : pendenz.verrechnung && pendenz.mandant_id ? pendenz.verrechnung : artVorschlag(pendenz.mandant_id, leistungId, aktiv),
     beschreibung: pendenz.titel,
   });
   meldeZeitAenderung();

@@ -478,6 +478,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
 
         <form onSubmit={speichern} noValidate>
           <div className="modal-koerper">
+            {pendenz && !istProjekt && <PendenzZeit pendenz={pendenz} kompakt />}
             <div className="feld">
               <label htmlFor="titel" className="label-mit-diktat">
                 {istTeil ? 'Was ist zu tun? *' : 'Nächster Schritt *'}
@@ -631,7 +632,6 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
               </div>
             )}
 
-            {pendenz && !istProjekt && <PendenzZeit pendenz={pendenz} kompakt />}
             <Huelle className={istTeil ? undefined : 'mehr-angaben'} {...(istTeil ? {} : { open: !pendenz || undefined })}>
               {!istTeil && <summary>Weitere Angaben</summary>}
               {!istTeil && <>

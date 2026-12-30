@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../api.js';
 import ZeitModal from './ZeitModal.jsx';
 import { useLaufenderTimer, timerStarten } from '../lib/timer.js';
+import { aktivePauschalen } from '../lib/preise.js';
+import { heutigesDatumISO } from '../format.js';
 import { aufZeitAenderungHoeren, meldeZeitAenderung } from '../events.js';
 import { formatiereDatum } from '../format.js';
 import { textMitDatum } from '../lib/rapport.js';
 import { kurztextLokal } from '../lib/rapportKurztext.js';
-import { formatiereDauer, formatiereStundenSumme, artLabel, laufendeMinuten, zusammenfassung, uhrzeitAus, uhrzeitPlus } from '../lib/zeit.js';
+import { formatiereDauer, formatiereStundenSumme, artLabel, laufendeMinuten, zusammenfassung, uhrzeitAus, uhrzeitPlus, leistungVorschlag, artVorschlag } from '../lib/zeit.js';
 
 // Der Text, der fuer diesen Zeiteintrag im Detailrapport an den Kunden steht. Nur Extra-Arbeit
 // kommt in den Rapport; ohne eigenen Text wird der Pendenztitel verwendet.
@@ -88,6 +90,21 @@ export default function PendenzZeit({ pendenz, kompakt = false }) {
   const [offen, setOffen] = useState(null); // { eintrag } | { neu: true }
   const [fehler, setFehler] = useState(null);
   const timer = useLaufenderTimer();
+  // Pauschale oder Extra: vorgeschlagen aus Pendenz/Pauschalen des Mandanten, hier direkt waehlbar.
+  const [art, setArt] = useState(pendenz.verrechnung === 'extra' ? 'extra' : 'pauschal');
+  const artGewaehlt = useRef(!!pendenz.verrechnung);
+  useEffect(() => {
+    if (!pendenz.mandant_id || artGewaehlt.current) return undefined;
+    let aktiv = true;
+    api.pauschalen.liste(pendenz.mandant_id).then((p) => {
+      if (!aktiv || artGewaehlt.current) return;
+      const pa = aktivePauschalen(p, heutigesDatumISO());
+      const v = artVorschlag(pendenz.mandant_id, leistungVorschlag(pendenz, pa), pa);
+      setArt(v === 'extra' ? 'extra' : 'pauschal');
+    }).catch(() => {});
+    return () => { aktiv = false; };
+  }, [pendenz]);
+  const mitMandant = !!pendenz.mandant_id;
 
   const laden = useCallback(() => {
     api.zeit.liste({ pendenzId: pendenz.id }).then(setEintraege).catch(() => setEintraege([]));
@@ -103,7 +120,7 @@ export default function PendenzZeit({ pendenz, kompakt = false }) {
   async function starten() {
     setFehler(null);
     try {
-      await timerStarten(pendenz);
+      await timerStarten(pendenz, mitMandant ? art : null);
     } catch (e) {
       setFehler(e.message);
     }
@@ -121,9 +138,16 @@ export default function PendenzZeit({ pendenz, kompakt = false }) {
         )}
       </div>
       <div className="pendenz-zeit-knoepfe">
+        {mitMandant && !laeuftHier && (
+          <span className="pendenz-zeit-art-wahl" role="group" aria-label="Art der Zeit">
+            {[['pauschal', 'Pauschale', 'Im Preis inbegriffen, nicht separat verrechnet'], ['extra', 'Extra', 'Wird zusätzlich nach Aufwand verrechnet']].map(([w, l, t]) => (
+              <button key={w} type="button" title={t} className={`pendenz-zeit-art-knopf ${art === w ? 'aktiv' : ''} art-${w}`} onClick={() => { artGewaehlt.current = true; setArt(w); }}>{l}</button>
+            ))}
+          </span>
+        )}
         {laeuftHier ? (
           <button type="button" className="btn-klein btn-klein-primaer" onClick={() => setOffen({ eintrag: timer })}>
-            ■ Stopp · läuft seit {uhrzeitAus(timer.timer_start)} ({formatiereDauer(laufendeMinuten(timer.timer_start))})
+            ■ Stopp · {artLabel(timer.art)} · läuft seit {uhrzeitAus(timer.timer_start)} ({formatiereDauer(laufendeMinuten(timer.timer_start))})
           </button>
         ) : (
           <button type="button" className="btn-klein" onClick={starten} title={timer ? 'Der laufende Timer wird dabei gestoppt und gespeichert.' : undefined}>
@@ -152,7 +176,7 @@ export default function PendenzZeit({ pendenz, kompakt = false }) {
       {offen && createPortal(
         <ZeitModal
           eintrag={offen.eintrag ?? null}
-          pendenz={offen.neu ? pendenz : null}
+          pendenz={offen.neu ? (mitMandant ? { ...pendenz, verrechnung: art } : pendenz) : null}
           onSchliessen={() => setOffen(null)}
           onGespeichert={() => setOffen(null)}
         />,
