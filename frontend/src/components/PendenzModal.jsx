@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { STATUS_WERTE, PRIORITAETEN, PRIORITAET_BESCHREIBUNG, AUFWAND_MINUTEN, BLOECKE, formatiereAufwand, statusSlug } from '../constants.js';
 import { formatiereDatum, formatiereZeitstempel, heutigesDatumISO } from '../format.js';
 import api from '../api.js';
-import { meldeAenderung } from '../events.js';
+import { meldeAenderung, meldeZeitAenderung } from '../events.js';
 import { ladeICSHerunter } from '../lib/ics.js';
 import { blockVorschlag, prioritaetVorschlag } from '../lib/vorschlaege.js';
 import { inArbeitErlaubt } from '../lib/wip.js';
@@ -327,6 +327,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
       await api.pendenzen.notizErstellen(pendenz.id, neueNotiz.trim());
       setNeueNotiz('');
       ladeNotizen();
+      meldeZeitAenderung();
     } catch (err) {
       setFehler(err.message);
     } finally {
@@ -337,6 +338,7 @@ export function PendenzDetailModal({ pendenz, mandanten, mitarbeitende = [], vor
   async function notizLoeschen(notiz) {
     await api.pendenzen.notizLoeschen(pendenz.id, notiz.id);
     ladeNotizen();
+    meldeZeitAenderung();
   }
 
   async function emailSenden(e) {

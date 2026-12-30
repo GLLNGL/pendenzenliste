@@ -8,8 +8,9 @@ import { heutigesDatumISO } from '../format.js';
 import { aufZeitAenderungHoeren, meldeZeitAenderung } from '../events.js';
 import { formatiereDatum } from '../format.js';
 import { textMitDatum } from '../lib/rapport.js';
+import { verlaufZeilen } from '../lib/zeitVerlauf.js';
 import { kurztextLokal } from '../lib/rapportKurztext.js';
-import { formatiereDauer, formatiereStundenSumme, artLabel, laufendeMinuten, zusammenfassung, uhrzeitAus, uhrzeitPlus, leistungVorschlag, artVorschlag } from '../lib/zeit.js';
+import { formatiereDauer, formatiereStundenSumme, artLabel, laufendeMinuten, zusammenfassung, uhrzeitAus, leistungVorschlag, artVorschlag } from '../lib/zeit.js';
 
 // Der Text, der fuer diesen Zeiteintrag im Detailrapport an den Kunden steht. Nur Extra-Arbeit
 // kommt in den Rapport; ohne eigenen Text wird der Pendenztitel verwendet.
@@ -87,6 +88,7 @@ export function RapportVorschau({ pendenz }) {
 // Zeit von Hand erfassen; Klick auf einen Eintrag korrigiert ihn.
 export default function PendenzZeit({ pendenz, kompakt = false }) {
   const [eintraege, setEintraege] = useState([]);
+  const [notizen, setNotizen] = useState([]);
   const [offen, setOffen] = useState(null); // { eintrag } | { neu: true }
   const [fehler, setFehler] = useState(null);
   const timer = useLaufenderTimer();
@@ -108,12 +110,14 @@ export default function PendenzZeit({ pendenz, kompakt = false }) {
 
   const laden = useCallback(() => {
     api.zeit.liste({ pendenzId: pendenz.id }).then(setEintraege).catch(() => setEintraege([]));
+    api.pendenzen.notizen(pendenz.id).then(setNotizen).catch(() => setNotizen([]));
   }, [pendenz.id]);
   useEffect(() => {
     laden();
     return aufZeitAenderungHoeren(laden);
   }, [laden]);
 
+  const verlauf = verlaufZeilen(eintraege, notizen);
   const laeuftHier = timer && timer.pendenz_id === pendenz.id;
   const summe = zusammenfassung(eintraege);
 
@@ -157,20 +161,37 @@ export default function PendenzZeit({ pendenz, kompakt = false }) {
         <button type="button" className="btn-klein" onClick={() => setOffen({ neu: true })}>+ Zeit erfassen</button>
       </div>
       {fehler && <div className="hinweis-fehler">{fehler}</div>}
-      {eintraege.filter((e) => e.minuten != null).length === 0 ? (
+      {verlauf.length === 0 ? (
         <p className="pendenz-vorschau-fortschritt-leer">Noch keine Zeit erfasst.</p>
       ) : (
-        <div className="pendenz-zeit-liste">
-          {eintraege.filter((e) => e.minuten != null).slice(0, 8).map((e) => (
-            <button type="button" key={e.id} className="pendenz-zeit-zeile" onClick={() => setOffen({ eintrag: e })} title="Bearbeiten">
-              <span>{formatiereDatum(e.datum)}{e.timer_start ? ` ${uhrzeitAus(e.timer_start)}–${uhrzeitPlus(uhrzeitAus(e.timer_start), e.minuten)}` : ''}</span>
-              <span className="pendenz-zeit-person">{e.mitarbeitende?.name ?? ''}</span>
-              <span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span>
-              <span className="pendenz-zeit-dauer">{formatiereDauer(e.minuten)}</span>
-              <RapportText e={e} />
-              {e.details && <span className="pendenz-zeit-details" title="Interne Details (nicht im Rapport)">Details: {e.details.replace(/\n+/g, ' · ')}</span>}
-            </button>
-          ))}
+        <div className="pendenz-zeit-liste pendenz-zeit-verlauf">
+          {verlauf.map((z) => {
+            const kopf = z.art === 'zeit' && z.echt ? `${formatiereDatum(z.eintrag.datum)} ${uhrzeitAus(z.von)} - ${uhrzeitAus(z.bis)}` : formatiereDatum(z.art === 'zeit' ? z.eintrag.datum : z.zeit.toISOString().slice(0, 10));
+            if (z.art === 'notiz') {
+              return (
+                <div key={`n${z.notiz.id}`} className="pendenz-zeit-zeile pendenz-zeit-notiz">
+                  <span className="pendenz-zeit-haupt"><strong>{kopf} {uhrzeitAus(z.zeit)}</strong>, {z.texte.join(' · ')}</span>
+                  <span className="pendenz-zeit-meta text-gedaempft">Notiz</span>
+                </div>
+              );
+            }
+            const e = z.eintrag;
+            const eigener = (e.beschreibung ?? '').trim();
+            return (
+              <button type="button" key={e.id} className="pendenz-zeit-zeile" onClick={() => setOffen({ eintrag: e })} title="Bearbeiten">
+                <span className="pendenz-zeit-haupt">
+                  <strong>{kopf}</strong>, {z.texte.length ? z.texte.join(' · ') : (eigener || <em className="text-gedaempft">kein Fortschritt vermerkt</em>)}
+                </span>
+                <span className="pendenz-zeit-meta">
+                  <span className="pendenz-zeit-dauer">{formatiereDauer(e.minuten)}</span>
+                  <span className={`zeit-art zeit-art-${e.art}`}>{artLabel(e.art)}</span>
+                  {e.mitarbeitende?.name && <span className="pendenz-zeit-person">{e.mitarbeitende.name}</span>}
+                </span>
+                {e.art === 'extra' && <RapportText e={e} />}
+                {e.details && <span className="pendenz-zeit-details" title="Interne Details (nicht im Rapport)">Details: {e.details.replace(/\n+/g, ' · ')}</span>}
+              </button>
+            );
+          })}
         </div>
       )}
       {offen && createPortal(

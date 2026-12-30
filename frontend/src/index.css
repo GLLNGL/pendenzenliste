@@ -3659,3 +3659,10 @@ a.mandant-link:hover { color: var(--accent); border-bottom-color: var(--accent);
 .pendenz-zeit-art-knopf.aktiv.art-pauschal { background: #e3eefb; color: #0b57b5; font-weight: 600; }
 .pendenz-zeit-art-knopf.aktiv.art-extra { background: #fde9b0; color: #7a4d00; font-weight: 600; }
 .modal-koerper > .pendenz-zeit { margin-top: 0; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+/* Zeit-Verlauf: Datum von - bis, Text aus dem Fortschritt; aelteste zuerst, aktueller Stand unten */
+.pendenz-zeit-verlauf { max-height: 260px; overflow-y: auto; }
+.pendenz-zeit-verlauf .pendenz-zeit-zeile { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; text-align: left; }
+.pendenz-zeit-haupt { flex: 1 1 320px; min-width: 0; }
+.pendenz-zeit-meta { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+.pendenz-zeit-notiz { cursor: default; color: var(--text-muted); }
